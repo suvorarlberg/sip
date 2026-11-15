@@ -20,6 +20,7 @@ import {
   parsePbTimestamp,
 } from '../utils/pocketbaseSync';
 import { archiveCurrentSession } from './utils/archiveService';
+import { fetchSipDocuments } from './utils/sipDocumentService';
 
 export const SIP_STORAGE_KEY = 'sip_session_state_v1';
 export const SIP_LIVE_OVERLAY_STORAGE_KEY = 'sip_live_overlay_v1';
@@ -56,6 +57,7 @@ export interface SipLiveStateOverlay {
   customAntraege: SipAntrag[];
   deletedAntragIds: string[];
   memes: SipMeme[];
+  uploadedDocuments?: SipUploadedDocument[];
   directMessages?: SipDirectMessage[];
   activeDirectMessage?: SipDirectMessage | null;
   activityLog: SipActivityLogEntry[];
@@ -275,6 +277,7 @@ class SipRealtimeService {
       customAntraege,
       deletedAntragIds: Array.from(this.deletedAntragIds),
       memes: session.memes || [],
+      uploadedDocuments: session.uploadedDocuments || [],
       directMessages: session.directMessages || [],
       activeDirectMessage: session.activeDirectMessage || null,
       activityLog: (session.activityLog || []).slice(0, 30),
@@ -358,6 +361,10 @@ class SipRealtimeService {
       voteRecommendation: overlay.voteRecommendation || baseSession.voteRecommendation,
       antraege: combinedAntraege,
       memes: Array.isArray(overlay.memes) ? overlay.memes : baseSession.memes,
+      uploadedDocuments:
+        Array.isArray(overlay.uploadedDocuments) && overlay.uploadedDocuments.length > 0
+          ? overlay.uploadedDocuments
+          : baseSession.uploadedDocuments || [],
       directMessages: Array.isArray(overlay.directMessages)
         ? overlay.directMessages
         : baseSession.directMessages || [],
@@ -473,7 +480,10 @@ class SipRealtimeService {
           isPublished: false,
         },
         antraege: session.antraege || [],
-        uploadedDocuments: session.uploadedDocuments || [],
+        uploadedDocuments:
+          Array.isArray(session.uploadedDocuments) && session.uploadedDocuments.length > 0
+            ? session.uploadedDocuments
+            : this.currentSession?.uploadedDocuments || [],
         memes: session.memes || [],
         directMessages: session.directMessages || [],
         activeDirectMessage: session.activeDirectMessage || null,
@@ -534,6 +544,10 @@ class SipRealtimeService {
       activeAntragId: activeId,
       voteRecommendation: session.voteRecommendation || DEFAULT_SIP_SESSION.voteRecommendation,
       antraege: [...customAntraege, ...refreshedPreFabs],
+      uploadedDocuments:
+        Array.isArray(session.uploadedDocuments) && session.uploadedDocuments.length > 0
+          ? session.uploadedDocuments
+          : this.currentSession?.uploadedDocuments || [],
       memes: Array.isArray(session.memes) ? session.memes.filter((m) => m.id !== 'meme_1') : [],
       directMessages: Array.isArray(session.directMessages) ? session.directMessages : [],
       activeDirectMessage: session.activeDirectMessage || null,
@@ -2306,6 +2320,30 @@ class SipRealtimeService {
     );
   }
 
+  public async ensureDocumentsLoaded(
+    sessionId?: string,
+    settings?: AppSettings,
+  ): Promise<SipUploadedDocument[]> {
+    const targetSessionId = sessionId || this.currentSession.id;
+    if (
+      this.currentSession.uploadedDocuments &&
+      this.currentSession.uploadedDocuments.length > 0 &&
+      this.currentSession.uploadedDocuments.some((d) => d.doc_type === 'go')
+    ) {
+      return this.currentSession.uploadedDocuments;
+    }
+    try {
+      const docs = await fetchSipDocuments(targetSessionId);
+      if (docs && docs.length > 0) {
+        await this.updateUploadedDocuments(docs, settings);
+        return docs;
+      }
+    } catch (err) {
+      console.warn('Konnte Dokumente nicht aus PocketBase nachladen:', err);
+    }
+    return this.currentSession.uploadedDocuments || [];
+  }
+
   public async addMeme(
     memeData: { author: string; imageUrl: string; caption: string },
     settings?: AppSettings,
@@ -2464,6 +2502,25 @@ class SipRealtimeService {
         ) {
           sessionData = this.mergeOverlayIntoSession(sessionData, this.latestLiveOverlay);
         }
+
+        if (
+          !sessionData.uploadedDocuments ||
+          sessionData.uploadedDocuments.length === 0 ||
+          !sessionData.uploadedDocuments.some((d) => d.doc_type === 'go')
+        ) {
+          try {
+            const pbDocs = await fetchSipDocuments(sessionData.id);
+            if (pbDocs && pbDocs.length > 0) {
+              sessionData = {
+                ...sessionData,
+                uploadedDocuments: pbDocs,
+              };
+            }
+          } catch (docErr) {
+            // Unkritischer Fallback-Fehler
+          }
+        }
+
         this.setAppState(sessionData, true);
         return sessionData;
       }

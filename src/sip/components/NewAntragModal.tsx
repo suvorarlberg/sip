@@ -23,14 +23,16 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
 }) => {
   const [type, setType] = useState<AntragType>(defaultType);
   const [title, setTitle] = useState(
-    parentAntrag ? `${defaultType === 'AAA' ? 'ÄA zu' : defaultType === 'EA' ? 'EA zu' : defaultType === 'SA' ? 'SA zu' : defaultType === 'WM' ? 'Wortmeldung zu' : 'Antrag zu'} ${parentAntrag.title}` : ''
+    parentAntrag
+      ? `${defaultType === 'AAA' ? 'ÄA zu' : defaultType === 'EA' ? 'EA zu' : defaultType === 'SA' ? 'SA zu' : defaultType === 'WM' ? 'Wortmeldung zu' : defaultType === 'DIREKTE_FRAGE' ? 'Direkte Frage zu' : 'Antrag zu'} ${parentAntrag.title}`
+      : '',
   );
   const [lineOrParagraph, setLineOrParagraph] = useState(parentAntrag?.lineOrParagraph || '');
   const [content, setContent] = useState('');
-    const [claimedBy, setClaimedBy] = useState('');
+  const [claimedBy, setClaimedBy] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-    function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !content.trim()) {
       setErrorMsg('Bitte gib einen Titel und den genauen Antragstext ein.');
@@ -60,9 +62,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold">Neuen Antrag einreichen</h2>
-              <p className="text-xs text-slate-400">
-                Als {currentUserName} verfassen
-              </p>
+              <p className="text-xs text-slate-400">Als {currentUserName} verfassen</p>
             </div>
           </div>
           <button
@@ -99,32 +99,30 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
               {(Object.keys(ANTRAG_TYPE_CONFIG) as AntragType[])
                 .filter((t) => {
                   // GO-Anträge sind keine Nebenanträge und können nicht als Nebenantrag geschrieben werden
-                  if (parentAntrag && (t === 'HAUPTANTRAG')) {
+                  if (parentAntrag && t === 'HAUPTANTRAG') {
                     return false;
                   }
                   return true;
                 })
                 .map((t) => {
-                const conf = ANTRAG_TYPE_CONFIG[t];
-                const isSelected = type === t;
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setType(t)}
-                    className={`py-2 px-2.5 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
-                      isSelected
-                        ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-md shadow-sky-500/10'
-                        : 'bg-slate-800/60 border-slate-700 hover:border-slate-600 text-slate-300'
-                    }`}
-                  >
-                    <span className="font-bold text-xs">{conf.shortLabel}</span>
-                    <span className="text-[10px] text-slate-400 line-clamp-1">
-                      {conf.label}
-                    </span>
-                  </button>
-                );
-              })}
+                  const conf = ANTRAG_TYPE_CONFIG[t];
+                  const isSelected = type === t;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setType(t)}
+                      className={`py-2 px-2.5 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
+                        isSelected
+                          ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-md shadow-sky-500/10'
+                          : 'bg-slate-800/60 border-slate-700 hover:border-slate-600 text-slate-300'
+                      }`}
+                    >
+                      <span className="font-bold text-xs">{conf.shortLabel}</span>
+                      <span className="text-[10px] text-slate-400 line-clamp-1">{conf.label}</span>
+                    </button>
+                  );
+                })}
             </div>
           </div>
 

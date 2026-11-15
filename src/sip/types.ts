@@ -2,6 +2,7 @@ import { REAL_SIP_ANTRAEGE, REAL_SIP_STRATEGY_NOTES } from './realSipData';
 
 export type AntragType =
   | 'HAUPTANTRAG' // Hauptantrag (Beschlussantrag im Plenum)
+  | 'DIREKTE_FRAGE'
   | 'WM' // Wortmeldung
   | 'AAA' // Abänderungsantrag (ÄA)
   | 'EA' // Erweiterungsantrag
@@ -26,6 +27,7 @@ export interface SipAntrag {
   title: string;
   content: string;
   text?: string; // Vollständiger mehrzeiliger Antragstext / Wortmeldungstext
+  begruendung?: string; // Separat dargestellte Begründung eines Nebenantrags
   orderIndex?: number; // Parlamentarische Reihenfolge (basierend auf der PDF-Antragsmappe)
   rede?: string; // Vorbereitete Rede aus den SiP-Unterlagen
   forderungspunkte?: string[]; // Konkrete Forderungspunkte des Antrags
@@ -162,6 +164,14 @@ export const ANTRAG_TYPE_CONFIG: Record<
     badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
     description: 'Offizieller Hauptantrag / Beschlussantrag im Plenum',
   },
+
+  DIREKTE_FRAGE: {
+    label: 'direkte Frage',
+    shortLabel: 'DF',
+    badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+    description: 'direkte Frage an den/die Antragssteller/in',
+  },
+
   WM: {
     label: 'Wortmeldung',
     shortLabel: 'WM',
@@ -221,6 +231,7 @@ export const DEFAULT_SIP_SESSION: SipSession = {
     isPublished: false,
   },
   antraege: REAL_SIP_ANTRAEGE,
+  uploadedDocuments: [],
   memes: [],
   directMessages: [],
   activeDirectMessage: null,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   Gavel,
   Target,
@@ -430,6 +430,35 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     parentAntrag?: SipAntrag | null;
   } | null>(null);
   const [editingAntrag, setEditingAntrag] = useState<SipAntrag | null>(null);
+  const [isSubAntragOrderModalOpen, setIsSubAntragOrderModalOpen] = useState(false);
+  const [draftSubAntragOrder, setDraftSubAntragOrder] = useState<string[]>([]);
+  const [draggedSubAntragId, setDraggedSubAntragId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
+  const orderItemRefs = useRef(new Map<string, HTMLDivElement>());
+  const previousOrderRects = useRef(new Map<string, DOMRect>());
+
+  useLayoutEffect(() => {
+    const previousRects = previousOrderRects.current;
+    previousOrderRects.current = new Map();
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    for (const [id, element] of orderItemRefs.current) {
+      const previous = previousRects.get(id);
+      if (!previous) continue;
+
+      const current = element.getBoundingClientRect();
+      const deltaX = previous.left - current.left;
+      const deltaY = previous.top - current.top;
+
+      if (deltaX === 0 && deltaY === 0) continue;
+
+      element.animate(
+        [{ transform: `translate(${deltaX}px, ${deltaY}px)` }, { transform: 'translate(0, 0)' }],
+        { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+      );
+    }
+  }, [draftSubAntragOrder]);
   const [showParserModal, setShowParserModal] = useState(false);
   const [hasCopiedHeroRede, setHasCopiedHeroRede] = useState(false);
   const [isHeroTextExpanded, setIsHeroTextExpanded] = useState(false);
@@ -694,6 +723,15 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     setCurrentSubTab(firstVisibleTab ?? 'antraege');
   }, [currentSubTab, tabAccess]);
 
+  useEffect(() => {
+    if (currentSubTab === 'go') {
+      const hasGo = session.uploadedDocuments?.some((doc) => doc.doc_type === 'go');
+      if (!hasGo) {
+        void sipRealtime.ensureDocumentsLoaded(session.id, settings);
+      }
+    }
+  }, [currentSubTab, session.id, session.uploadedDocuments, settings]);
+
   // 1. Hauptanträge im Plenum (nur Typ HAUPTANTRAG, die noch nicht entschieden/ausgefadet sind)
   // Strikte parlamentarische Reihung nach orderIndex
   const hauptAntraege = useMemo(() => {
@@ -753,6 +791,17 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     });
   }, [session.antraege]);
 
+  const SUB_ANTRAG_CATEGORY_ORDER: AntragType[] = [
+    'AAA',
+    'EA',
+    'SA',
+    'ENDE_DEBATTE',
+    'ENDE_REDNER',
+    'DIREKTE_FRAGE',
+    'WM',
+    'SONSTIGES',
+  ];
+
   // Spezifisch zu diesem aktiven Hauptantrag eingereichte Nebenanträge (ÄA, EA, SA, WM)
   const activeSubAntraege = useMemo(() => {
     if (!activeAntrag) return [];
@@ -771,21 +820,43 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     });
 
     return [...subs].sort((a, b) => {
+      // 1. Manuelle Reihung (über das Verschieben-Modal, Indizes >= 1000)
+      const aIsManual = typeof a.orderIndex === 'number' && a.orderIndex >= 1000;
+      const bIsManual = typeof b.orderIndex === 'number' && b.orderIndex >= 1000;
+      if (aIsManual && bIsManual && a.orderIndex !== b.orderIndex) {
+        return (a.orderIndex as number) - (b.orderIndex as number);
+      }
+      if (aIsManual !== bIsManual) {
+        return aIsManual ? -1 : 1;
+      }
+
+      // 2. Eigene / frisch eingereichte Nebenanträge ganz oben anzeigen
       const aIsCustom = !a.isPreFab && a.id.startsWith('antrag_custom_');
       const bIsCustom = !b.isPreFab && b.id.startsWith('antrag_custom_');
 
-      if (isStrategieLeader) {
-        if (aIsCustom !== bIsCustom) return aIsCustom ? -1 : 1;
-      } else {
+      if (isStrategieLeader && aIsCustom !== bIsCustom) return aIsCustom ? -1 : 1;
+
+      if (!isStrategieLeader) {
         const aIsMine = aIsCustom && a.author === currentUserName;
         const bIsMine = bIsCustom && b.author === currentUserName;
         if (aIsMine !== bIsMine) return aIsMine ? -1 : 1;
         if (aIsCustom !== bIsCustom) return aIsCustom ? -1 : 1;
       }
 
+      // 3. Parlamentarische Priorisierung nach Antragstyp (AAA vor EA vor SA vor ENDE_DEBATTE ...)
+      const catIdxA = SUB_ANTRAG_CATEGORY_ORDER.indexOf(a.type);
+      const catIdxB = SUB_ANTRAG_CATEGORY_ORDER.indexOf(b.type);
+      const rankA = catIdxA === -1 ? 999 : catIdxA;
+      const rankB = catIdxB === -1 ? 999 : catIdxB;
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+
+      // 4. Innerhalb desselben Typs: bei Custom nach Erstellung, sonst nach importiertem Index
       if (aIsCustom && bIsCustom) {
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       }
+
       return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
     });
   }, [activeAntrag, session.antraege, isStrategieLeader, currentUserName, decisionNow]);
@@ -804,23 +875,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     }
 
     if (subAntragTypeFilter === 'UNCLAIMED') {
-      const categoryOrder: AntragType[] = [
-        'AAA',
-        'EA',
-        'SA',
-        'ENDE_DEBATTE',
-        'ENDE_REDNER',
-        'WM',
-        'SONSTIGES',
-      ];
-
-      return activeSubAntraege
-        .filter((antrag) => !antrag.claimedBy?.trim())
-        .sort((a, b) => {
-          const categoryDifference = categoryOrder.indexOf(a.type) - categoryOrder.indexOf(b.type);
-
-          return categoryDifference || (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
-        });
+      return activeSubAntraege.filter((antrag) => !antrag.claimedBy?.trim());
     }
 
     return activeSubAntraege.filter((antrag) => antrag.type === subAntragTypeFilter);
@@ -872,6 +927,58 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     }
 
     sipRealtime.decideAntrag(antragId, decision, settings);
+  }
+
+  function openSubAntragOrderModal() {
+    setDraftSubAntragOrder(activeSubAntraege.map((antrag) => antrag.id));
+    setIsSubAntragOrderModalOpen(true);
+  }
+
+  function moveSubAntragInDraft(sourceId: string, targetId: string, after: boolean) {
+    if (!sourceId || sourceId === targetId) return;
+
+    const next = [...draftSubAntragOrder];
+    const sourceIndex = next.indexOf(sourceId);
+    if (sourceIndex < 0 || !next.includes(targetId)) return;
+
+    next.splice(sourceIndex, 1);
+    const targetIndex = next.indexOf(targetId);
+    next.splice(targetIndex + (after ? 1 : 0), 0, sourceId);
+
+    if (next.every((id, index) => id === draftSubAntragOrder[index])) return;
+
+    previousOrderRects.current = new Map(
+      [...orderItemRefs.current.entries()].map(([id, element]) => [
+        id,
+        element.getBoundingClientRect(),
+      ]),
+    );
+
+    setDraftSubAntragOrder(next);
+  }
+
+  async function saveSubAntragOrder() {
+    const currentIds = activeSubAntraege.map((antrag) => antrag.id);
+    const orderedIds = [
+      ...draftSubAntragOrder.filter((id) => currentIds.includes(id)),
+      ...currentIds.filter((id) => !draftSubAntragOrder.includes(id)),
+    ];
+
+    try {
+      for (const [index, antragId] of orderedIds.entries()) {
+        await sipRealtime.updateOrApproveAntrag(
+          antragId,
+          { orderIndex: (index + 1) * 1000 },
+          settings,
+        );
+      }
+
+      setIsSubAntragOrderModalOpen(false);
+      setDraggedSubAntragId(null);
+    } catch (error) {
+      console.error('Nebenantragsreihenfolge konnte nicht gespeichert werden:', error);
+      alert('Die neue Reihenfolge konnte nicht gespeichert werden.');
+    }
   }
 
   function handleClaimAntrag(antragId: string, memberName?: string) {
@@ -1287,6 +1394,98 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         />
       )}
 
+      {isSubAntragOrderModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subantrag-order-title"
+            className="w-full max-w-xl rounded-3xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl"
+          >
+            <h2 id="subantrag-order-title" className="mb-1 text-lg font-black">
+              Nebenanträge verschieben
+            </h2>
+            <p className="mb-4 text-xs text-slate-400">
+              Ziehe die Überschriften in die gewünschte Reihenfolge.
+            </p>
+
+            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
+              {draftSubAntragOrder.map((antragId) => {
+                const antrag = activeSubAntraege.find((item) => item.id === antragId);
+                if (!antrag) return null;
+
+                return (
+                  <div
+                    key={antrag.id}
+                    ref={(element) => {
+                      if (element) orderItemRefs.current.set(antrag.id, element);
+                      else orderItemRefs.current.delete(antrag.id);
+                    }}
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', antrag.id);
+                      setDraggedSubAntragId(antrag.id);
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
+
+                      const sourceId =
+                        draggedSubAntragId || event.dataTransfer.getData('text/plain');
+                      if (!sourceId || sourceId === antrag.id) return;
+
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      const after = event.clientY > rect.top + rect.height / 2;
+
+                      setDropTarget({ id: antrag.id, after });
+                      moveSubAntragInDraft(sourceId, antrag.id, after);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDraggedSubAntragId(null);
+                      setDropTarget(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedSubAntragId(null);
+                      setDropTarget(null);
+                    }}
+                    className={`relative cursor-grab rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-semibold transition-all duration-150 active:cursor-grabbing ${
+                      draggedSubAntragId === antrag.id ? 'scale-[0.98] opacity-40' : ''
+                    } ${
+                      dropTarget?.id === antrag.id
+                        ? dropTarget.after
+                          ? 'border-b-2 border-b-sky-400'
+                          : 'border-t-2 border-t-sky-400'
+                        : ''
+                    }`}
+                  >
+                    {cleanSubMotionTitle(antrag.title)}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsSubAntragOrderModalOpen(false)}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800"
+              >
+                Abbrechen
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveSubAntragOrder()}
+                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400"
+              >
+                Speichern
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* Top Banner / SiP Control Bar */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -1470,6 +1669,17 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               >
                 <Plus className="w-4 h-4" />
                 <span>Neuen Antrag schreiben</span>
+              </button>
+            )}
+
+            {activeAntrag && activeSubAntraege.length > 1 && canEditTab('antraege') && (
+              <button
+                type="button"
+                onClick={openSubAntragOrderModal}
+                className="flex items-center gap-2 rounded-2xl border border-purple-500/40 bg-purple-500/15 px-4 py-2.5 text-xs font-bold text-purple-200 transition hover:bg-purple-500/25 sm:text-sm"
+              >
+                <Edit3 className="h-4 w-4" />
+                <span>Verschieben</span>
               </button>
             )}
           </div>
@@ -1829,6 +2039,23 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                 <span className="text-sm font-black">✏️ ÄA</span>
                                 <span className="text-[10px] text-slate-400 mt-0.5">
                                   Abänderungsantrag
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNewAntragPreset({
+                                    defaultType: 'DIREKTE_FRAGE',
+                                    parentAntrag: activeAntrag,
+                                  });
+                                  setShowNewAntragModal(true);
+                                }}
+                                className="flex flex-col items-center justify-center rounded-xl border border-cyan-500/40 bg-slate-900 p-3 text-center text-cyan-200 transition hover:bg-cyan-500/20"
+                              >
+                                <span className="text-sm font-black">Direkte Frage</span>
+                                <span className="mt-0.5 text-[10px] text-slate-400">
+                                  Frage zum Hauptantrag
                                 </span>
                               </button>
 
@@ -2751,6 +2978,15 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     Strategieführung kann beim Starten einer neuen Sitzung im Archiv-Reiter eine
                     GO-PDF bereitstellen.
                   </p>
+                  <div className="mt-4 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => void sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+                      className="px-3.5 py-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold transition"
+                    >
+                      Dokumente aus Datenbank prüfen & laden
+                    </button>
+                  </div>
                 </div>
               )}
             </section>

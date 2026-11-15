@@ -21,6 +21,7 @@ export interface ParsedSubAntrag {
   lineOrParagraph?: string;
   claimedBy?: string;
   author?: string;
+  begruendung?: string;
 }
 
 export interface ParsedStrategieSection {
@@ -668,6 +669,7 @@ export interface ExtractedSubMotion {
   lineOrParagraph?: string;
   author?: string;
   claimedBy?: string;
+  begruendung?: string;
 }
 
 /**
@@ -807,8 +809,8 @@ export function parseStrategieSubMotions(rawText: string): {
   let expectingDocFirstHeading = false;
 
   // BUFFER-PATTERN: Aktuell geöffneter Nebenantrag / Wortmeldung
-  let activeBuffer: (ExtractedSubMotion & { numSuffix?: string }) | null = null;
-
+  let activeBuffer:
+    (ExtractedSubMotion & { numSuffix?: string; collectingReasoning?: boolean }) | null = null;
   const flushActiveBuffer = () => {
     if (!activeBuffer) return;
 
@@ -869,6 +871,10 @@ export function parseStrategieSubMotions(rawText: string): {
       content: finalText,
       lineOrParagraph: activeBuffer.lineOrParagraph,
       claimedBy: activeBuffer.claimedBy,
+      begruendung:
+        activeBuffer.type === 'WM' || activeBuffer.type === 'DIREKTE_FRAGE'
+          ? undefined
+          : activeBuffer.begruendung?.trim() || undefined,
       author: activeBuffer.author || activeBuffer.claimedBy || 'Delegierte:r',
     };
 
@@ -1052,10 +1058,28 @@ export function parseStrategieSubMotions(rawText: string): {
     // Wenn ein Nebenantrag / eine Wortmeldung im Puffer aktiv ist, wird JEDE darauffolgende
     // Textzeile, die kein neuer Antrag ist, mit \n an das Feld `text` (und `content`) angehängt!
     if (activeBuffer) {
-      activeBuffer.text = activeBuffer.text ? `${activeBuffer.text}\n${line}` : line;
-      activeBuffer.content = activeBuffer.text;
+      const reasoningHeading = line.match(/^begründung\s*[:\-]?\s*(.*)$/i);
+
+      if (reasoningHeading) {
+        activeBuffer.collectingReasoning = true;
+        const remainder = reasoningHeading[1].trim();
+        if (remainder) {
+          activeBuffer.begruendung = activeBuffer.begruendung
+            ? `${activeBuffer.begruendung}\n${remainder}`
+            : remainder;
+        }
+        continue;
+      }
+
+      if (activeBuffer.collectingReasoning) {
+        activeBuffer.begruendung = activeBuffer.begruendung
+          ? `${activeBuffer.begruendung}\n${line}`
+          : line;
+      } else {
+        activeBuffer.text = activeBuffer.text ? `${activeBuffer.text}\n${line}` : line;
+        activeBuffer.content = activeBuffer.text;
+      }
     } else if (!currentTargetMotionNumber && !currentTargetMotionTitle) {
-      generalNotesLines.push(line);
     }
   }
 
@@ -1103,6 +1127,7 @@ export function parseStrategieText(rawText: string): {
       lineOrParagraph: sm.lineOrParagraph,
       author: sm.author,
       claimedBy: sm.claimedBy,
+      begruendung: sm.begruendung,
     });
   }
 
@@ -1203,6 +1228,10 @@ export function createNebenantraegeFromExtracted(
       targetMotionTitle: sub.targetMotionTitle,
       author: sub.author || 'Delegierte:r',
       claimedBy: sub.claimedBy || null,
+      begruendung:
+        sub.type === 'WM' || sub.type === 'DIREKTE_FRAGE'
+          ? undefined
+          : sub.begruendung?.trim() || undefined,
       claimedAt: sub.claimedBy ? new Date().toISOString() : null,
       isPreFab: false,
       status: 'approved' as const,
@@ -1588,6 +1617,13 @@ export async function executeAutoSiPImport(options: AutoImportOptions): Promise<
   });
 
   const combined = combineAntragsmappeAndStrategie(finalAntragsmappeText, finalStrategieText);
+
+  console.log('[SiP-Import]', {
+    hauptantraege: combined.summary.hauptAntraegeCount,
+    nebenantraege: combined.summary.subAntraegeCount,
+    insgesamt: combined.antraege.length,
+  });
+
   const hauptAntraege = combined.antraege.filter((a) => a.type === 'HAUPTANTRAG');
   const total = hauptAntraege.length;
 

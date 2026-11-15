@@ -504,6 +504,13 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
       const finalMotions = [...hauptantraege, ...nebenantraege];
       console.log(
+        '[Begründungen]',
+        nebenantraege.filter((antrag) => antrag.begruendung?.trim()).length,
+        'von',
+        nebenantraege.length,
+        'Nebenanträgen haben eine Begründung',
+      );
+      console.log(
         'FINAL MERGE: Hauptanträge:',
         hauptantraege.length,
         'Nebenanträge:',
@@ -586,6 +593,14 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
         });
         uploadedDocs.push(doc);
       }
+
+      console.log('[SiP-Start]', {
+        success: finalImportResult?.success,
+        antraege: finalImportResult?.antraege?.length,
+        hauptantraege: finalImportResult?.hauptantraege?.length,
+        nebenantraege: finalImportResult?.nebenantraege?.length,
+        uploadedDocuments: uploadedDocs.length,
+      });
 
       await onStartNewSession({
         id: newSessionId,
