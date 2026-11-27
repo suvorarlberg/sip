@@ -21,6 +21,7 @@ import {
 } from '../utils/pocketbaseSync';
 import { archiveCurrentSession } from './utils/archiveService';
 import { fetchSipDocuments } from './utils/sipDocumentService';
+import { loadInitialSipData } from './realSipData';
 
 export const SIP_STORAGE_KEY = 'sip_session_state_v1';
 export const SIP_LIVE_OVERLAY_STORAGE_KEY = 'sip_live_overlay_v1';
@@ -735,6 +736,21 @@ class SipRealtimeService {
   }
 
   private async flushPendingAndFetchInitial(settings?: AppSettings): Promise<void> {
+    try {
+      await loadInitialSipData();
+      if (
+        this.currentSession.id === DEFAULT_SIP_SESSION.id &&
+        this.currentSession.antraege.length === 0 &&
+        DEFAULT_SIP_SESSION.antraege.length > 0
+      ) {
+        this.currentSession = {
+          ...this.currentSession,
+          antraege: [...DEFAULT_SIP_SESSION.antraege],
+        };
+        this.notify();
+      }
+    } catch (_err) {}
+
     try {
       if (typeof window !== 'undefined') {
         const pendingRaw = localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY);
@@ -2587,6 +2603,89 @@ class SipRealtimeService {
     };
   }
 
+  /**
+   * Verhindert Race-Conditions ("Last Write Wins") bei zeitgleichen Klicks mehrerer Delegierter:
+   * Prüft kurz vor dem Speichern, ob auf PocketBase in der Zwischenzeit eine neuere Version von
+   * `siplivestate000` eingegangen ist, und führt die Änderungen auf Feldebene (pro Antrag-ID) zusammen.
+   */
+  private async mergeConcurrentOverlayFromServer(
+    localOverlay: SipLiveStateOverlay,
+  ): Promise<SipLiveStateOverlay> {
+    try {
+      const serverRec = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_LIVE_ROW_ID, {
+        fields: 'id,updated,payload',
+        requestKey: null,
+      });
+
+      if (
+        !serverRec ||
+        !serverRec.payload ||
+        serverRec.updated === this.lastKnownLiveServerUpdated
+      ) {
+        return localOverlay;
+      }
+
+      const remote = serverRec.payload as SipLiveStateOverlay;
+      if (remote.sessionId && localOverlay.sessionId && remote.sessionId !== localOverlay.sessionId) {
+        return localOverlay;
+      }
+
+      // 1. Feldebenen-Merge der MotionPatches pro Antrag-ID anhand der Zeitstempel
+      const mergedPatches: Record<string, SipMotionLivePatch> = {
+        ...(remote.motionPatches || {}),
+      };
+      for (const [antragId, localPatch] of Object.entries(localOverlay.motionPatches || {})) {
+        const remotePatch = mergedPatches[antragId];
+        if (!remotePatch) {
+          mergedPatches[antragId] = localPatch;
+          continue;
+        }
+        const localClaimTime = localPatch.claimedAt ? Date.parse(localPatch.claimedAt) : 0;
+        const remoteClaimTime = remotePatch.claimedAt ? Date.parse(remotePatch.claimedAt) : 0;
+
+        mergedPatches[antragId] = {
+          ...remotePatch,
+          ...localPatch,
+          claimedBy:
+            localClaimTime >= remoteClaimTime ? localPatch.claimedBy : remotePatch.claimedBy,
+          claimedAt:
+            localClaimTime >= remoteClaimTime ? localPatch.claimedAt : remotePatch.claimedAt,
+        };
+      }
+
+      // 2. Union spontan eingereichter Custom-Anträge (damit parallele Einreichungen nicht verloren gehen)
+      const deletedSet = new Set([
+        ...(remote.deletedAntragIds || []),
+        ...(localOverlay.deletedAntragIds || []),
+      ]);
+      const customById = new Map<string, SipAntrag>();
+      for (const ca of remote.customAntraege || []) {
+        if (!deletedSet.has(ca.id)) customById.set(ca.id, ca);
+      }
+      for (const ca of localOverlay.customAntraege || []) {
+        if (!deletedSet.has(ca.id)) customById.set(ca.id, ca);
+      }
+
+      // 3. Abstimmungsempfehlung nach neuestem Zeitstempel
+      const localVoteTime = Date.parse(localOverlay.voteRecommendation?.updatedAt || '') || 0;
+      const remoteVoteTime = Date.parse(remote.voteRecommendation?.updatedAt || '') || 0;
+      const bestVoteRec =
+        localVoteTime >= remoteVoteTime
+          ? localOverlay.voteRecommendation
+          : remote.voteRecommendation;
+
+      return {
+        ...localOverlay,
+        voteRecommendation: bestVoteRec,
+        motionPatches: mergedPatches,
+        customAntraege: Array.from(customById.values()),
+        deletedAntragIds: Array.from(deletedSet),
+      };
+    } catch {
+      return localOverlay;
+    }
+  }
+
   private async syncLiveOverlayToPocketBase(overlay: SipLiveStateOverlay): Promise<void> {
     this.lastLocalMutationAt = Date.now();
     this.latestLiveOverlay = overlay;
@@ -2605,7 +2704,7 @@ class SipRealtimeService {
 
     try {
       while (currentOverlay) {
-        const snapshot = currentOverlay;
+        const snapshot = await this.mergeConcurrentOverlayFromServer(currentOverlay);
         this.pendingLiveOverlay = null;
         this.lastLocalMutationAt = Date.now();
 

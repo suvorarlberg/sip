@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, User, LogOut, Star } from 'lucide-react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import { ShieldCheck, User, LogOut, Star, Wrench, Loader2 } from 'lucide-react';
 import {
   AppSettings,
   DEFAULT_SIP_SETTINGS,
@@ -9,10 +9,22 @@ import {
 } from './types';
 import suLogo from './assets/su-logo.png';
 import { SipLoginView } from './components/SipLoginView';
-import { SipAdminView } from './components/SipAdminView';
 import { AdminUnlockModal } from './components/AdminUnlockModal';
-import { SipMainView } from './sip/components/SipMainView';
+import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
+
+const SipAdminView = lazy(() =>
+  import('./components/SipAdminView').then((m) => ({ default: m.SipAdminView })),
+);
+const SipMainView = lazy(() =>
+  import('./sip/components/SipMainView').then((m) => ({ default: m.SipMainView })),
+);
+
+/**
+ * Schalter für den Wartungsmodus während der System-Überarbeitung.
+ * Auf `false` setzen, sobald das SiP-Portal für alle Delegierten wieder live gehen soll.
+ */
+export const MAINTENANCE_MODE_ACTIVE = true;
 import {
   verifyAdmin2FACode,
   querySipRow,
@@ -21,6 +33,12 @@ import {
   parsePbTimestamp,
 } from './utils/pocketbaseSync';
 import { verifyTotpCode } from './utils/totp';
+import {
+  DEFAULT_ADMIN_PASSWORD_HASH,
+  DEFAULT_STRATEGIE_PASSWORD_HASH,
+  hashSipPassword,
+} from './utils/passwordHash';
+import { clearPocketBaseAuth } from './utils/pocketbaseAuth';
 
 const STORAGE_KEYS = {
   SETTINGS: 'sip_standalone_settings_v3',
@@ -37,13 +55,17 @@ export const App: React.FC = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.adminPassword === 'admin') {
-          parsed.adminPassword = 'admin2026!';
+          parsed.adminPassword = DEFAULT_ADMIN_PASSWORD_HASH;
         }
         return {
           ...DEFAULT_SIP_SETTINGS,
           ...parsed,
-          adminPassword: parsed.adminPassword || 'admin2026!',
-          strategiePassword: parsed.strategiePassword || 'strategie2026',
+          adminPassword: parsed.adminPassword
+            ? hashSipPassword(parsed.adminPassword)
+            : DEFAULT_ADMIN_PASSWORD_HASH,
+          strategiePassword: parsed.strategiePassword
+            ? hashSipPassword(parsed.strategiePassword)
+            : DEFAULT_STRATEGIE_PASSWORD_HASH,
           totpSecret: parsed.totpSecret || '',
           totpEnabled: parsed.totpEnabled ?? false,
           totpBackupCodes: Array.isArray(parsed.totpBackupCodes) ? parsed.totpBackupCodes : [],
@@ -199,8 +221,12 @@ export const App: React.FC = () => {
       ...settingsRef.current,
       memberAccounts: filteredAccounts,
       deletedUsernames: Array.from(deletedUsernamesRef.current),
-      adminPassword: payload.adminPassword || settingsRef.current.adminPassword,
-      strategiePassword: payload.strategiePassword || settingsRef.current.strategiePassword,
+      adminPassword: payload.adminPassword
+        ? hashSipPassword(payload.adminPassword)
+        : settingsRef.current.adminPassword,
+      strategiePassword: payload.strategiePassword
+        ? hashSipPassword(payload.strategiePassword)
+        : settingsRef.current.strategiePassword,
       adminEmail:
         payload.adminEmail !== undefined ? payload.adminEmail : settingsRef.current.adminEmail,
       totpSecret:
@@ -580,6 +606,7 @@ export const App: React.FC = () => {
   }
 
   function handleLogout() {
+    clearPocketBaseAuth();
     setCurrentUser(null);
     setIsAdminUnlocked(false);
     setCurrentView('parliament');
@@ -598,6 +625,25 @@ export const App: React.FC = () => {
   function handleAdminButtonClick() {
     if (!canAccessAdminDashboard) return;
     setCurrentView(currentView === 'admin' ? 'parliament' : 'admin');
+  }
+
+  const [maintenanceBypassed, setMaintenanceBypassed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sip_maintenance_bypass') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  if (MAINTENANCE_MODE_ACTIVE && !maintenanceBypassed) {
+    return (
+      <MaintenanceView
+        onBypass={() => {
+          localStorage.setItem('sip_maintenance_bypass', 'true');
+          setMaintenanceBypassed(true);
+        }}
+      />
+    );
   }
 
   // 1. Vorgeschaltetes Login-Fenster wenn nicht angemeldet
@@ -641,6 +687,21 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && (
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem('sip_maintenance_bypass');
+                  setMaintenanceBypassed(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25 transition cursor-pointer"
+                title="Zurück zum Wartungsbildschirm"
+              >
+                <Wrench className="w-3 h-3" />
+                <span className="hidden md:inline">Wartungsansicht</span>
+              </button>
+            )}
+
             {/* View Switch: Parlament vs. Admin-Bereich */}
             {canAccessAdminDashboard && (
               <button
@@ -695,21 +756,30 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 py-4">
-        {currentView === 'admin' && canAccessAdminDashboard ? (
-          <SipAdminView
-            settings={settings}
-            onUpdateSettings={handleSaveSettings}
-            onDeleteUser={handleDeleteUserAccount}
-            onClose={() => setCurrentView('parliament')}
-            initial2FAVerified={initial2FAVerified}
-          />
-        ) : (
-          <SipMainView
-            settings={settings}
-            currentMember={currentUser}
-            isAdminUnlocked={isAdminUnlocked || currentUser.role === 'admin'}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="flex flex-col items-center justify-center py-24 text-slate-400 gap-3">
+              <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+              <span className="text-xs font-medium">Lade Ansicht...</span>
+            </div>
+          }
+        >
+          {currentView === 'admin' && canAccessAdminDashboard ? (
+            <SipAdminView
+              settings={settings}
+              onUpdateSettings={handleSaveSettings}
+              onDeleteUser={handleDeleteUserAccount}
+              onClose={() => setCurrentView('parliament')}
+              initial2FAVerified={initial2FAVerified}
+            />
+          ) : (
+            <SipMainView
+              settings={settings}
+              currentMember={currentUser}
+              isAdminUnlocked={isAdminUnlocked || currentUser.role === 'admin'}
+            />
+          )}
+        </Suspense>
       </main>
 
       {/* Footer */}

@@ -15,6 +15,12 @@ import {
 import { isAccountExpired, MemberAccount, normalizeUsernameForComparison } from '../types';
 import suLogo from '../assets/su-logo.png';
 import { verifyTotpCode, verifyAndConsumeBackupCode } from '../utils/totp';
+import {
+  DEFAULT_ADMIN_PASSWORD_HASH,
+  DEFAULT_STRATEGIE_PASSWORD_HASH,
+  verifySipPassword,
+} from '../utils/passwordHash';
+import { authenticateWithPocketBaseUsers } from '../utils/pocketbaseAuth';
 
 interface SipLoginViewProps {
   memberAccounts: MemberAccount[];
@@ -30,7 +36,7 @@ interface SipLoginViewProps {
 export const SipLoginView: React.FC<SipLoginViewProps> = ({
   memberAccounts,
   strategiePassword,
-  adminPassword = 'admin2026!',
+  adminPassword = DEFAULT_ADMIN_PASSWORD_HASH,
   totpEnabled = false,
   totpSecret = '',
   totpBackupCodes = [],
@@ -66,7 +72,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
       .slice(0, 5);
   }, [usernameInput, memberAccounts]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -80,10 +86,39 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
 
     const lowerUser = rawUser.toLowerCase();
 
-    // 0. Administrator-Login (mit 2-Ebenen-2FA oder Notfallcode-Option)
+    // 0a. Native PocketBase Users Auth-Collection prüfen (holt echtes Server-JWT Token in pb.authStore)
+    const pbAuth = await authenticateWithPocketBaseUsers(rawUser, rawPass);
+    if (pbAuth.errorReason) {
+      setErrorMsg(pbAuth.errorReason);
+      return;
+    }
+    if (pbAuth.authenticated && pbAuth.account) {
+      if (isAccountExpired(pbAuth.account)) {
+        const expDate = new Date(pbAuth.account.expiresAt!).toLocaleString('de-AT', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+        setErrorMsg(
+          `Dieser Gastzugang ist am ${expDate} Uhr abgelaufen. Bitte wende dich an die Administration für eine Verlängerung.`,
+        );
+        return;
+      }
+
+      if (pbAuth.account.role === 'admin' && totpEnabled && totpSecret) {
+        setStage('admin_totp');
+        setTotpCodeInput('');
+        setErrorMsg(null);
+        return;
+      }
+
+      onLoginSuccess(pbAuth.account, pbAuth.account.role === 'admin');
+      return;
+    }
+
+    // 0b. Administrator-Login (Fallback über SHA-256 Hash mit 2-Ebenen-2FA oder Notfallcode-Option)
     if (lowerUser === 'admin' || lowerUser === 'administrator') {
-      const validAdminPass = adminPassword || 'admin2026!';
-      if (rawPass === validAdminPass) {
+      const validAdminPass = adminPassword || DEFAULT_ADMIN_PASSWORD_HASH;
+      if (verifySipPassword(rawPass, validAdminPass)) {
         // Stufe 1 bestanden -> Falls 2FA aktiviert ist: Stufe 2 (Handycode)
         if (totpEnabled && totpSecret) {
           setStage('admin_totp');
@@ -97,7 +132,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
           {
             name: 'Administrator',
             username: 'admin@schuelerunion.at',
-            password: rawPass,
+            password: validAdminPass,
             role: 'admin',
           },
           true,
@@ -111,12 +146,14 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
     // 1. Eigener Strategieführung-Systemaccount (optional)
     if (lowerUser === 'strategieführung' || lowerUser === 'strategie' || lowerUser === 'leitung') {
       const validStratPass =
-        strategiePassword && strategiePassword !== 'admin' ? strategiePassword : 'strategie2026';
-      if (rawPass === validStratPass) {
+        strategiePassword && strategiePassword !== 'admin'
+          ? strategiePassword
+          : DEFAULT_STRATEGIE_PASSWORD_HASH;
+      if (verifySipPassword(rawPass, validStratPass)) {
         onLoginSuccess({
           name: 'Strategieführung',
           username: 'strategie@schuelerunion.at',
-          password: rawPass,
+          password: validStratPass,
           role: 'strategie',
         });
         return;
@@ -152,8 +189,8 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
       return;
     }
 
-    // Passwort-Vergleich
-    if (matchedAccount.password !== rawPass) {
+    // Passwort-Vergleich (unterstützt SHA-256 Hashes und individuelle Passwörter)
+    if (!verifySipPassword(rawPass, matchedAccount.password)) {
       setErrorMsg('ungültiger Benutzername oder Passwort, bitte versuche es erneut');
       return;
     }

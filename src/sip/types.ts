@@ -21,6 +21,13 @@ export interface VoteRecommendation {
   isPublished?: boolean; // Ob die Strategieführung diese Empfehlung im Plenum an alle freigegeben hat
 }
 
+export type StrategyMatchConfidence =
+  | 'EXACT_NUMBER'
+  | 'EXACT_TITLE'
+  | 'HIGH_SIMILARITY'
+  | 'MANUAL'
+  | 'UNMATCHED';
+
 export interface SipAntrag {
   id: string;
   type: AntragType;
@@ -34,6 +41,9 @@ export interface SipAntrag {
   lineOrParagraph?: string; // z.B. "Antrag 1" oder "Zeile 45-48"
   targetMotionNumber?: number; // Ziel-Hauptantragsnummer aus Strategie-DOCX
   targetMotionTitle?: string; // Ziel-Hauptantragstitel aus Strategie-DOCX
+  matchConfidence?: StrategyMatchConfidence; // Qualität der Verknüpfung zwischen Hauptantrag und Strategie
+  strategyNotes?: string; // Spezifische Strategienotizen für diesen Hauptantrag
+  strategyVoteType?: VoteType; // Vorbereitete Abstimmungsempfehlung für diesen Antrag
   author: string;
   isPreFab: boolean; // Vorgefertigt aus Dokument vs. selbst eingereicht
   status: 'pending_approval' | 'approved' | 'rejected' | 'completed';

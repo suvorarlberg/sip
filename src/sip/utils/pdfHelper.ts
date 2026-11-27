@@ -1,5 +1,3 @@
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
-
 // Polyfills für neuere ES2025/2026 Methoden, die von pdfjs-dist v6 intern aufgerufen werden
 if (typeof (Promise as any).try !== 'function') {
   (Promise as any).try = function (fn: (...args: any[]) => any, ...args: any[]) {
@@ -17,20 +15,28 @@ if (typeof (Uint8Array.prototype as any).toHex !== 'function') {
   };
 }
 
-if (typeof window !== 'undefined') {
-  try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-      'pdfjs-dist/legacy/build/pdf.worker.mjs',
-      import.meta.url
-    ).toString();
-  } catch (_err) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '6.4.299'}/legacy/build/pdf.worker.min.mjs`;
+let cachedPdfJs: typeof import('pdfjs-dist/legacy/build/pdf.mjs') | null = null;
+
+export async function getPdfJs() {
+  if (!cachedPdfJs) {
+    const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    if (typeof window !== 'undefined') {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+          'pdfjs-dist/legacy/build/pdf.worker.mjs',
+          import.meta.url,
+        ).toString();
+      } catch (_err) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version || '6.4.299'}/legacy/build/pdf.worker.min.mjs`;
+      }
+    }
+    cachedPdfJs = pdfjsLib;
   }
+  return cachedPdfJs;
 }
 
-export { pdfjsLib };
-
 export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promise<string> {
+  const pdfjsLib = await getPdfJs();
   // Sicherheits-Clone des Buffers, damit pdfjs-dist beim Transfer an den Web-Worker
   // keinesfalls den Originalbuffer im Hauptthread detached
   const safeBuffer = buffer.byteLength > 0 ? buffer.slice(0) : buffer;
@@ -55,7 +61,6 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
 
       if (!str && !hasEOL) continue;
 
-      // Wenn die Y-Position sich merklich ändert (> 4 Punkte) oder hasEOL gesetzt ist: Zeilenumbruch
       if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 4) {
         if (!pageText.endsWith('\n')) {
           pageText += '\n';

@@ -38,6 +38,7 @@ import {
   SipSubTab,
 } from '../types';
 import { sendAdmin2FAEmail, verifyAdmin2FACode } from '../utils/pocketbaseSync';
+import { hashSipPassword, isPasswordHashed } from '../utils/passwordHash';
 import {
   generateTotpSecret,
   getTotpUri,
@@ -48,6 +49,14 @@ import {
   downloadBackupCodesTxt,
 } from '../utils/totp';
 import { comparePeopleByLastName } from '../sip/utils/sortPeople';
+import {
+  AdminTotpSetupModal,
+  AdminManageBackupCodesModal,
+  AdminCreateUserModal,
+} from './admin/AdminModals';
+import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
+import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
+import { upsertPocketBaseAuthUser } from '../utils/pocketbaseAuth';
 
 interface SipAdminViewProps {
   settings: AppSettings;
@@ -356,6 +365,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     };
 
     const updatedAccounts = [newAccount, ...settings.memberAccounts];
+    void upsertPocketBaseAuthUser(newAccount);
     setNewName('');
     setNewUsername('');
     setNewPassword(generateRandomMemberPassword());
@@ -572,9 +582,12 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   }
 
   function handleCopyCredentials(acc: MemberAccount) {
+    const displayPassword = isPasswordHashed(acc.password)
+      ? '(Initiales SiP-Passwort aktiv – zum Versenden ggf. auf „Ändern“ klicken)'
+      : acc.password;
     let text = `🏛️ SiP Zugangsdaten für: ${acc.name}\n`;
     text += `👤 Benutzername: ${acc.username}\n`;
-    text += `🔑 Passwort: ${acc.password}\n`;
+    text += `🔑 Passwort: ${displayPassword}\n`;
     text += `🌐 URL: https://sip.schuelerunion-vorarlberg.at/\n`;
     if (acc.role === 'strategie') {
       text += `⭐ Rolle: Strategieführung (Plenumsleitung & Antragssteuerung)\n`;
@@ -665,14 +678,20 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     if (twoFactorStage !== 'verified') return;
 
     const nextEmail = twoFactorNewEmail.trim() || settings.adminEmail || '';
-    const nextAdminPassword = twoFactorNewAdminPassword.trim() || settings.adminPassword;
-    const nextStrategiePassword =
-      twoFactorNewStrategiePassword.trim() || settings.strategiePassword;
+    const rawNewAdmin = twoFactorNewAdminPassword.trim();
+    const rawNewStrategie = twoFactorNewStrategiePassword.trim();
 
-    if (nextAdminPassword === 'admin') {
+    if (rawNewAdmin === 'admin') {
       setTwoFactorError('ungültiges Passwort, bitte versuche es erneut!');
       return;
     }
+
+    const nextAdminPassword = rawNewAdmin
+      ? hashSipPassword(rawNewAdmin)
+      : settings.adminPassword;
+    const nextStrategiePassword = rawNewStrategie
+      ? hashSipPassword(rawNewStrategie)
+      : settings.strategiePassword;
 
     const updated: AppSettings = {
       ...settings,
@@ -1206,13 +1225,17 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                       <div className="flex items-center gap-1.5">
                         <div className="flex items-center gap-1.5 font-mono text-slate-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
                           <Key className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                          <span>{acc.password}</span>
+                          <span>
+                            {isPasswordHashed(acc.password) ? '🔒 SHA-256 geschützt' : acc.password}
+                          </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             setEditingPasswordUser(acc.username);
-                            setEditingPasswordValue(acc.password);
+                            setEditingPasswordValue(
+                              isPasswordHashed(acc.password) ? '' : acc.password,
+                            );
                           }}
                           className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-semibold transition cursor-pointer"
                           title="Passwort ändern"
@@ -1367,729 +1390,87 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
       {/* Tab 2: Passwörter, 2FA-Schutz & Cloud-Datenbank */}
       {activeTab === 'settings' && (
-        <div className="space-y-6 max-w-2xl">
-          {/* 1. HAUPTMETHODE: Authenticator-App (TOTP) mit QR-Code */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-4">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base flex items-center gap-2">
-                    <span>Authenticator-App (6-stelliger Code)</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                      Empfohlen
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Google Authenticator, Apple Passwörter, Microsoft Authenticator & 1Password
-                  </p>
-                </div>
-              </div>
-
-              {settings.totpEnabled ? (
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>2FA Aktiv</span>
-                </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-                  Nicht eingerichtet
-                </span>
-              )}
-            </div>
-
-            {/* TOTP Erklärung & Nutzen */}
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Generiert alle 30 Sekunden einen neuen 6-stelligen Code auf deinem Smartphone.
-              <strong>
-                {' '}
-                Der QR-Code kann von beliebig vielen Personen / Handys gleichzeitig gescannt werden
-              </strong>{' '}
-              und funktioniert auch komplett offline ohne E-Mail.
-            </p>
-
-            {/* Zustand A: TOTP noch nicht aktiviert */}
-            {!settings.totpEnabled ? (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => prepareTotpQr()}
-                  className="py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 cursor-pointer transition w-full"
-                >
-                  <QrCode className="w-4 h-4" />
-                  <span>QR-Code generieren & Authenticator-App einrichten</span>
-                </button>
-              </div>
-            ) : (
-              /* Zustand B: TOTP ist aktiv */
-              <div className="space-y-4 pt-1">
-                <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-400 block mb-0.5">2FA-Schutzstatus:</span>
-                    <span className="font-semibold text-emerald-300 flex items-center gap-1">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      Admin-Bereich ist durch deine Authenticator-App geschützt
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => prepareTotpQr(settings.totpSecret)}
-                      className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                      title="Zeigt den QR-Code, damit weitere Teammitglieder oder Nachfolger ihn scannen können"
-                    >
-                      <QrCode className="w-3.5 h-3.5" />
-                      <span>QR-Code für weitere Personen</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleResetTotpSecret}
-                      className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-800 text-xs cursor-pointer"
-                      title="Neuen 2FA-Schlüssel generieren (alte Handys verlieren Zugriff)"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Formular zum Entsperren der Passwortänderung per 6-stelligem TOTP-Code */}
-                {twoFactorStage !== 'verified' && (
-                  <form
-                    onSubmit={handleVerifyTotpForPasswordChange}
-                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3"
-                  >
-                    <label className="block text-xs font-semibold text-slate-300">
-                      Passwörter ändern: Gib den aktuellen 6-stelligen Code aus deiner
-                      Authenticator-App ein
-                    </label>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        required
-                        maxLength={6}
-                        value={totpVerifyCode}
-                        onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, ''))}
-                        placeholder="z. B. 123456"
-                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono text-center tracking-widest text-base font-bold focus:outline-none focus:border-sky-500"
-                      />
-                      <button
-                        type="submit"
-                        className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer transition shadow-md"
-                      >
-                        Code prüfen & Passwörter freigeben
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Formular zum Ändern der Passwörter (wird nach 2FA-Prüfung freigeschaltet) */}
-          {twoFactorStage === 'verified' && (
-            <form
-              onSubmit={handleSave2FAProtectedChanges}
-              className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-4 animate-in fade-in"
-            >
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>
-                  2FA erfolgreich bestätigt! Du kannst jetzt das Administrator- und
-                  Strategieführungs-Passwort ändern:
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 text-xs">
-                  Neues Administrator-Passwort (für den Einstieg in dieses Admin-Menü)
-                </label>
-                <input
-                  type="text"
-                  value={twoFactorNewAdminPassword}
-                  onChange={(e) => setTwoFactorNewAdminPassword(e.target.value)}
-                  placeholder={settings.adminPassword}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs focus:border-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 text-xs">
-                  Neues Strategieführungs-Passwort (für manuelle Plenums-Freischaltung)
-                </label>
-                <input
-                  type="text"
-                  value={twoFactorNewStrategiePassword}
-                  onChange={(e) => setTwoFactorNewStrategiePassword(e.target.value)}
-                  placeholder={settings.strategiePassword || 'strategie2026'}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs focus:border-amber-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1 text-xs">
-                  Optionale Backup-E-Mail
-                </label>
-                <input
-                  type="email"
-                  value={twoFactorNewEmail}
-                  onChange={(e) => setTwoFactorNewEmail(e.target.value)}
-                  placeholder={settings.adminEmail || 'admin@schuelerunion.at'}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs focus:border-sky-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer transition shadow-lg shadow-emerald-500/20"
-                >
-                  Passwörter sicher speichern
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTwoFactorStage('idle');
-                    setTwoFactorNewAdminPassword('');
-                    setTwoFactorNewStrategiePassword('');
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs cursor-pointer"
-                >
-                  Abbrechen
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* 10 Notfallcodes (Ersatzcodes für 2FA) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-white space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
-                  <KeyRound className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-base flex items-center gap-2">
-                    <span>10 Notfallcodes (Ersatzcodes)</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      {settings.totpBackupCodes?.length || 0} von 10 verfügbar
-                    </span>
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Ermöglicht den Admin-Login, falls du keinen Zugriff auf deine Authenticator-App
-                    hast
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowManageBackupCodesModal(true)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Codes anzeigen</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleGenerateNewBackupCodes}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>10 neue Codes generieren</span>
-                </button>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-              Jeder Notfallcode ist ein 8-stelliger Sicherheitsschlüssel (Format:{' '}
-              <strong className="font-mono text-amber-300">XXXX-XXXX</strong>), der genau{' '}
-              <strong>einmalig</strong> für den Administrator-Login verwendet werden kann. Nach der
-              Einlösung wird der Code automatisch entwertet.
-            </p>
-          </div>
-
-          {/* Cloud Database Sync Settings */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-4 text-xs sm:text-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-                <Database className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base mb-0.5">
-                  PocketBase Echtzeit-Cloud & Synchronisation
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Alle Benutzer, Konten und Anträge werden live über PocketBase synchronisiert.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs">
-              <div>
-                <label className="block text-slate-400 font-semibold mb-1">
-                  PocketBase Backend Server-URL
-                </label>
-                <div className="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-sky-400 font-mono text-xs font-semibold flex items-center justify-between">
-                  <span>https://api.sip.schuelerunion-vorarlberg.at</span>
-                  <span className="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">
-                    Aktiv verbunden
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-400 font-semibold mb-1">
-                  Collection & Datenstruktur
-                </label>
-                <p className="text-slate-300 text-xs leading-relaxed">
-                  Collection <code className="text-emerald-300">sip_state</code> mit
-                  Standard-Spalten <code className="text-sky-300">id</code>,{' '}
-                  <code className="text-sky-300">created</code>,{' '}
-                  <code className="text-sky-300">updated</code> und Nutzdaten in{' '}
-                  <code className="text-amber-300">payload</code> (JSON).
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminSecurityAnd2FASection
+          settings={settings}
+          prepareTotpQr={prepareTotpQr}
+          handleResetTotpSecret={handleResetTotpSecret}
+          twoFactorStage={twoFactorStage}
+          onSetTwoFactorStage={setTwoFactorStage}
+          totpVerifyCode={totpVerifyCode}
+          onChangeTotpVerifyCode={setTotpVerifyCode}
+          handleVerifyTotpForPasswordChange={handleVerifyTotpForPasswordChange}
+          handleSave2FAProtectedChanges={handleSave2FAProtectedChanges}
+          twoFactorNewAdminPassword={twoFactorNewAdminPassword}
+          onChangeNewAdminPassword={setTwoFactorNewAdminPassword}
+          twoFactorNewStrategiePassword={twoFactorNewStrategiePassword}
+          onChangeNewStrategiePassword={setTwoFactorNewStrategiePassword}
+          twoFactorNewEmail={twoFactorNewEmail}
+          onChangeNewEmail={setTwoFactorNewEmail}
+          onShowManageBackupCodesModal={() => setShowManageBackupCodesModal(true)}
+          handleGenerateNewBackupCodes={handleGenerateNewBackupCodes}
+        />
       )}
 
       {/* Tab 3: Rollenbasierte Tab-Berechtigungen */}
       {activeTab === 'permissions' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-4">
-          <h2 className="text-lg font-bold">Rollenbasierte Tab-Berechtigungen</h2>
-
-          <div className="space-y-4">
-            {roleKeys.map((role) => (
-              <div key={role} className="rounded-2xl border border-slate-700 p-4">
-                <h3 className="mb-3 text-sm font-bold uppercase text-slate-300">{role}</h3>
-
-                <div className="grid gap-2">
-                  {tabKeys.map((tab) => {
-                    const access =
-                      settings.roleTabAccess?.[role]?.[tab] ?? defaultRoleTabAccess[role][tab];
-
-                    return (
-                      <div
-                        key={`${role}-${tab}`}
-                        className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-950 p-2"
-                      >
-                        <span className="text-xs font-semibold text-slate-300">
-                          {tabLabels[tab]}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <label className="flex items-center gap-1 text-xs text-slate-300">
-                            <input
-                              type="checkbox"
-                              checked={access.visible}
-                              onChange={(e) =>
-                                handleTabPermissionChange(role, tab, 'visible', e.target.checked)
-                              }
-                            />
-                            sichtbar
-                          </label>
-
-                          <label className="flex items-center gap-1 text-xs text-slate-300">
-                            <input
-                              type="checkbox"
-                              checked={access.editable}
-                              onChange={(e) =>
-                                handleTabPermissionChange(role, tab, 'editable', e.target.checked)
-                              }
-                            />
-                            bearbeitbar
-                          </label>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <section className="space-y-3 border-t border-slate-700 pt-4">
-            <div>
-              <h2 className="text-lg font-bold">Admin-Button für Konten</h2>
-              <p className="mt-1 text-xs text-slate-400">
-                Namen eingeben und ein Konto aus den Vorschlägen auswählen. Der Administrator hat
-                immer Zugriff; bis zu drei weitere Konten können freigeschaltet werden.
-              </p>
-              <p className="mt-1 text-xs font-semibold text-sky-300">
-                Freigeschaltet: {adminDashboardUsernames.length} / 3
-              </p>
-            </div>
-
-            <div className="relative">
-              <input
-                type="search"
-                value={adminAccessQuery}
-                onChange={(event) => setAdminAccessQuery(event.target.value)}
-                placeholder="Name oder Benutzername eingeben…"
-                autoComplete="off"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500"
-              />
-
-              {adminAccessQuery.trim() && (
-                <div className="mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950">
-                  {adminDashboardSuggestions.length > 0 ? (
-                    adminDashboardSuggestions.map((account) => (
-                      <button
-                        key={account.username}
-                        type="button"
-                        disabled={adminDashboardUsernames.length >= 3}
-                        onClick={() => {
-                          void handleToggleAdminDashboardAccess(account.username, true);
-                          setAdminAccessQuery('');
-                        }}
-                        className="flex w-full items-center justify-between gap-3 border-b border-slate-800 px-3 py-2 text-left last:border-b-0 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span className="text-sm font-semibold text-white">{account.name}</span>
-                        <span className="text-xs text-slate-400">{account.username}</span>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="px-3 py-2 text-xs text-slate-400">
-                      Keine passenden, noch nicht ausgewählten Konten gefunden.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              {adminDashboardUsernames.length === 0 ? (
-                <p className="text-xs text-slate-500">Noch keine weiteren Konten ausgewählt.</p>
-              ) : (
-                adminDashboardUsernames.map((username) => {
-                  const account = settings.memberAccounts.find(
-                    (item) => item.username === username,
-                  );
-
-                  return (
-                    <div
-                      key={username}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950 p-3"
-                    >
-                      <span>
-                        <span className="block text-sm font-semibold text-white">
-                          {account?.name ?? username}
-                        </span>
-                        {account && (
-                          <span className="block text-xs text-slate-400">
-                            {account.username} · {account.role}
-                          </span>
-                        )}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleAdminDashboardAccess(username, false)}
-                        className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/10"
-                      >
-                        Entfernen
-                      </button>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-        </div>
+        <AdminRolePermissionsSection
+          settings={settings}
+          roleKeys={roleKeys}
+          tabKeys={tabKeys}
+          tabLabels={tabLabels}
+          onTabPermissionChange={handleTabPermissionChange}
+          adminDashboardUsernames={adminDashboardUsernames}
+          adminAccessQuery={adminAccessQuery}
+          onChangeAdminAccessQuery={setAdminAccessQuery}
+          adminDashboardSuggestions={adminDashboardSuggestions}
+          onToggleAdminDashboardAccess={handleToggleAdminDashboardAccess}
+        />
       )}
 
-      {/* Modal: TOTP Authenticator-App einrichten (2-stufig: QR -> 10 Notfallcodes) */}
-      {showTotpSetupModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl max-w-md w-full text-white space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
-                  <Smartphone className="w-4 h-4" />
-                </div>
-                <h2 className="text-base font-black">
-                  {totpSetupStep === 'qr'
-                    ? 'Authenticator-App einrichten'
-                    : 'Deine 10 Notfallcodes sichern'}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowTotpSetupModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <AdminTotpSetupModal
+        isOpen={showTotpSetupModal}
+        onClose={() => setShowTotpSetupModal(false)}
+        totpSetupStep={totpSetupStep}
+        totpQrDataUrl={totpQrDataUrl}
+        totpDraftSecret={totpDraftSecret}
+        copiedTotpSecret={copiedTotpSecret}
+        onCopySecret={() => {
+          navigator.clipboard.writeText(totpDraftSecret);
+          setCopiedTotpSecret(true);
+          setTimeout(() => setCopiedTotpSecret(false), 2500);
+        }}
+        totpError={totpError}
+        totpVerifyCode={totpVerifyCode}
+        onChangeVerifyCode={setTotpVerifyCode}
+        onConfirmTotpActivation={handleConfirmTotpActivation}
+        generatedBackupCodes={generatedBackupCodes}
+        copiedBackupCodesNotice={copiedBackupCodesNotice}
+        onCopyBackupCodes={() => {
+          navigator.clipboard.writeText(generatedBackupCodes.join('\n'));
+          setCopiedBackupCodesNotice(true);
+          setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
+        }}
+        onDownloadBackupCodes={() => downloadBackupCodesTxt(generatedBackupCodes, settings.clubName)}
+        onFinishActivation={handleFinishTotpActivationWithBackupCodes}
+      />
 
-            {totpSetupStep === 'qr' ? (
-              <div className="space-y-4">
-                <div className="text-xs text-slate-300 space-y-2">
-                  <p>
-                    <strong>1. App öffnen:</strong> Öffne Google Authenticator, Apple Passwörter
-                    oder Microsoft Authenticator auf deinem Smartphone.
-                  </p>
-                  <p>
-                    <strong>2. QR-Code scannen:</strong> Scanne diesen Code mit der App ab (kann von
-                    mehreren Personen / Handys abgescannt werden):
-                  </p>
-                </div>
+      <AdminManageBackupCodesModal
+        isOpen={showManageBackupCodesModal}
+        onClose={() => setShowManageBackupCodesModal(false)}
+        settings={settings}
+        copiedBackupCodesNotice={copiedBackupCodesNotice}
+        onCopyCodes={() => {
+          navigator.clipboard.writeText((settings.totpBackupCodes || []).join('\n'));
+          setCopiedBackupCodesNotice(true);
+          setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
+        }}
+        onDownloadCodes={() =>
+          downloadBackupCodesTxt(settings.totpBackupCodes || [], settings.clubName)
+        }
+        onGenerateNewCodes={handleGenerateNewBackupCodes}
+      />
 
-                {/* QR-Code Bild */}
-                <div className="flex justify-center py-2">
-                  {totpQrDataUrl ? (
-                    <div className="p-3 bg-white rounded-2xl shadow-xl border border-slate-700">
-                      <img src={totpQrDataUrl} alt="2FA QR Code" className="w-48 h-48 block" />
-                    </div>
-                  ) : (
-                    <div className="w-48 h-48 flex items-center justify-center bg-slate-950 rounded-2xl border border-slate-800 text-xs text-slate-500">
-                      Generiere QR-Code...
-                    </div>
-                  )}
-                </div>
-
-                {/* Manuelle Eingabe (Secret Key) */}
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>Manueller Einrichtungsschlüssel (Secret):</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(totpDraftSecret);
-                        setCopiedTotpSecret(true);
-                        setTimeout(() => setCopiedTotpSecret(false), 2500);
-                      }}
-                      className="text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      {copiedTotpSecret ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Kopiert!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Kopieren</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <p className="font-mono text-xs font-bold text-sky-300 tracking-wider break-all select-all">
-                    {formatSecretForDisplay(totpDraftSecret)}
-                  </p>
-                </div>
-
-                {/* Schritt 3: Aktivierungscode eingeben */}
-                <form
-                  onSubmit={handleConfirmTotpActivation}
-                  className="space-y-3 pt-2 border-t border-slate-800"
-                >
-                  <label className="block text-xs font-semibold text-slate-300">
-                    3. Bestätigen: Gib den 6-stelligen Code aus deiner App ein
-                  </label>
-
-                  {totpError && (
-                    <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{totpError}</span>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={totpVerifyCode}
-                      onChange={(e) => setTotpVerifyCode(e.target.value.replace(/\D/g, ''))}
-                      placeholder="000000"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-center tracking-widest text-lg font-bold focus:outline-none focus:border-sky-500"
-                    />
-                    <button
-                      type="submit"
-                      className="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs cursor-pointer transition shadow-md"
-                    >
-                      Code prüfen
-                    </button>
-                  </div>
-                </form>
-              </div>
-            ) : (
-              /* Schritt 4: 10 Notfallcodes anzeigen & sichern */
-              <div className="space-y-4 animate-in fade-in">
-                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                    <KeyRound className="w-4 h-4" />
-                    <span>2FA fast fertig: Bitte sichere deine 10 Notfallcodes!</span>
-                  </div>
-                  <p className="text-slate-300 text-[11px]">
-                    Solltest du jemals keinen Zugriff auf dein Handy oder die Authenticator-App
-                    haben, kannst du dich mit jedem dieser 10 Codes genau einmal als Administrator
-                    anmelden.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 p-3 bg-slate-950 rounded-2xl border border-slate-800 font-mono text-center text-xs font-bold text-amber-300">
-                  {generatedBackupCodes.map((code, idx) => (
-                    <div
-                      key={code}
-                      className="p-2 rounded-xl bg-slate-900 border border-slate-800 select-all"
-                    >
-                      <span className="text-[10px] text-slate-500 mr-1.5">{idx + 1}.</span>
-                      <span>{code}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(generatedBackupCodes.join('\n'));
-                      setCopiedBackupCodesNotice(true);
-                      setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
-                    }}
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    {copiedBackupCodesNotice ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400 font-bold">Kopiert!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Alle kopieren</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => downloadBackupCodesTxt(generatedBackupCodes, settings.clubName)}
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Als .txt speichern</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleFinishTotpActivationWithBackupCodes}
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer"
-                >
-                  Ich habe die Codes gesichert – 2FA jetzt fertigstellen
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Vorhandene Notfallcodes anzeigen & verwalten */}
-      {showManageBackupCodesModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl max-w-md w-full text-white space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                  <KeyRound className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold">Verbleibende Notfallcodes</h2>
-                  <p className="text-[11px] text-slate-400">
-                    {settings.totpBackupCodes?.length || 0} von 10 Codes noch unbenutzt
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowManageBackupCodesModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {!settings.totpBackupCodes || settings.totpBackupCodes.length === 0 ? (
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs text-center space-y-2">
-                <p>Du hast aktuell keine aktiven Notfallcodes mehr.</p>
-                <button
-                  type="button"
-                  onClick={handleGenerateNewBackupCodes}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer shadow-md"
-                >
-                  Jetzt 10 neue Codes generieren
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2 p-3 bg-slate-950 rounded-2xl border border-slate-800 font-mono text-center text-xs font-bold text-amber-300 max-h-56 overflow-y-auto">
-                  {settings.totpBackupCodes.map((code, idx) => (
-                    <div
-                      key={code}
-                      className="p-2 rounded-xl bg-slate-900 border border-slate-800 select-all"
-                    >
-                      <span className="text-[10px] text-slate-500 mr-1.5">{idx + 1}.</span>
-                      <span>{code}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText((settings.totpBackupCodes || []).join('\n'));
-                      setCopiedBackupCodesNotice(true);
-                      setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
-                    }}
-                    className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    {copiedBackupCodesNotice ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400 font-bold">Kopiert!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Alle kopieren</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadBackupCodesTxt(settings.totpBackupCodes || [], settings.clubName)
-                    }
-                    className="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Als .txt speichern</span>
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowManageBackupCodesModal(false)}
-                  className="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer"
-                >
-                  Schließen
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Neuen Zugang / Gast anlegen */}
+      {/* Modal: Ablaufzeit aller Gäste ändern */}
       {showBulkGuestExpirationModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl max-w-md w-full text-white space-y-4">
@@ -2134,140 +1515,24 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           </div>
         </div>
       )}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl max-w-md w-full text-white space-y-4 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-              <h2 className="text-lg font-black flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-sky-400" />
-                <span>Neuen Zugang erstellen</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <form onSubmit={handleCreateUser} className="space-y-3 text-xs sm:text-sm">
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">
-                  Vollständiger Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Vor- und Nachname"
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">Rolle im SiP</label>
-                <select
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as 'gast' | 'mitglied' | 'strategie')}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
-                >
-                  <option value="gast">Externer Gast (mit Ablaufzeit)</option>
-                  <option value="mitglied">Reguläres SiP-Mitglied</option>
-                  <option value="strategie">⭐ Strategieführung (Volle Leitungsrechte)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">
-                  Benutzername (optional leer lassen)
-                </label>
-                <input
-                  type="text"
-                  value={newUsername}
-                  onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="automatisch generiert"
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono text-xs"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-slate-300 font-semibold">SiP-Passwort</label>
-                  <button
-                    type="button"
-                    onClick={() => setNewPassword(generateRandomMemberPassword())}
-                    className="text-[11px] text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    <span>Neu generieren</span>
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  required
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono font-bold"
-                />
-              </div>
-
-              {/* Ablaufzeit Presets */}
-              <div>
-                <label className="block text-slate-300 font-semibold mb-1">
-                  Gültigkeitsdauer (Ablaufzeit)
-                </label>
-                <div className="grid grid-cols-4 gap-1.5 text-xs mb-2">
-                  {(['2h', '6h', '12h', '24h', '48h', 'never', 'custom'] as const).map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setExpirationPreset(preset)}
-                      className={`py-1.5 px-2 rounded-lg font-semibold transition cursor-pointer ${
-                        expirationPreset === preset
-                          ? 'bg-sky-500 text-slate-950 shadow-md'
-                          : 'bg-slate-950 text-slate-400 hover:bg-slate-800 border border-slate-800'
-                      }`}
-                    >
-                      {preset === 'never'
-                        ? 'Unbegrenzt'
-                        : preset === 'custom'
-                          ? 'Datum...'
-                          : `${preset.replace('h', ' Std.')}`}
-                    </button>
-                  ))}
-                </div>
-
-                {expirationPreset === 'custom' && (
-                  <input
-                    type="datetime-local"
-                    value={customExpiresAt}
-                    onChange={(e) => setCustomExpiresAt(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs"
-                  />
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold shadow-lg shadow-sky-500/20 cursor-pointer"
-                >
-                  Zugang jetzt erstellen
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-                >
-                  Abbrechen
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <AdminCreateUserModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        newName={newName}
+        onChangeName={setNewName}
+        newRole={newRole}
+        onChangeRole={setNewRole}
+        newUsername={newUsername}
+        onChangeUsername={setNewUsername}
+        newPassword={newPassword}
+        onChangePassword={setNewPassword}
+        expirationPreset={expirationPreset}
+        onChangePreset={setExpirationPreset}
+        customExpiresAt={customExpiresAt}
+        onChangeCustomExpiresAt={setCustomExpiresAt}
+        onSubmit={handleCreateUser}
+      />
     </>
   );
 };

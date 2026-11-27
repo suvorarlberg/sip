@@ -36,18 +36,11 @@ import { downloadSipProtocol } from '../utils/protocolExporter';
 import {
   AutoImportResult,
   AutoImportProgress,
-  parseAntragsmappeText,
-  createHauptantraegeFromParsed,
-  mergeHauptAndNebenantraege,
   executeAutoSiPImport,
 } from '../utils/sipAutoImporter';
-import {
-  executeOnlineDriveImport,
-  downloadAndParseDriveStrategieFiles,
-  GoogleDriveFolderManifest,
-} from '../utils/driveFolderCrawler';
-import { extractTextFromPdfArrayBuffer } from '../utils/pdfHelper';
 import { uploadSipDocument } from '../utils/sipDocumentService';
+import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
+import { ArchivedSessionInspectorModal } from './ArchivedSessionInspectorModal';
 
 /**
  * Berechnet intelligent den Folgetitel für ein Schüler:innenparlament:
@@ -138,9 +131,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   const [pendingNebenantraege, setPendingNebenantraege] = useState<SipAntrag[]>([]);
   const [pendingStrategyNotes, setPendingStrategyNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [manualUploadRequired, setManualUploadRequired] = useState(false);
-  const [pendingManifest, setPendingManifest] = useState<GoogleDriveFolderManifest | null>(null);
-  const [manualUploadFileName, setManualUploadFileName] = useState<string>('');
 
   useEffect(() => {
     if (folderInputRef.current) {
@@ -210,204 +200,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
     }
   }
 
-  async function handleOnlineDriveImport(customUrl?: string) {
-    const urlToUse = (customUrl || newDriveFolderUrl || '').trim();
-    if (!urlToUse) {
-      alert('Bitte gib zuerst einen Google Drive Ordner-Link ein.');
-      return;
-    }
-
-    setIsProcessingFiles(true);
-    setManualUploadRequired(false);
-    setPendingManifest(null);
-    setPendingHauptantraege([]);
-    setPendingNebenantraege([]);
-    setPendingStrategyNotes('');
-    setImportProgress({ percent: 5, statusText: 'Verbinde mit Google Drive Ordner...' });
-    setImportResult(null);
-
-    try {
-      const res = await executeOnlineDriveImport({
-        folderUrlOrId: urlToUse,
-        onProgress: (p) => setImportProgress(p),
-      });
-
-      const hauptantraege =
-        res.hauptantraege || res.antraege.filter((a) => a.type === 'HAUPTANTRAG');
-      const nebenantraege =
-        res.nebenantraege || res.antraege.filter((a) => a.type !== 'HAUPTANTRAG');
-
-      setPendingHauptantraege(hauptantraege);
-      setPendingNebenantraege(nebenantraege);
-      setPendingStrategyNotes(res.strategyNotes || '');
-
-      const finalMotions = [...hauptantraege, ...nebenantraege];
-      console.log(
-        'FINAL MERGE: Hauptanträge:',
-        hauptantraege.length,
-        'Nebenanträge:',
-        nebenantraege.length,
-        'Gesamt:',
-        finalMotions.length,
-      );
-
-      setImportResult({
-        ...res,
-        antraege: finalMotions,
-        hauptantraege,
-        nebenantraege,
-      });
-      setManualUploadRequired(false);
-      setPendingManifest(null);
-    } catch (err: any) {
-      console.error('Fehler beim Online-Google-Drive-Import:', err);
-      if (
-        err.isDownloadBlocked ||
-        err.name === 'DriveDownloadBlockedError' ||
-        /403|408|blockier/i.test(err.message)
-      ) {
-        setManualUploadRequired(true);
-        if (err.manifest) {
-          setPendingManifest(err.manifest);
-        }
-        if (Array.isArray(err.pendingNebenantraege) && err.pendingNebenantraege.length > 0) {
-          setPendingNebenantraege(err.pendingNebenantraege);
-        }
-        if (err.strategyNotes) {
-          setPendingStrategyNotes(err.strategyNotes);
-        }
-        if (err.file?.name) {
-          setManualUploadFileName(err.file.name);
-        }
-        setImportProgress(null);
-      } else {
-        alert(err.message || 'Fehler beim Abrufen der Google Drive Dokumente.');
-        setImportProgress(null);
-      }
-    } finally {
-      setIsProcessingFiles(false);
-    }
-  }
-
-  async function handleManualPdfSelected(file: File) {
-    if (!file) return;
-    setIsProcessingFiles(true);
-    setImportProgress({
-      percent: 15,
-      statusText: `Lese manuell hochgeladene Datei ${file.name} ein...`,
-    });
-
-    try {
-      // 1. Manuelle PDF parsen und in pendingHauptantraege speichern
-      const arrayBuffer = await file.arrayBuffer();
-      const pdfText = await extractTextFromPdfArrayBuffer(arrayBuffer.slice(0));
-      const { hauptAntraege, goExcluded } = parseAntragsmappeText(pdfText);
-      const parsedHauptantraege = createHauptantraegeFromParsed(hauptAntraege);
-
-      console.log(
-        'Manuell hochgeladene PDF geparst. Anzahl Hauptanträge:',
-        parsedHauptantraege.length,
-      );
-      setPendingHauptantraege(parsedHauptantraege);
-
-      // 2. Sicherstellen, dass die DOCX-Nebenanträge (pendingNebenantraege) ebenfalls vorliegen
-      let currentNebenantraege = pendingNebenantraege;
-      let currentStrategyNotes = pendingStrategyNotes;
-      let strategyFilesCount = pendingManifest?.strategieFiles.length || 0;
-      let currentGoFile = pendingManifest?.goFile ?? null;
-
-      if (
-        currentNebenantraege.length === 0 &&
-        pendingManifest &&
-        pendingManifest.strategieFiles.length > 0
-      ) {
-        setImportProgress({
-          percent: 45,
-          statusText: 'Lade zugehörige Strategiedateien (DOCX) aus Google Drive...',
-        });
-        const stratRes = await downloadAndParseDriveStrategieFiles(
-          pendingManifest,
-          (p) => setImportProgress(p),
-          45,
-          35,
-        );
-        currentNebenantraege = stratRes.nebenantraege;
-        currentStrategyNotes = stratRes.strategyNotes;
-        setPendingNebenantraege(currentNebenantraege);
-        setPendingStrategyNotes(currentStrategyNotes);
-      } else if (currentNebenantraege.length === 0 && newDriveFolderUrl.trim()) {
-        setImportProgress({
-          percent: 45,
-          statusText: 'Lade zugehörige Strategiedateien (DOCX) aus Google Drive...',
-        });
-        const driveRes = await executeOnlineDriveImport({
-          folderUrlOrId: newDriveFolderUrl.trim(),
-          manualPdfBuffer: arrayBuffer.slice(0),
-          cachedManifest: pendingManifest || undefined,
-          onProgress: (p) => setImportProgress(p),
-        });
-        currentNebenantraege =
-          driveRes.nebenantraege || driveRes.antraege.filter((a) => a.type !== 'HAUPTANTRAG');
-        currentStrategyNotes = driveRes.strategyNotes || '';
-        currentGoFile = driveRes.goFile ?? currentGoFile;
-        strategyFilesCount = driveRes.summary.strategyFilesCount;
-        setPendingNebenantraege(currentNebenantraege);
-        setPendingStrategyNotes(currentStrategyNotes);
-      }
-
-      // 3. Expliziter Merge-Schritt der getrennten States (pendingHauptantraege + pendingNebenantraege)
-      const merged = mergeHauptAndNebenantraege(parsedHauptantraege, currentNebenantraege);
-      const hauptantraege = merged.hauptantraege;
-      const nebenantraege = merged.nebenantraege;
-      const finalMotions = [...hauptantraege, ...nebenantraege];
-
-      console.log(
-        'FINAL MERGE: Hauptanträge:',
-        hauptantraege.length,
-        'Nebenanträge:',
-        nebenantraege.length,
-        'Gesamt:',
-        finalMotions.length,
-      );
-
-      setPendingHauptantraege(hauptantraege);
-      setPendingNebenantraege(nebenantraege);
-
-      const finalResult: AutoImportResult = {
-        success: finalMotions.length > 0,
-        message: 'Alle Anträge hochgeladen! Das SiP ist nun einsatzbereit!',
-        antraege: finalMotions,
-        hauptantraege,
-        nebenantraege,
-        strategyNotes: currentStrategyNotes || '',
-        summary: {
-          hauptAntraegeCount: hauptantraege.length,
-          subAntraegeCount: nebenantraege.length,
-          matchedSectionsCount: merged.matchedSectionsCount,
-          goExcluded,
-          strategyFilesCount,
-        },
-        goFile: currentGoFile,
-      };
-
-      setImportProgress({
-        percent: 100,
-        currentMotionNumber: hauptantraege.length,
-        totalMotions: hauptantraege.length,
-        statusText: 'Alle Anträge hochgeladen! Das SiP ist nun einsatzbereit!',
-      });
-      setImportResult(finalResult);
-      setManualUploadRequired(false);
-      setPendingManifest(null);
-    } catch (err: any) {
-      console.error('Fehler nach manuellem PDF-Upload:', err);
-      alert('Fehler beim Verarbeiten der hochgeladenen PDF-Datei: ' + (err?.message || err));
-      setImportProgress(null);
-    } finally {
-      setIsProcessingFiles(false);
-    }
-  }
-
   async function handleAnalyzeLocalFiles() {
     if (!localAntragsmappeFile && !localGoFile && localStrategieFiles.length === 0) {
       alert('Bitte wähle eine GO-PDF, Antragsmappe oder Strategiedateien aus.');
@@ -467,27 +259,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
           setImportResult(finalImportResult);
         } catch (err: any) {
           console.warn('Automatische Analyse der lokalen Dateien fehlgeschlagen:', err);
-        } finally {
-          setIsProcessingFiles(false);
-        }
-      }
-
-      // 2. Falls Drive-Import aktiv ist und noch nicht geladen wurde:
-      if (
-        importSourceMode === 'drive' &&
-        !finalImportResult &&
-        newDriveFolderUrl.trim() &&
-        pendingHauptantraege.length === 0
-      ) {
-        try {
-          setIsProcessingFiles(true);
-          finalImportResult = await executeOnlineDriveImport({
-            folderUrlOrId: newDriveFolderUrl.trim(),
-            onProgress: (p) => setImportProgress(p),
-          });
-          setImportResult(finalImportResult);
-        } catch (err: any) {
-          console.warn('Automatischer Drive-Download beim Erstellen fehlgeschlagen:', err);
         } finally {
           setIsProcessingFiles(false);
         }
@@ -572,26 +343,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
             );
           }
         }
-      }
-
-      if (importSourceMode === 'drive' && finalImportResult?.goFile?.downloadUrl) {
-        const response = await fetch(finalImportResult.goFile.downloadUrl);
-        if (!response.ok) {
-          throw new Error('Die GO-PDF konnte nicht aus Google Drive geladen werden.');
-        }
-
-        const blob = await response.blob();
-        const driveGoFile = new File([blob], finalImportResult.goFile.name, {
-          type: blob.type || finalImportResult.goFile.mimeType || 'application/pdf',
-        });
-
-        const doc = await uploadSipDocument({
-          file: driveGoFile,
-          docType: 'go',
-          sessionId: newSessionId,
-          title: driveGoFile.name,
-        });
-        uploadedDocs.push(doc);
       }
 
       console.log('[SiP-Start]', {
@@ -897,23 +648,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                         <HardDrive className="w-3.5 h-3.5" />
                         <span>Lokaler Upload</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImportSourceMode('drive');
-                          setImportResult(null);
-                          setPendingHauptantraege([]);
-                          setPendingNebenantraege([]);
-                        }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                          importSourceMode === 'drive'
-                            ? 'bg-purple-600 text-white shadow-sm'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        <FolderOpen className="w-3.5 h-3.5" />
-                        <span>Google Drive</span>
-                      </button>
                     </div>
                   </div>
 
@@ -1177,115 +911,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                     </div>
                   )}
 
-                  {/* 2. GOOGLE DRIVE IMPORT */}
-                  {importSourceMode === 'drive' && (
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-purple-950/40 via-slate-950 to-indigo-950/40 border border-purple-500/40 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-purple-400" />
-                        <span className="text-xs font-bold uppercase tracking-wider text-purple-300">
-                          Online-Import aus Google Drive
-                        </span>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
-                          Google Drive Ordner (Link):
-                        </label>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <div className="relative flex-1">
-                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                              <FolderOpen className="w-4 h-4" />
-                            </div>
-                            <input
-                              type="url"
-                              value={newDriveFolderUrl}
-                              onChange={(e) => {
-                                setNewDriveFolderUrl(e.target.value);
-                                setImportResult(null);
-                                setManualUploadRequired(false);
-                                setPendingManifest(null);
-                              }}
-                              placeholder="https://drive.google.com/drive/folders/..."
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:border-amber-500"
-                            />
-                          </div>
-
-                          <button
-                            type="button"
-                            disabled={isProcessingFiles || !newDriveFolderUrl.trim()}
-                            onClick={() => handleOnlineDriveImport()}
-                            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-purple-600/30 transition cursor-pointer shrink-0"
-                          >
-                            <Sparkles className="w-4 h-4" />
-                            <span>
-                              {isProcessingFiles
-                                ? 'Lädt online...'
-                                : 'Dokumente online aus Drive laden'}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="text-[11px] text-slate-300 leading-relaxed">
-                        Greift online direkt über den eingefügten Link auf den freigegebenen Google
-                        Drive-Ordner zu. Das Programm lädt vollautomatisch die{' '}
-                        <strong>Antragsmappe (.pdf)</strong> und die Strategiedateien aus dem
-                        Unterordner <strong>„Strategie“ (.docx)</strong> herunter und kombiniert
-                        diese Antrag für Antrag.{' '}
-                        <em>Alle anderen Dateien und Ordner werden automatisch ignoriert.</em>
-                      </p>
-
-                      {/* Fallback auf manuellen Upload (Der Lebensretter) */}
-                      {manualUploadRequired && !importResult && (
-                        <div className="p-4 rounded-2xl bg-amber-500/15 border-2 border-amber-500/50 text-amber-200 space-y-3 animate-in fade-in">
-                          <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 mt-0.5 border border-amber-500/30">
-                              <AlertTriangle className="w-5 h-5" />
-                            </div>
-                            <div className="space-y-1">
-                              <h4 className="font-bold text-sm text-amber-300">
-                                Google blockiert den automatischen Download der Antragsmappe. Bitte
-                                lade die Datei hier manuell hoch.
-                              </h4>
-                              <p className="text-xs text-slate-300 leading-relaxed">
-                                Google Drive verweigert den automatischen Browser-Download (Anti-Bot
-                                / HTTP 403).
-                                {manualUploadFileName
-                                  ? ` Erwartet: „${manualUploadFileName}“. `
-                                  : ' '}
-                                Die Strategiedateien aus Google Drive werden anschließend
-                                automatisch mit der Mappe zusammengeführt.
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="pt-1">
-                            <label className="flex flex-col items-center justify-center border-2 border-dashed border-amber-500/50 hover:border-amber-400 bg-slate-950/80 hover:bg-slate-950 rounded-2xl p-4 cursor-pointer transition group shadow-inner">
-                              <Upload className="w-7 h-7 text-amber-400 mb-1.5 group-hover:scale-110 transition-transform" />
-                              <span className="text-xs sm:text-sm font-bold text-white mb-0.5">
-                                Antragsmappe (.pdf) auswählen
-                              </span>
-                              <span className="text-[11px] text-slate-400">
-                                Hier klicken, um die Datei vom Rechner hochzuladen
-                              </span>
-                              <input
-                                type="file"
-                                accept=".pdf"
-                                className="hidden"
-                                onChange={async (e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    await handleManualPdfSelected(file);
-                                  }
-                                }}
-                              />
-                            </label>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
                   {/* Gemeinsamer Ladebalken während Analyse / Upload */}
                   {isProcessingFiles && importProgress && (
                     <div className="p-4 rounded-2xl bg-slate-900/90 border border-amber-500/40 space-y-2.5 animate-in fade-in">
@@ -1319,30 +944,27 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                     </div>
                   )}
 
-                  {/* Erfolgsmeldung nach Upload / Analyse */}
+                  {/* Erfolgsmeldung & Interaktive Zuordnungs-Vorschau nach Upload / Analyse */}
                   {importResult && !isProcessingFiles && (
-                    <div
-                      className={`p-4 rounded-2xl border text-xs leading-relaxed flex items-start gap-3 animate-in fade-in ${
-                        importResult.success
-                          ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200'
-                          : 'bg-amber-500/15 border-amber-500/40 text-amber-200'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <span className="font-black text-sm text-emerald-300 block">
-                          {importResult.success
-                            ? 'Alle Anträge hochgeladen! Das SiP ist nun einsatzbereit!'
-                            : 'Hinweis beim Import:'}
-                        </span>
-                        <span className="text-slate-300 block">
-                          {importResult.summary.hauptAntraegeCount} Hauptanträge und{' '}
-                          {importResult.summary.subAntraegeCount} Nebenanträge wurden
-                          zusammengestellt.
-                          {importResult.summary.goExcluded &&
-                            ' Die Geschäftsordnung am Schluss wurde automatisch ignoriert.'}
-                        </span>
-                      </div>
+                    <div className="space-y-3.5 animate-in fade-in">
+                      <StrategyMatchingReviewTable
+                        hauptantraege={pendingHauptantraege}
+                        nebenantraege={pendingNebenantraege}
+                        onChange={({ hauptantraege: nextH, nebenantraege: nextN, finalMotions }) => {
+                          setPendingHauptantraege(nextH);
+                          setPendingNebenantraege(nextN);
+                          setImportResult((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  hauptantraege: nextH,
+                                  nebenantraege: nextN,
+                                  antraege: finalMotions,
+                                }
+                              : prev,
+                          );
+                        }}
+                      />
                     </div>
                   )}
                 </div>
@@ -1374,124 +996,10 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       )}
 
       {/* Modal: Archivierte Sitzung ansehen */}
-      {inspectingArchive && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in">
-          <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl text-white flex flex-col overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800 shrink-0">
-              <div>
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-400">
-                  Archivierte Sitzung • Schreibgeschützt
-                </span>
-                <h3 className="text-lg sm:text-xl font-black text-white">
-                  {inspectingArchive.sessionTitle}
-                </h3>
-                <span className="text-xs text-slate-400">
-                  Archiviert am {new Date(inspectingArchive.archivedAt).toLocaleString('de-AT')} von{' '}
-                  {inspectingArchive.archivedBy}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => downloadSipProtocol(inspectingArchive.sessionData)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Protokoll (.txt)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInspectingArchive(null)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Content Tabs / Scrollable Body */}
-            <div className="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
-              {/* Chronological Log */}
-              <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Chronologischer Sitzungsverlauf (Audit Trail)</span>
-                </h4>
-                <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                  {(inspectingArchive.sessionData.activityLog || []).length === 0 ? (
-                    <span className="text-xs text-slate-500 italic">
-                      Keine Einträge protokolliert.
-                    </span>
-                  ) : (
-                    (inspectingArchive.sessionData.activityLog || []).map((entry) => (
-                      <div key={entry.id} className="text-xs text-slate-300 flex items-start gap-2">
-                        <span className="text-slate-500 font-mono shrink-0">
-                          {new Date(entry.timestamp).toLocaleTimeString('de-AT', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit',
-                          })}
-                        </span>
-                        <strong className="text-sky-300 shrink-0">{entry.performedBy}:</strong>
-                        <span>{entry.details}</span>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* Anträge List */}
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                  Behandelte Anträge ({inspectingArchive.sessionData.antraege.length})
-                </h4>
-                <div className="space-y-2.5">
-                  {inspectingArchive.sessionData.antraege.map((a) => {
-                    const cfg = ANTRAG_TYPE_CONFIG[a.type] || ANTRAG_TYPE_CONFIG.SONSTIGES;
-                    return (
-                      <div
-                        key={a.id}
-                        className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-white"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-bold border ${cfg.badgeColor}`}
-                            >
-                              {cfg.shortLabel}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-300">
-                              Autor: {a.author}
-                            </span>
-                          </div>
-                          {a.claimedBy && (
-                            <span className="text-xs text-emerald-400 font-medium">
-                              🎙️ Redner:in: {a.claimedBy}
-                            </span>
-                          )}
-                        </div>
-                        <h5 className="font-bold text-sm text-slate-100">{a.title}</h5>
-                        {a.forderungspunkte && a.forderungspunkte.length > 0 && (
-                          <div className="mt-2 space-y-1 text-xs text-slate-300">
-                            {a.forderungspunkte.map((fp, idx) => (
-                              <div key={idx}>• {fp}</div>
-                            ))}
-                          </div>
-                        )}
-                        <p className="text-xs text-slate-400 mt-2 line-clamp-3 italic">
-                          {a.rede || a.content}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ArchivedSessionInspectorModal
+        archive={inspectingArchive}
+        onClose={() => setInspectingArchive(null)}
+      />
     </div>
   );
 };

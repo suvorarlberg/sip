@@ -12,6 +12,7 @@ import {
   ArrowLeft,
 } from 'lucide-react';
 import { verifyTotpCode, verifyAndConsumeBackupCode } from '../utils/totp';
+import { verifySipPassword } from '../utils/passwordHash';
 
 interface AdminUnlockModalProps {
   isOpen: boolean;
@@ -67,7 +68,7 @@ export const AdminUnlockModal: React.FC<AdminUnlockModalProps> = ({
       return;
     }
 
-    if (entered !== adminPassword) {
+    if (!verifySipPassword(entered, adminPassword)) {
       setErrorMsg('Ungültiges Administrator-Passwort, bitte versuche es erneut!');
       return;
     }

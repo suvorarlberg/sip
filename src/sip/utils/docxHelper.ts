@@ -1,6 +1,6 @@
-import mammoth from 'mammoth';
-
 export async function extractTextFromDocxArrayBuffer(buffer: ArrayBuffer): Promise<string> {
+  const mammothModule = await import('mammoth');
+  const mammoth = mammothModule.default || mammothModule;
   const options: any = { arrayBuffer: buffer };
   if (typeof Buffer !== 'undefined') {
     options.buffer = Buffer.from(buffer);

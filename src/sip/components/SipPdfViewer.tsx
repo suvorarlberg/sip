@@ -12,7 +12,7 @@ import {
   AlertCircle,
   FileText,
 } from 'lucide-react';
-import { pdfjsLib } from '../utils/pdfHelper';
+import { getPdfJs } from '../utils/pdfHelper';
 
 interface SipPdfViewerProps {
   url: string;
@@ -63,6 +63,9 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         const blob = new Blob([buffer], { type: 'application/pdf' });
         createdBlobUrl = URL.createObjectURL(blob);
         setBlobUrl(createdBlobUrl);
+
+        const pdfjsLib = await getPdfJs();
+        if (isCancelled) return;
 
         const loadingTask = pdfjsLib.getDocument({
           data: new Uint8Array(buffer.slice(0)),
