@@ -18,6 +18,7 @@ import {
   Check,
   Copy,
   Mic,
+  MicOff,
   Archive,
   Download,
   ChevronDown,
@@ -33,6 +34,10 @@ import {
   Trash2,
   EyeOff,
   BookOpen,
+  HelpCircle,
+  MinusCircle,
+  Square,
+  MessageSquare,
 } from 'lucide-react';
 import { AppSettings, MemberAccount, defaultRoleTabAccess } from '../../types';
 import type { SipRoleKey } from '../../types';
@@ -831,994 +836,968 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     setCurrentSubTab('antraege');
   }
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-6">
-      {/* Toast Notification for Claims / Recommendations / Submissions */}
-      {activeToast && (
-        <div
-          className={`fixed bottom-5 right-5 z-50 max-w-sm w-full bg-slate-900 border-2 text-white rounded-2xl p-4 shadow-2xl animate-in slide-in-from-bottom duration-300 ${
-            activeToast.type === 'vote'
-              ? 'border-amber-400 shadow-amber-500/20'
-              : activeToast.type === 'claim'
-                ? 'border-emerald-400 shadow-emerald-500/20'
-                : 'border-sky-400 shadow-sky-500/20'
-          }`}
-        >
-          <div className="flex items-start gap-3">
-            <div
-              className={`p-2 rounded-xl shrink-0 ${
-                activeToast.type === 'vote'
-                  ? 'bg-amber-500/20 text-amber-300'
-                  : activeToast.type === 'claim'
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-sky-500/20 text-sky-400'
-              }`}
-            >
-              {activeToast.type === 'claim' ? (
-                <UserCheck className="w-5 h-5" />
-              ) : activeToast.type === 'vote' ? (
-                <CheckCircle2 className="w-5 h-5" />
-              ) : (
-                <Radio className="w-5 h-5 animate-pulse" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h4
-                className={`text-sm font-bold leading-snug ${
-                  activeToast.type === 'vote'
-                    ? 'text-amber-300'
-                    : activeToast.type === 'claim'
-                      ? 'text-emerald-300'
-                      : 'text-sky-300'
-                }`}
-              >
-                {activeToast.title}
-              </h4>
-              <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">{activeToast.message}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveToast(null)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0 cursor-pointer"
-              title="Schließen"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Vollbild-Overlay für Direktnachrichten der Strategieführung auf allen Geräten */}
-      {activeDirectMessagePopup && (
-        <DirectMessageOverlayModal
-          message={activeDirectMessagePopup}
-          onDismiss={() => {
-            markDirectMessageDismissed(activeDirectMessagePopup);
-            setActiveDirectMessagePopup(null);
-          }}
-        />
-      )}
-
-      {/* Blurry Screen Modal: NUR für Mitglieder-Accounts, NIEMALS für die Strategieführung */}
-      {activeBlurAntrag && !isStrategieLeader && (
-        <BlurryMotionModal
-          antrag={activeBlurAntrag}
-          onViewNow={() => {
-            setActiveBlurAntrag(null);
-            setCurrentSubTab('antraege');
-            // Scroll to antrag
-            setTimeout(() => {
-              const el = document.getElementById(`antrag-${activeBlurAntrag.id}`);
-              if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-            }, 100);
-          }}
-          onDismiss={() => setActiveBlurAntrag(null)}
-        />
-      )}
-
-      {/* Bestätigungsfenster: Antrag im Plenum aufrufen */}
-      {confirmActivateAntrag && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="relative w-full max-w-lg bg-slate-900 border-2 border-sky-500/50 rounded-3xl p-6 sm:p-7 shadow-2xl text-white">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center shrink-0">
-                <Play className="w-6 h-6 fill-current" />
+    <div className="w-full min-h-full bg-[#232426] text-[#F4F2ED]">
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 space-y-6">
+        {/* Toast Notification for Claims / Recommendations / Submissions */}
+        {activeToast && (
+          <div
+            className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-[#2B2C2F] border border-[#383A40] text-[#F4F2ED] rounded-lg p-3.5"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-md shrink-0 bg-[#323438] text-[#C6C3BC]">
+                {activeToast.type === 'claim' ? (
+                  <UserCheck className="w-4 h-4 text-[#34D399]" />
+                ) : activeToast.type === 'vote' ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                ) : (
+                  <Radio className="w-4 h-4 text-[#C6C3BC]" />
+                )}
               </div>
-              <div>
-                <h3 className="text-lg font-black text-white">Antrag im Plenum aufrufen?</h3>
-                <p className="text-xs text-slate-400">
-                  Wird auf allen Geräten der Delegierten live geschaltet
+              <div className="min-w-0 flex-1">
+                <h4 className="text-xs sm:text-sm font-semibold leading-snug text-[#F4F2ED]">
+                  {activeToast.title}
+                </h4>
+                <p className="text-xs text-[#C6C3BC] mt-0.5 leading-relaxed">{activeToast.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveToast(null)}
+                className="p-1 rounded-md text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors shrink-0 cursor-pointer"
+                title="Schließen"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Vollbild-Overlay für Direktnachrichten der Strategieführung auf allen Geräten */}
+        {activeDirectMessagePopup && (
+          <DirectMessageOverlayModal
+            message={activeDirectMessagePopup}
+            onDismiss={() => {
+              markDirectMessageDismissed(activeDirectMessagePopup);
+              setActiveDirectMessagePopup(null);
+            }}
+          />
+        )}
+
+        {/* Blurry Screen Modal: NUR für Mitglieder-Accounts, NIEMALS für die Strategieführung */}
+        {activeBlurAntrag && !isStrategieLeader && (
+          <BlurryMotionModal
+            antrag={activeBlurAntrag}
+            onViewNow={() => {
+              setActiveBlurAntrag(null);
+              setCurrentSubTab('antraege');
+              // Scroll to antrag
+              setTimeout(() => {
+                const el = document.getElementById(`antrag-${activeBlurAntrag.id}`);
+                if (el) {
+                  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+              }, 100);
+            }}
+            onDismiss={() => setActiveBlurAntrag(null)}
+          />
+        )}
+
+        {/* Bestätigungsfenster: Antrag im Plenum aufrufen */}
+        {confirmActivateAntrag && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+            <div className="relative w-full max-w-lg bg-[#2B2C2F] border border-[#383A40] rounded-lg p-5 text-[#F4F2ED]">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-md bg-[#323438] text-[#E6E4DD] flex items-center justify-center shrink-0">
+                  <Play className="w-4 h-4 fill-current" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-[#F4F2ED]">Antrag im Plenum aufrufen?</h3>
+                  <p className="text-xs text-[#9A9790]">
+                    Wird auf allen Geräten der Delegierten live geschaltet
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-md bg-[#232426] space-y-1.5 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#323438] text-[#C6C3BC]">
+                    {ANTRAG_TYPE_CONFIG[confirmActivateAntrag.type]?.shortLabel}
+                  </span>
+                  {confirmActivateAntrag.lineOrParagraph && (
+                    <span className="text-xs text-[#9A9790] font-mono">
+                      {confirmActivateAntrag.lineOrParagraph}
+                    </span>
+                  )}
+                  {confirmActivateAntrag.claimedBy && (
+                    <span className="inline-flex items-center gap-1 text-xs text-[#C6C3BC] font-medium ml-auto">
+                      <Mic className="w-3 h-3 text-[#9A9790]" />
+                      <span>{confirmActivateAntrag.claimedBy}</span>
+                    </span>
+                  )}
+                </div>
+                <h4 className="font-semibold text-sm text-[#F4F2ED]">
+                  {confirmActivateAntrag.title}
+                </h4>
+                <p className="text-xs text-[#9A9790] line-clamp-3">
+                  "{confirmActivateAntrag.content}"
                 </p>
               </div>
-            </div>
 
-            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2 mb-5">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
-                    ANTRAG_TYPE_CONFIG[confirmActivateAntrag.type]?.badgeColor || 'bg-slate-800'
-                  }`}
-                >
-                  {ANTRAG_TYPE_CONFIG[confirmActivateAntrag.type]?.shortLabel}
+              <div className="p-3 rounded-md bg-[#232426] text-xs text-[#C6C3BC] mb-5 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#9A9790]" />
+                <span className="leading-relaxed">
+                  Soll dieser Antrag nun auf allen Geräten angezeigt werden? Das
+                  Blurry-Vollbildoverlay öffnet sich sofort auf allen Bildschirmen im Plenum.
                 </span>
-                {confirmActivateAntrag.lineOrParagraph && (
-                  <span className="text-xs text-slate-400 font-mono">
-                    📍 {confirmActivateAntrag.lineOrParagraph}
-                  </span>
-                )}
-                {confirmActivateAntrag.claimedBy && (
-                  <span className="text-xs text-emerald-400 font-semibold ml-auto">
-                    🎙️ {confirmActivateAntrag.claimedBy}
-                  </span>
-                )}
               </div>
-              <h4 className="font-bold text-sm sm:text-base text-slate-100">
-                {confirmActivateAntrag.title}
-              </h4>
-              <p className="text-xs text-slate-400 line-clamp-3 italic">
-                "{confirmActivateAntrag.content}"
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmActivateAntrag(null)}
+                  className="px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const target = confirmActivateAntrag;
+                    setConfirmActivateAntrag(null);
+                    if (target) {
+                      await handleActivateAntrag(target.id);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Ja, auf allen Geräten aufrufen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showCloseConfirmation && closeConfirmationAntrag && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+            <div className="w-full max-w-md rounded-lg border border-[#383A40] bg-[#2B2C2F] p-5 text-[#F4F2ED]">
+              <h3 className="mb-1.5 text-base font-semibold text-[#F4F2ED]">Schließ-Timer starten?</h3>
+              <p className="mb-5 text-xs sm:text-sm text-[#C6C3BC]">
+                „{closeConfirmationAntrag.title}“ wird nach dem Timer geschlossen. Möchtest du den
+                Timer starten?{' '}
               </p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 mb-6 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-              <span className="leading-relaxed">
-                Soll dieser Antrag nun auf allen Geräten angezeigt werden? Das
-                Blurry-Vollbildoverlay öffnet sich sofort auf allen Bildschirmen im Plenum.
-              </span>
-            </div>
-
-            <div className="flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmActivateAntrag(null)}
-                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const target = confirmActivateAntrag;
-                  setConfirmActivateAntrag(null);
-                  if (target) {
-                    await handleActivateAntrag(target.id);
-                  }
-                  // Kein Blur-Overlay für Strategieführung!
-                }}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/25 transition cursor-pointer"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Ja, auf allen Geräten aufrufen</span>
-              </button>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCloseConfirmation(false);
+                    setCloseConfirmationAntragId(null);
+                  }}
+                  className="rounded-md px-3.5 py-2 text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                >
+                  Nein, offen lassen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void confirmClearActiveAntrag()}
+                  className="rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E1F22] transition-colors cursor-pointer"
+                >
+                  Ja, Timer starten
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {showCloseConfirmation && closeConfirmationAntrag && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-3xl border-2 border-amber-500/50 bg-slate-900 p-6 text-white shadow-2xl">
-            <h3 className="mb-2 text-lg font-black">Schließ-Timer starten?</h3>
-            <p className="mb-5 text-sm text-slate-300">
-              „{closeConfirmationAntrag.title}“ wird nach dem Timer geschlossen. Möchtest du den
-              Timer starten?{' '}
-            </p>
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCloseConfirmation(false);
-                  setCloseConfirmationAntragId(null);
-                }}
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-300 hover:bg-slate-800"
-              >
-                Nein, offen lassen
-              </button>
-              <button
-                type="button"
-                onClick={() => void confirmClearActiveAntrag()}
-                className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400"
-              >
-                Ja, Timer starten
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        {/* Modals for Custom Motion, Edit Motion, Parser */}
+        {showNewAntragModal && (
+          <NewAntragModal
+            currentUserName={currentUserName}
+            assigneeOptions={[
+              ...new Set(
+                (settings.memberAccounts ?? []).map((member) => member.name.trim()).filter(Boolean),
+              ),
+            ].sort(comparePeopleByLastName)}
+            isStrategieLeader={isStrategieLeader}
+            parentAntrag={newAntragPreset?.parentAntrag}
+            defaultType={newAntragPreset?.defaultType || 'AAA'}
+            onClose={() => {
+              setShowNewAntragModal(false);
+              setNewAntragPreset({ defaultType: 'HAUPTANTRAG' });
+            }}
+            onSubmit={handleCreateAntrag}
+          />
+        )}
 
-      {/* Modals for Custom Motion, Edit Motion, Parser */}
-      {showNewAntragModal && (
-        <NewAntragModal
-          currentUserName={currentUserName}
-          assigneeOptions={[
-            ...new Set(
-              (settings.memberAccounts ?? []).map((member) => member.name.trim()).filter(Boolean),
-            ),
-          ].sort(comparePeopleByLastName)}
-          isStrategieLeader={isStrategieLeader}
-          parentAntrag={newAntragPreset?.parentAntrag}
-          defaultType={newAntragPreset?.defaultType || 'AAA'}
-          onClose={() => {
-            setShowNewAntragModal(false);
-            setNewAntragPreset({ defaultType: 'HAUPTANTRAG' });
-          }}
-          onSubmit={handleCreateAntrag}
-        />
-      )}
+        {editingAntrag && (
+          <EditAntragModal
+            antrag={editingAntrag}
+            onClose={() => setEditingAntrag(null)}
+            onSave={handleSaveEditedAntrag}
+            onDelete={handleDeleteAntrag}
+          />
+        )}
 
-      {editingAntrag && (
-        <EditAntragModal
-          antrag={editingAntrag}
-          onClose={() => setEditingAntrag(null)}
-          onSave={handleSaveEditedAntrag}
-          onDelete={handleDeleteAntrag}
-        />
-      )}
+        {showParserModal && (
+          <MotionParserModal
+            onClose={() => setShowParserModal(false)}
+            onImport={handleImportAntraege}
+            initialDriveUrl={session.driveFolderUrl}
+          />
+        )}
 
-      {showParserModal && (
-        <MotionParserModal
-          onClose={() => setShowParserModal(false)}
-          onImport={handleImportAntraege}
-          initialDriveUrl={session.driveFolderUrl}
-        />
-      )}
+        {showDirectMessageModal && (
+          <DirectMessageComposerModal
+            currentUserName={currentUserName}
+            directMessages={directMessages}
+            activeDirectMessage={session.activeDirectMessage || null}
+            initialDraft={editingDirectMessageDraft}
+            onClose={() => {
+              setShowDirectMessageModal(false);
+              setEditingDirectMessageDraft(null);
+            }}
+            onSaveDraft={handleSaveDirectMessageDraft}
+            onPublishNow={handlePublishDirectMessage}
+            onPublishExisting={handlePublishExistingDirectMessage}
+            onDeleteMessage={handleDeleteDirectMessage}
+            onClearActiveOverlay={handleClearActiveDirectMessage}
+          />
+        )}
 
-      {showDirectMessageModal && (
-        <DirectMessageComposerModal
-          currentUserName={currentUserName}
-          directMessages={directMessages}
-          activeDirectMessage={session.activeDirectMessage || null}
-          initialDraft={editingDirectMessageDraft}
-          onClose={() => {
-            setShowDirectMessageModal(false);
-            setEditingDirectMessageDraft(null);
-          }}
-          onSaveDraft={handleSaveDirectMessageDraft}
-          onPublishNow={handlePublishDirectMessage}
-          onPublishExisting={handlePublishExistingDirectMessage}
-          onDeleteMessage={handleDeleteDirectMessage}
-          onClearActiveOverlay={handleClearActiveDirectMessage}
-        />
-      )}
+        {isSubAntragOrderModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="subantrag-order-title"
+              className="w-full max-w-xl rounded-lg border border-[#383A40] bg-[#2B2C2F] p-5 text-[#F4F2ED]"
+            >
+              <h2 id="subantrag-order-title" className="mb-1 text-base font-semibold text-[#F4F2ED]">
+                Nebenanträge verschieben
+              </h2>
+              <p className="mb-4 text-xs text-[#9A9790]">
+                Ziehe die Überschriften in die gewünschte Reihenfolge.
+              </p>
 
-      {isSubAntragOrderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="subantrag-order-title"
-            className="w-full max-w-xl rounded-3xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl"
-          >
-            <h2 id="subantrag-order-title" className="mb-1 text-lg font-black">
-              Nebenanträge verschieben
-            </h2>
-            <p className="mb-4 text-xs text-slate-400">
-              Ziehe die Überschriften in die gewünschte Reihenfolge.
-            </p>
+              <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
+                {draftSubAntragOrder.map((antragId) => {
+                  const antrag = activeSubAntraege.find((item) => item.id === antragId);
+                  if (!antrag) return null;
 
-            <div className="max-h-[60vh] space-y-2 overflow-y-auto">
-              {draftSubAntragOrder.map((antragId) => {
-                const antrag = activeSubAntraege.find((item) => item.id === antragId);
-                if (!antrag) return null;
-
-                return (
-                  <div
-                    key={antrag.id}
-                    ref={(element) => {
-                      if (element) orderItemRefs.current.set(antrag.id, element);
-                      else orderItemRefs.current.delete(antrag.id);
-                    }}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = 'move';
-                      event.dataTransfer.setData('text/plain', antrag.id);
-                      setDraggedSubAntragId(antrag.id);
-                    }}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = 'move';
-
-                      const sourceId =
-                        draggedSubAntragId || event.dataTransfer.getData('text/plain');
-                      if (!sourceId || sourceId === antrag.id) return;
-
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      const after = event.clientY > rect.top + rect.height / 2;
-
-                      setDropTarget({ id: antrag.id, after });
-                      moveSubAntragInDraft(sourceId, antrag.id, after);
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      setDraggedSubAntragId(null);
-                      setDropTarget(null);
-                    }}
-                    onDragEnd={() => {
-                      setDraggedSubAntragId(null);
-                      setDropTarget(null);
-                    }}
-                    className={`relative cursor-grab rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm font-semibold transition-all duration-150 active:cursor-grabbing ${
-                      draggedSubAntragId === antrag.id ? 'scale-[0.98] opacity-40' : ''
-                    } ${
-                      dropTarget?.id === antrag.id
-                        ? dropTarget.after
-                          ? 'border-b-2 border-b-sky-400'
-                          : 'border-t-2 border-t-sky-400'
-                        : ''
-                    }`}
-                  >
-                    {cleanSubMotionTitle(antrag.title)}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsSubAntragOrderModalOpen(false)}
-                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-800"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="button"
-                onClick={() => void saveSubAntragOrder()}
-                className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400"
-              >
-                Speichern
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* Top Banner / SiP Control Bar */}
-      <SipTopControlBar
-        sessionTitle={session.title}
-        acceptedCount={acceptedCount}
-        rejectedCount={rejectedCount}
-        currentUserName={currentUserName}
-        isStrategyView={isStrategyView}
-        isStrategieLeader={isStrategieLeader}
-        viewMode={viewMode}
-        onSelectViewMode={(mode) => {
-          setViewMode(mode);
-          setCurrentSubTab('antraege');
-        }}
-        onActivateStrategyLeader={() => {
-          if (
-            !isAdminUnlocked &&
-            currentMember?.role !== 'strategie' &&
-            currentMember?.role !== 'admin'
-          ) {
-            const pass = prompt('Bitte Passwort für die Strategieführung eingeben:');
-            const validPass = settings.strategiePassword || DEFAULT_STRATEGIE_PASSWORD_HASH;
-
-            if (pass === null) return;
-            if (!verifySipPassword(pass, validPass)) {
-              alert('Ungültiges Passwort, bitte versuche es erneut!');
-              return;
-            }
-          }
-
-          setIsStrategieLeader(true);
-          setViewMode('strategy');
-        }}
-        onExportProtocol={() => downloadSipProtocol(session)}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
-
-      {/* Prominent Vote Recommendation Banner (Always visible in Plenum) */}
-      <VoteRecommendationBanner
-        recommendation={effectiveRecommendation}
-        isStrategieLeader={isStrategyView}
-        onUpdateRecommendation={handleVoteRecommendationUpdate}
-      />
-
-      {isStrategyView && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            {canEditTab('antraege') && isStrategyView && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingDirectMessageDraft(null);
-                  setShowDirectMessageModal(true);
-                }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
-              >
-                <Megaphone className="w-4 h-4" />
-                <span>Direktnachricht schreiben</span>
-              </button>
-            )}
-
-            {canEditTab('antraege') && isStrategyView && (
-              <button
-                type="button"
-                onClick={() => {
-                  setNewAntragPreset(null);
-                  setShowNewAntragModal(true);
-                }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Neuen Antrag schreiben</span>
-              </button>
-            )}
-
-            {activeAntrag && activeSubAntraege.length > 1 && canEditTab('antraege') && (
-              <button
-                type="button"
-                onClick={openSubAntragOrderModal}
-                className="flex items-center gap-2 rounded-2xl border border-purple-500/40 bg-purple-500/15 px-4 py-2.5 text-xs font-bold text-purple-200 transition hover:bg-purple-500/25 sm:text-sm"
-              >
-                <Edit3 className="h-4 w-4" />
-                <span>Verschieben</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Area with Collapsible Left Sidebar */}
-      <div className="flex flex-col md:flex-row items-start gap-5">
-        <SipSidebarNav
-          currentSubTab={currentSubTab}
-          onSelectTab={setCurrentSubTab}
-          isSidebarCollapsed={isSidebarCollapsed}
-          onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          canSeeTab={canSeeTab}
-          pastMotionsCount={pastHauptAntraege.length}
-          memesCount={session.memes.length}
-        />
-
-        {/* Right Main Content Pane */}
-        <main className="flex-1 min-w-0 w-full space-y-5">
-          {/* Subtab 1: Anträge & Wortmeldungen */}
-          {currentSubTab === 'antraege' && canSeeTab('antraege') && (
-            <div className="space-y-5">
-              {/* ========================================================================= */}
-              {/* A: STRATEGIEFÜHRUNGS-VIEW (Alle Anträge untereinander sichtbar & aufrufbar) */}
-              {/* ========================================================================= */}
-              {isStrategyView ? (
-                <div className="space-y-5">
-                  {/* Active Plenum Banner & Sub-Motions for Leadership */}
-                  {activeAntrag && (
+                  return (
                     <div
-                      style={{
-                        opacity: decisionOpacity,
-                        transition: 'opacity 0.1s linear',
+                      key={antrag.id}
+                      ref={(element) => {
+                        if (element) orderItemRefs.current.set(antrag.id, element);
+                        else orderItemRefs.current.delete(antrag.id);
                       }}
-                      className="space-y-4"
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', antrag.id);
+                        setDraggedSubAntragId(antrag.id);
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'move';
+
+                        const sourceId =
+                          draggedSubAntragId || event.dataTransfer.getData('text/plain');
+                        if (!sourceId || sourceId === antrag.id) return;
+
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        const after = event.clientY > rect.top + rect.height / 2;
+
+                        setDropTarget({ id: antrag.id, after });
+                        moveSubAntragInDraft(sourceId, antrag.id, after);
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        setDraggedSubAntragId(null);
+                        setDropTarget(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedSubAntragId(null);
+                        setDropTarget(null);
+                      }}
+                      className={`relative cursor-grab rounded-md bg-[#232426] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#F4F2ED] hover:bg-[#323438] transition-colors active:cursor-grabbing ${
+                        draggedSubAntragId === antrag.id ? 'opacity-40' : ''
+                      } ${
+                        dropTarget?.id === antrag.id
+                          ? dropTarget.after
+                            ? 'border-b-2 border-b-[#FECA00]'
+                            : 'border-t-2 border-t-[#FECA00]'
+                          : ''
+                      }`}
                     >
+                      {cleanSubMotionTitle(antrag.title)}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsSubAntragOrderModalOpen(false)}
+                  className="rounded-md px-3.5 py-2 text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void saveSubAntragOrder()}
+                  className="rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E1F22] transition-colors cursor-pointer"
+                >
+                  Speichern
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* Top Banner / SiP Control Bar */}
+        <SipTopControlBar
+          sessionTitle={session.title}
+          acceptedCount={acceptedCount}
+          rejectedCount={rejectedCount}
+          currentUserName={currentUserName}
+          isStrategyView={isStrategyView}
+          isStrategieLeader={isStrategieLeader}
+          viewMode={viewMode}
+          onSelectViewMode={(mode) => {
+            setViewMode(mode);
+            setCurrentSubTab('antraege');
+          }}
+          onActivateStrategyLeader={() => {
+            if (
+              !isAdminUnlocked &&
+              currentMember?.role !== 'strategie' &&
+              currentMember?.role !== 'admin'
+            ) {
+              const pass = prompt('Bitte Passwort für die Strategieführung eingeben:');
+              const validPass = settings.strategiePassword || DEFAULT_STRATEGIE_PASSWORD_HASH;
+
+              if (pass === null) return;
+              if (!verifySipPassword(pass, validPass)) {
+                alert('Ungültiges Passwort, bitte versuche es erneut!');
+                return;
+              }
+            }
+
+            setIsStrategieLeader(true);
+            setViewMode('strategy');
+          }}
+          onExportProtocol={() => downloadSipProtocol(session)}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
+
+        {/* Prominent Vote Recommendation Banner (Always visible in Plenum) */}
+        <VoteRecommendationBanner
+          recommendation={effectiveRecommendation}
+          isStrategieLeader={isStrategyView}
+          onUpdateRecommendation={handleVoteRecommendationUpdate}
+        />
+
+        {isStrategyView && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {canEditTab('antraege') && isStrategyView && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewAntragPreset(null);
+                    setShowNewAntragModal(true);
+                  }}
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Neuen Antrag schreiben</span>
+                </button>
+              )}
+
+              {canEditTab('antraege') && isStrategyView && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingDirectMessageDraft(null);
+                    setShowDirectMessageModal(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] text-[#C6C3BC] hover:text-[#F4F2ED] font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  <Megaphone className="w-4 h-4 text-[#9A9790]" />
+                  <span>Direktnachricht schreiben</span>
+                </button>
+              )}
+
+              {activeAntrag && activeSubAntraege.length > 1 && canEditTab('antraege') && (
+                <button
+                  type="button"
+                  onClick={openSubAntragOrderModal}
+                  className="flex items-center gap-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                >
+                  <Edit3 className="h-4 w-4 text-[#9A9790]" />
+                  <span>Verschieben</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Main Content Area with Collapsible Left Sidebar */}
+        <div className="flex flex-col md:flex-row items-start gap-6">
+          <SipSidebarNav
+            currentSubTab={currentSubTab}
+            onSelectTab={setCurrentSubTab}
+            isSidebarCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            canSeeTab={canSeeTab}
+            pastMotionsCount={pastHauptAntraege.length}
+            memesCount={session.memes.length}
+          />
+
+          {/* Right Main Content Pane */}
+          <main className="flex-1 min-w-0 w-full space-y-6">
+            {/* Subtab 1: Anträge & Wortmeldungen */}
+            {currentSubTab === 'antraege' && canSeeTab('antraege') && (
+              <div className="space-y-6">
+                {/* ========================================================================= */}
+                {/* A: STRATEGIEFÜHRUNGS-VIEW (Alle Anträge untereinander sichtbar & aufrufbar) */}
+                {/* ========================================================================= */}
+                {isStrategyView ? (
+                  <div className="space-y-6">
+                    {/* Active Plenum Banner & Sub-Motions for Leadership */}
+                    {activeAntrag && (
                       <div
-                        className={`border-2 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-col gap-3 transition-colors duration-300 animate-in fade-in ${
-                          activeAntrag.plenumResult === 'ANGENOMMEN'
-                            ? 'bg-gradient-to-r from-emerald-950/80 via-slate-900 to-emerald-950/80 border-emerald-400 ring-2 ring-emerald-400/40'
-                            : activeAntrag.plenumResult === 'ABGELEHNT'
-                              ? 'bg-gradient-to-r from-rose-950/80 via-slate-900 to-rose-950/80 border-rose-500 ring-2 ring-rose-500/40'
-                              : 'bg-gradient-to-r from-sky-950/60 via-slate-900 to-indigo-950/60 border-sky-400'
-                        }`}
+                        style={{
+                          opacity: decisionOpacity,
+                          transition: 'opacity 0.1s linear',
+                        }}
+                        className="space-y-6"
                       >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="relative flex h-4 w-4 shrink-0">
-                              {activeAntrag.plenumResult === 'ANGENOMMEN' ? (
-                                <Check className="w-5 h-5 text-emerald-400 stroke-[3]" />
-                              ) : activeAntrag.plenumResult === 'ABGELEHNT' ? (
-                                <X className="w-5 h-5 text-rose-400 stroke-[3]" />
-                              ) : (
-                                <>
-                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                  <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500"></span>
-                                </>
-                              )}
-                            </span>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`text-[11px] font-bold uppercase tracking-wider ${
-                                    activeAntrag.plenumResult === 'ANGENOMMEN'
-                                      ? 'text-emerald-300'
+                        <div
+                          className={`border rounded-lg p-4 sm:p-5 bg-[#2B2C2F] flex flex-col gap-3 transition-colors duration-150 ${
+                            activeAntrag.plenumResult === 'ANGENOMMEN'
+                              ? 'border-[#10B981]/40'
+                              : activeAntrag.plenumResult === 'ABGELEHNT'
+                                ? 'border-[#EF4444]/40'
+                                : 'border-[#36383E]'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-start sm:items-center gap-3">
+                              <span className="relative flex h-4 w-4 shrink-0 items-center justify-center mt-0.5 sm:mt-0">
+                                {activeAntrag.plenumResult === 'ANGENOMMEN' ? (
+                                  <Check className="w-4 h-4 text-[#34D399] stroke-[2.5]" />
+                                ) : activeAntrag.plenumResult === 'ABGELEHNT' ? (
+                                  <X className="w-4 h-4 text-[#F87171] stroke-[2.5]" />
+                                ) : (
+                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34D399]"></span>
+                                )}
+                              </span>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`text-[11px] font-semibold uppercase tracking-wider ${
+                                      activeAntrag.plenumResult === 'ANGENOMMEN'
+                                        ? 'text-[#6EE7B7]'
+                                        : activeAntrag.plenumResult === 'ABGELEHNT'
+                                          ? 'text-[#FCA5A5]'
+                                          : 'text-[#9A9790]'
+                                    }`}
+                                  >
+                                    {activeAntrag.plenumResult === 'ANGENOMMEN'
+                                      ? 'Antrag vom Plenum ANGENOMMEN'
                                       : activeAntrag.plenumResult === 'ABGELEHNT'
-                                        ? 'text-rose-300'
-                                        : 'text-sky-400'
-                                  }`}
-                                >
-                                  {activeAntrag.plenumResult === 'ANGENOMMEN'
-                                    ? '🎉 Antrag vom Plenum ANGENOMMEN'
-                                    : activeAntrag.plenumResult === 'ABGELEHNT'
-                                      ? '❌ Antrag vom Plenum ABGELEHNT'
-                                      : 'Aktuell auf allen Geräten im Plenum aktiv'}
-                                </span>
+                                        ? 'Antrag vom Plenum ABGELEHNT'
+                                        : 'Aktuell auf allen Geräten im Plenum aktiv'}
+                                  </span>
+                                </div>
+                                <h3 className="text-base sm:text-lg font-semibold text-[#F4F2ED] mt-0.5">
+                                  {activeAntrag.title}
+                                </h3>
+                                {activeAntrag.claimedBy && (
+                                  <p className="inline-flex items-center gap-1.5 text-xs text-[#C6C3BC] font-medium mt-1">
+                                    <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>Redner:in: {activeAntrag.claimedBy}</span>
+                                  </p>
+                                )}
                               </div>
-                              <h3 className="text-base sm:text-lg font-bold text-white">
-                                {activeAntrag.title}
-                              </h3>
-                              {activeAntrag.claimedBy && (
-                                <p className="text-xs text-emerald-400 font-medium">
-                                  🎙️ Redner:in: {activeAntrag.claimedBy}
-                                </p>
+                            </div>
+
+                            {/* Action Buttons: ANGENOMMEN & ABGELEHNT oder Countdown */}
+                            <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+                              {!activeAntrag.plenumResult ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDecideAntrag(activeAntrag.id, 'ANGENOMMEN')}
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#6EE7B7] border border-[#10B981]/35 font-semibold text-xs transition-colors cursor-pointer"
+                                  >
+                                    <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[2.5]" />
+                                    <span>ANGENOMMEN</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDecideAntrag(activeAntrag.id, 'ABGELEHNT')}
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#EF4444]/12 hover:bg-[#EF4444]/20 text-[#FCA5A5] border border-[#EF4444]/35 font-semibold text-xs transition-colors cursor-pointer"
+                                  >
+                                    <X className="w-3.5 h-3.5 text-[#F87171] stroke-[2.5]" />
+                                    <span>ABGELEHNT</span>
+                                  </button>
+                                </>
+                              ) : !activeAntrag.plenumResultAt ? (
+                                <button
+                                  type="button"
+                                  onClick={handleClearActiveAntrag}
+                                  className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                >
+                                  Schließen
+                                </button>
+                              ) : (
+                                <span className="rounded-md bg-[#232426] px-3 py-1.5 text-xs font-medium text-[#C6C3BC]">
+                                  Schließt in {decisionRemainingSeconds}s...
+                                </span>
                               )}
                             </div>
-                          </div>
-
-                          {/* Action Buttons: ANGENOMMEN & ABGELEHNT oder Countdown */}
-                          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                            {/* filepath: /Users/elias/Elias/Antigravity/SiP/src/sip/components/SipMainView.tsx */}
-                            {!activeAntrag.plenumResult ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDecideAntrag(activeAntrag.id, 'ANGENOMMEN')}
-                                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs"
-                                >
-                                  <Check className="w-4 h-4 stroke-[3]" />
-                                  <span>ANGENOMMEN</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDecideAntrag(activeAntrag.id, 'ABGELEHNT')}
-                                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs"
-                                >
-                                  <X className="w-4 h-4 stroke-[3]" />
-                                  <span>ABGELEHNT</span>
-                                </button>
-                              </>
-                            ) : !activeAntrag.plenumResultAt ? (
-                              <button
-                                type="button"
-                                onClick={handleClearActiveAntrag}
-                                className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
-                              >
-                                Schließen
-                              </button>
-                            ) : (
-                              <span
-                                className={`rounded-xl border px-3 py-1.5 text-xs font-black ${
-                                  activeAntrag.plenumResult === 'ANGENOMMEN'
-                                    ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
-                                    : 'border-rose-500/40 bg-rose-500/20 text-rose-300'
-                                }`}
-                              >
-                                Schließt in {decisionRemainingSeconds}s...
-                              </span>
-                            )}
                           </div>
                         </div>
-                      </div>
 
-                      {/* Nebenanträge zu diesem aktiven Hauptantrag */}
-                      <div className="bg-gradient-to-r from-purple-950/30 via-slate-900 to-indigo-950/30 border-2 border-purple-500/40 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-purple-500/20">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/40 flex items-center justify-center shrink-0">
-                              <Sparkles className="w-4 h-4" />
-                            </div>
+                        {/* Nebenanträge zu diesem aktiven Hauptantrag (ohne zusätzlichen äußeren Kasten) */}
+                        <div className="space-y-4 pt-2">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#34363C]">
                             <div>
-                              <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                              <h3 className="text-base font-semibold text-[#F4F2ED] flex items-center gap-2">
                                 <span>Nebenanträge zur laufenden Debatte</span>
-                                <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-bold border border-purple-500/30">
+                                <span className="px-2 py-0.5 rounded bg-[#2B2C2F] border border-[#383A40] text-[#C6C3BC] text-xs font-medium">
                                   {visibleSubAntraege.length}
                                 </span>
                               </h3>
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs text-[#9A9790] mt-0.5">
                                 Zusatzanträge & Wortmeldungen zu {activeAntrag.title} (ÄA, EA, SA,
                                 WM)
                               </p>
                             </div>
                           </div>
-                        </div>
-                        {/* Option, eigene Nebenanträge zu erstellen: Vor allen vorgefertigten Nebenanträgen */}
-                        {/* Option, eigene Nebenanträge zu erstellen */}
-                        {canEditTab('antraege') && !isGuestPreview && (
-                          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-sky-950/40 via-slate-950 to-indigo-950/40 border border-sky-500/30">
-                            <div className="flex items-center gap-2 mb-3">
-                              <Sparkles className="w-4 h-4 text-sky-400" />
-                              <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-sky-300">
+
+                          {/* Option, eigene Nebenanträge zu erstellen (ohne verschachtelte graue Box) */}
+                          {canEditTab('antraege') && !isGuestPreview && (
+                            <div className="space-y-2">
+                              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9A9790]">
                                 Eigenen Nebenantrag oder Wortmeldung erstellen
                               </h4>
-                            </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'AAA',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-sky-500/20 border border-sky-500/40 text-sky-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">✏️ ÄA</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Abänderungsantrag
-                                </span>
-                              </button>
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'AAA',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <Edit3 className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>ÄA</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Abänderungsantrag
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'DIREKTE_FRAGE',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center rounded-xl border border-cyan-500/40 bg-slate-900 p-3 text-center text-cyan-200 transition hover:bg-cyan-500/20"
-                              >
-                                <span className="text-sm font-black">Direkte Frage</span>
-                                <span className="mt-0.5 text-[10px] text-slate-400">
-                                  Frage zum Hauptantrag
-                                </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'DIREKTE_FRAGE',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <HelpCircle className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>Direkte Frage</span>
+                                  </span>
+                                  <span className="mt-0.5 text-[11px] text-[#9A9790]">
+                                    Frage zum Hauptantrag
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'EA',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">➕ EA</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Erweiterungsantrag
-                                </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'EA',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <Plus className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>EA</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Erweiterungsantrag
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'SA',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-rose-500/20 border border-rose-500/40 text-rose-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">❌ SA</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Streichungsantrag
-                                </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'SA',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <MinusCircle className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>SA</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Streichungsantrag
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'ENDE_DEBATTE',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-purple-500/20 border border-purple-500/40 text-purple-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">⏹ Ende der Debatte</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Debatte beenden
-                                </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'ENDE_DEBATTE',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <Square className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>Ende der Debatte</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Debatte beenden
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'ENDE_REDNER',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-cyan-500/20 border border-cyan-500/40 text-cyan-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">🎙 Ende Redner:innenliste</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Redeliste schließen
-                                </span>
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'ENDE_REDNER',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <MicOff className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>Ende Redner:innenliste</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Redeliste schließen
+                                  </span>
+                                </button>
 
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setNewAntragPreset({
-                                    defaultType: 'WM',
-                                    parentAntrag: activeAntrag,
-                                  });
-                                  setShowNewAntragModal(true);
-                                }}
-                                className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-amber-500/40 text-amber-200 transition text-center cursor-pointer group shadow"
-                              >
-                                <span className="text-sm font-black">🙋 WM</span>
-                                <span className="text-[10px] text-slate-400 mt-0.5">
-                                  Wortmeldung
-                                </span>
-                              </button>
-                            </div>
-                          </div>
-                        )}{' '}
-                        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/60 p-3">
-                          <span className="mr-1 text-xs font-semibold text-slate-400">
-                            Nebenanträge filtern:
-                          </span>
-
-                          {(
-                            [
-                              'ALL',
-                              'AAA',
-                              'EA',
-                              'SA',
-                              'ENDE_DEBATTE',
-                              'ENDE_REDNER',
-                              'WM',
-                              'UNCLAIMED',
-                            ] as const
-                          ).map((type) => {
-                            const active = subAntragTypeFilter === type;
-
-                            const colors = active
-                              ? 'bg-sky-500 border-sky-300 text-slate-950 ring-2 ring-sky-300/70 shadow-lg shadow-sky-500/30'
-                              : type === 'UNCLAIMED'
-                                ? 'bg-violet-500/10 border-violet-500/30 text-violet-300 hover:bg-violet-500/20'
-                                : type === 'AAA'
-                                  ? 'bg-sky-500/10 border-sky-500/30 text-sky-300 hover:bg-sky-500/20'
-                                  : type === 'EA'
-                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
-                                    : type === 'SA'
-                                      ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
-                                      : type === 'WM'
-                                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
-                                        : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
-
-                            return (
-                              <button
-                                key={type}
-                                type="button"
-                                onClick={() => setSubAntragTypeFilter(type)}
-                                aria-pressed={active}
-                                className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${colors}`}
-                              >
-                                {type === 'ALL'
-                                  ? 'Alle Typen'
-                                  : type === 'UNCLAIMED'
-                                    ? 'Ungeclaimt'
-                                    : ANTRAG_TYPE_CONFIG[type]?.shortLabel || type}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {/* Liste der Nebenanträge (von Mitgliedern eingereichte IMMER ganz oben) */}
-                        {visibleSubAntraege.length === 0 ? (
-                          <div className="p-5 text-center rounded-2xl bg-slate-950/50 border border-slate-800 text-slate-400 text-xs">
-                            Keine Nebenanträge dieses Typs vorhanden
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            {visibleSubAntraege.map((antrag) => (
-                              <div key={antrag.id}>
-                                <AntragCard
-                                  antrag={antrag}
-                                  currentUserName={currentUserName}
-                                  isStrategieLeader
-                                  onClaim={handleClaimAntrag}
-                                  onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
-                                  onUnclaim={handleUnclaimAntrag}
-                                  onActivate={() => {}}
-                                  onEdit={(a) => setEditingAntrag(a)}
-                                  onDelete={handleDeleteAntrag}
-                                  onApprove={handleApproveAntrag}
-                                  onReject={handleRejectAntrag}
-                                />
-
-                                {isStrategyView &&
-                                  antrag.status === 'approved' &&
-                                  antrag.type !== 'WM' && (
-                                    <div className="mt-2 flex items-center justify-end gap-2">
-                                      {!antrag.plenumResult && !antrag.notCalled ? (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              handleDecideAntrag(antrag.id, 'ANGENOMMEN')
-                                            }
-                                            className="rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
-                                          >
-                                            Angenommen
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              handleDecideAntrag(antrag.id, 'ABGELEHNT')
-                                            }
-                                            className="rounded-xl bg-rose-600 px-3 py-2 text-xs font-bold text-white hover:bg-rose-500"
-                                          >
-                                            Abgelehnt
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              void sipRealtime.updateOrApproveAntrag(
-                                                antrag.id,
-                                                { notCalled: true },
-                                                settings,
-                                              )
-                                            }
-                                            className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700"
-                                          >
-                                            Nicht aufgerufen
-                                          </button>
-                                        </>
-                                      ) : antrag.notCalled ? (
-                                        <span className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-300">
-                                          Nicht aufgerufen
-                                        </span>
-                                      ) : !antrag.plenumResultAt ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setCloseConfirmationAntragId(antrag.id);
-                                            setShowCloseConfirmation(true);
-                                          }}
-                                          className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
-                                        >
-                                          Schließen
-                                        </button>
-                                      ) : (
-                                        <span className="text-xs font-bold text-slate-300">
-                                          Schließt in{' '}
-                                          {Math.max(
-                                            0,
-                                            Math.ceil(
-                                              (DECISION_FADE_DURATION_MS -
-                                                (decisionNow -
-                                                  new Date(antrag.plenumResultAt).getTime())) /
-                                                1000,
-                                            ),
-                                          )}
-                                          s…
-                                        </span>
-                                      )}
-                                    </div>
-                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setNewAntragPreset({
+                                      defaultType: 'WM',
+                                      parentAntrag: activeAntrag,
+                                    });
+                                    setShowNewAntragModal(true);
+                                  }}
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                >
+                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                                    <MessageSquare className="w-3.5 h-3.5 text-[#9A9790]" />
+                                    <span>WM</span>
+                                  </span>
+                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                    Wortmeldung
+                                  </span>
+                                </button>
                               </div>
-                            ))}
+                            </div>
+                          )}
+
+                          {/* Filterleiste ohne zusätzlichen Kasten */}
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="mr-1.5 text-xs font-medium text-[#9A9790]">
+                              Nebenanträge filtern:
+                            </span>
+
+                            {(
+                              [
+                                'ALL',
+                                'AAA',
+                                'EA',
+                                'SA',
+                                'ENDE_DEBATTE',
+                                'ENDE_REDNER',
+                                'WM',
+                                'UNCLAIMED',
+                              ] as const
+                            ).map((type) => {
+                              const active = subAntragTypeFilter === type;
+
+                              const colors = active
+                                ? 'bg-[#36383E] text-[#F4F2ED] border-[#4A4D55] font-semibold'
+                                : 'bg-transparent text-[#9A9790] border-transparent hover:bg-[#2B2C2F] hover:text-[#F4F2ED] font-medium';
+
+                              return (
+                                <button
+                                  key={type}
+                                  type="button"
+                                  onClick={() => setSubAntragTypeFilter(type)}
+                                  aria-pressed={active}
+                                  className={`rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer ${colors}`}
+                                >
+                                  {type === 'ALL'
+                                    ? 'Alle Typen'
+                                    : type === 'UNCLAIMED'
+                                      ? 'Ungeclaimt'
+                                      : ANTRAG_TYPE_CONFIG[type]?.shortLabel || type}
+                                </button>
+                              );
+                            })}
                           </div>
-                        )}
+
+                          {/* Liste der Nebenanträge */}
+                          {visibleSubAntraege.length === 0 ? (
+                            <div className="py-6 text-center text-[#9A9790] text-xs border-t border-[#34363C]">
+                              Keine Nebenanträge dieses Typs vorhanden
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {visibleSubAntraege.map((antrag) => (
+                                <div key={antrag.id}>
+                                  <AntragCard
+                                    antrag={antrag}
+                                    currentUserName={currentUserName}
+                                    isStrategieLeader
+                                    onClaim={handleClaimAntrag}
+                                    onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
+                                    onUnclaim={handleUnclaimAntrag}
+                                    onActivate={() => {}}
+                                    onEdit={(a) => setEditingAntrag(a)}
+                                    onDelete={handleDeleteAntrag}
+                                    onApprove={handleApproveAntrag}
+                                    onReject={handleRejectAntrag}
+                                  />
+
+                                  {isStrategyView &&
+                                    antrag.status === 'approved' &&
+                                    antrag.type !== 'WM' && (
+                                      <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                                        {!antrag.plenumResult && !antrag.notCalled ? (
+                                          <>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleDecideAntrag(antrag.id, 'ANGENOMMEN')
+                                              }
+                                              className="rounded-md bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/30 px-3 py-1.5 text-xs font-semibold text-[#6EE7B7] transition-colors cursor-pointer"
+                                            >
+                                              Angenommen
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleDecideAntrag(antrag.id, 'ABGELEHNT')
+                                              }
+                                              className="rounded-md bg-[#EF4444]/12 hover:bg-[#EF4444]/20 border border-[#EF4444]/30 px-3 py-1.5 text-xs font-medium text-[#FCA5A5] transition-colors cursor-pointer"
+                                            >
+                                              Abgelehnt
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                void sipRealtime.updateOrApproveAntrag(
+                                                  antrag.id,
+                                                  { notCalled: true },
+                                                  settings,
+                                                )
+                                              }
+                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                            >
+                                              Nicht aufgerufen
+                                            </button>
+                                          </>
+                                        ) : antrag.notCalled ? (
+                                          <span className="px-2.5 py-1 text-xs font-medium text-[#9A9790]">
+                                            Nicht aufgerufen
+                                          </span>
+                                        ) : !antrag.plenumResultAt ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setCloseConfirmationAntragId(antrag.id);
+                                              setShowCloseConfirmation(true);
+                                            }}
+                                            className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                          >
+                                            Schließen
+                                          </button>
+                                        ) : (
+                                          <span className="text-xs font-medium text-[#9A9790]">
+                                            Schließt in{' '}
+                                            {Math.max(
+                                              0,
+                                              Math.ceil(
+                                                (DECISION_FADE_DURATION_MS -
+                                                  (decisionNow -
+                                                    new Date(antrag.plenumResultAt).getTime())) /
+                                                  1000,
+                                              ),
+                                            )}
+                                            s…
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length > 0 ? (
-                    <div className="space-y-3">
-                      <h3 className="text-sm font-bold text-slate-300">
-                        Weitere Hauptanträge (
-                        {hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length})
-                      </h3>
-                      {hauptAntraege
-                        .filter((antrag) => antrag.id !== activeAntrag?.id)
-                        .map((antrag) => (
-                          <AntragCard
-                            key={antrag.id}
-                            antrag={antrag}
-                            currentUserName={currentUserName}
-                            isStrategieLeader={true}
-                            onClaim={handleClaimAntrag}
-                            onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
-                            onUnclaim={handleUnclaimAntrag}
-                            onActivate={() => setConfirmActivateAntrag(antrag)}
-                            onEdit={(item) => setEditingAntrag(item)}
-                            onDelete={handleDeleteAntrag}
-                            onApprove={handleApproveAntrag}
-                            onReject={handleRejectAntrag}
-                          />
-                        ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-slate-800 bg-slate-950/50 p-4 text-center text-xs text-slate-400">
-                      Keine weiteren offenen Hauptanträge.
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <MemberPlenumView
-                  activeAntrag={activeAntrag}
-                  decisionOpacity={decisionOpacity}
-                  visibleSubAntraege={visibleSubAntraege}
-                  warteraumAntraege={warteraumAntraege}
-                  canEditAntraege={canEditTab('antraege')}
-                  isGuestPreview={isGuestPreview}
-                  currentUserName={currentUserName}
-                  subAntragTypeFilter={subAntragTypeFilter}
-                  onChangeSubAntragTypeFilter={setSubAntragTypeFilter}
-                  onOpenNewAntragWithPreset={(preset) => {
-                    setNewAntragPreset(preset);
-                    setShowNewAntragModal(true);
-                  }}
-                  onClaimAntrag={handleClaimAntrag}
-                  onUnclaimAntrag={handleUnclaimAntrag}
-                  onEditAntrag={(a) => setEditingAntrag(a)}
-                  onDeleteAntrag={handleDeleteAntrag}
-                  onApproveAntrag={handleApproveAntrag}
-                  onRejectAntrag={handleRejectAntrag}
-                />
-              )}
-            </div>
-          )}
+                    )}
+                    {hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length > 0 ? (
+                      <div className="space-y-3 pt-2">
+                        <div className="pb-2 border-b border-[#34363C]">
+                          <h3 className="text-sm font-semibold text-[#E6E4DD]">
+                            Weitere Hauptanträge ({hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length})
+                          </h3>
+                        </div>
+                        {hauptAntraege
+                          .filter((antrag) => antrag.id !== activeAntrag?.id)
+                          .map((antrag) => (
+                            <AntragCard
+                              key={antrag.id}
+                              antrag={antrag}
+                              currentUserName={currentUserName}
+                              isStrategieLeader={true}
+                              onClaim={handleClaimAntrag}
+                              onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
+                              onUnclaim={handleUnclaimAntrag}
+                              onActivate={() => setConfirmActivateAntrag(antrag)}
+                              onEdit={(item) => setEditingAntrag(item)}
+                              onDelete={handleDeleteAntrag}
+                              onApprove={handleApproveAntrag}
+                              onReject={handleRejectAntrag}
+                            />
+                          ))}
+                      </div>
+                    ) : (
+                      <div className="py-6 text-center text-xs text-[#9A9790] border-t border-[#34363C]">
+                        Keine weiteren offenen Hauptanträge.
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <MemberPlenumView
+                    activeAntrag={activeAntrag}
+                    decisionOpacity={decisionOpacity}
+                    visibleSubAntraege={visibleSubAntraege}
+                    warteraumAntraege={warteraumAntraege}
+                    canEditAntraege={canEditTab('antraege')}
+                    isGuestPreview={isGuestPreview}
+                    currentUserName={currentUserName}
+                    subAntragTypeFilter={subAntragTypeFilter}
+                    onChangeSubAntragTypeFilter={setSubAntragTypeFilter}
+                    onOpenNewAntragWithPreset={(preset) => {
+                      setNewAntragPreset(preset);
+                      setShowNewAntragModal(true);
+                    }}
+                    onClaimAntrag={handleClaimAntrag}
+                    onUnclaimAntrag={handleUnclaimAntrag}
+                    onEditAntrag={(a) => setEditingAntrag(a)}
+                    onDeleteAntrag={handleDeleteAntrag}
+                    onApproveAntrag={handleApproveAntrag}
+                    onRejectAntrag={handleRejectAntrag}
+                  />
+                )}
+              </div>
+            )}
 
-          {/* Subtab: Vergangene Anträge */}
-          {currentSubTab === 'past_antraege' && canSeeTab('past_antraege') && (
-            <PastMotionsTab
-              pastHauptAntraege={pastHauptAntraege}
-              allAntraege={session.antraege}
-              canEditResults={isStrategyView}
-              onSetResult={(id, result) =>
-                sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
-              }
-              onRestore={handleRestoreHauptAntrag}
-            />
-          )}
+            {/* Subtab: Vergangene Anträge */}
+            {currentSubTab === 'past_antraege' && canSeeTab('past_antraege') && (
+              <PastMotionsTab
+                pastHauptAntraege={pastHauptAntraege}
+                allAntraege={session.antraege}
+                canEditResults={isStrategyView}
+                onSetResult={(id, result) =>
+                  sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
+                }
+                onRestore={handleRestoreHauptAntrag}
+              />
+            )}
 
-          {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
-          {currentSubTab === 'drive' && canSeeTab('drive') && (
-            <LocalDocumentsTab
-              uploadedDocuments={session.uploadedDocuments || []}
-              isStrictAdmin={isStrictAdmin}
-              onOpenParser={() => setShowParserModal(true)}
-            />
-          )}
+            {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
+            {currentSubTab === 'drive' && canSeeTab('drive') && (
+              <LocalDocumentsTab
+                uploadedDocuments={session.uploadedDocuments || []}
+                isStrictAdmin={isStrictAdmin}
+                onOpenParser={() => setShowParserModal(true)}
+              />
+            )}
 
-          {/* Subtab: Geschäftsordnung */}
-          {currentSubTab === 'go' && canSeeTab('go') && (
-            <GeschaeftsordnungTab
-              uploadedDocuments={session.uploadedDocuments}
-              onReloadDocuments={() => void sipRealtime.ensureDocumentsLoaded(session.id, settings)}
-            />
-          )}
+            {/* Subtab: Geschäftsordnung */}
+            {currentSubTab === 'go' && canSeeTab('go') && (
+              <GeschaeftsordnungTab
+                uploadedDocuments={session.uploadedDocuments}
+                onReloadDocuments={() => void sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+              />
+            )}
 
-          {/* Subtab 4: Meme-Feed */}
-          {currentSubTab === 'memes' && canSeeTab('memes') && (
-            <MemeFeedTab
-              memes={session.memes}
-              currentUserName={currentUserName}
-              isStrategieLeader={isStrategieLeader}
-              onAddMeme={handleAddMeme}
-              onReactMeme={handleReactMeme}
-              onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
-            />
-          )}
+            {/* Subtab 4: Meme-Feed */}
+            {currentSubTab === 'memes' && canSeeTab('memes') && (
+              <MemeFeedTab
+                memes={session.memes}
+                currentUserName={currentUserName}
+                isStrategieLeader={isStrategieLeader}
+                onAddMeme={handleAddMeme}
+                onReactMeme={handleReactMeme}
+                onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
+              />
+            )}
 
-          {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
-          {currentSubTab === 'archive' && canSeeTab('archive') && (
-            <SipArchiveView
-              currentSession={session}
-              settings={settings}
-              currentUserName={currentUserName}
-              onArchiveAndClearSession={async () => {
-                await sipRealtime.archiveAndClearCurrentSession(settings);
-              }}
-              onStartNewSession={async (options) => {
-                await sipRealtime.startNewSession(options, settings);
-              }}
-            />
-          )}
-        </main>
+            {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
+            {currentSubTab === 'archive' && canSeeTab('archive') && (
+              <SipArchiveView
+                currentSession={session}
+                settings={settings}
+                currentUserName={currentUserName}
+                onArchiveAndClearSession={async () => {
+                  await sipRealtime.archiveAndClearCurrentSession(settings);
+                }}
+                onStartNewSession={async (options) => {
+                  await sipRealtime.startNewSession(options, settings);
+                }}
+              />
+            )}
+          </main>
+        </div>
+
+        {/* Footer */}
+        <footer className="pt-6 pb-2 text-center text-xs text-[#9A9790] border-t border-[#323438] flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
+          <span>Schüler:innenparlament (SiP)</span>
+          <span className="hidden sm:inline text-[#383A40]">•</span>
+          <span className="text-[#C6C3BC] font-medium">© Elias Mathis</span>
+        </footer>
       </div>
-
-      {/* Footer */}
-      <footer className="pt-6 pb-2 text-center text-xs text-slate-500 border-t border-slate-900/60 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
-        <span>Schüler:innenparlament (SiP)</span>
-        <span className="hidden sm:inline text-slate-700">•</span>
-        <span className="text-slate-400 font-semibold">© Elias Mathis</span>
-      </footer>
     </div>
   );
 };

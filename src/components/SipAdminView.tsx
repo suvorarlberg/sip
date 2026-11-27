@@ -56,7 +56,10 @@ import {
 } from './admin/AdminModals';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
 import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
-import { upsertPocketBaseAuthUser } from '../utils/pocketbaseAuth';
+import {
+  upsertPocketBaseAuthUser,
+  deletePocketBaseAuthUser,
+} from '../utils/pocketbaseAuth';
 
 interface SipAdminViewProps {
   settings: AppSettings;
@@ -397,6 +400,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       };
     });
 
+    void upsertPocketBaseAuthUser({ ...target, role: nextRole as MemberAccount['role'] });
+
     showBanner(
       nextRole === 'strategie'
         ? `„${target.name}“ wurde zur Strategieführung ernannt! (Führungsfunktionen beim Login aktiv)`
@@ -453,6 +458,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       targetUsernames.has(account.username) ? { ...account, isDisabled: disabled } : account,
     );
 
+    targets.forEach((acc) => void upsertPocketBaseAuthUser({ ...acc, isDisabled: disabled }));
+
     try {
       await onUpdateSettings({ ...settings, memberAccounts: updatedAccounts });
       showBanner(`${targets.length} Konto/Konten ${disabled ? 'deaktiviert' : 'reaktiviert'}.`);
@@ -466,6 +473,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     if (!confirm('Diesen Benutzerzugang wirklich unwiderruflich löschen?')) return;
 
     setDeletingUsername(username);
+    void deletePocketBaseAuthUser(username);
 
     const updatedSettings: AppSettings = {
       ...settings,

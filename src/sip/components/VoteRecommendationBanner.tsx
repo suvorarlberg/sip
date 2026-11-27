@@ -4,6 +4,11 @@ import {
   Send,
   EyeOff,
   Radio,
+  Check,
+  X,
+  Minus,
+  Scale,
+  Clock,
 } from 'lucide-react';
 import { VoteRecommendation, VoteType } from '../types';
 
@@ -31,39 +36,56 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
     switch (type) {
       case 'JA':
         return {
-          emoji: '✅',
           label: 'JA',
           title: 'ABSTIMMUNGSEMPFEHLUNG: JA',
+          colorClass: 'text-[#6EE7B7]',
         };
       case 'NEIN':
         return {
-          emoji: '❌',
           label: 'NEIN',
           title: 'ABSTIMMUNGSEMPFEHLUNG: NEIN',
+          colorClass: 'text-[#FCA5A5]',
         };
       case 'ENTHALTUNG':
         return {
-          emoji: '⚠️',
           label: 'ENTHALTUNG',
           title: 'ABSTIMMUNGSEMPFEHLUNG: ENTHALTUNG',
+          colorClass: 'text-[#F4F2ED]',
         };
       case 'FREI':
         return {
-          emoji: '⚖️',
           label: 'FREIE WAHL',
           title: 'FREIE ABSTIMMUNG / GEWISSENSENTSCHEID',
+          colorClass: 'text-[#F4F2ED]',
         };
       case 'KEINE':
       default:
         return {
-          emoji: '⏳',
           label: 'NOCH OFFEN',
           title: 'KEINE ABSTIMMUNGSEMPFEHLUNG',
+          colorClass: 'text-[#C6C3BC]',
         };
     }
   };
 
-  const currentStyle = getStyleForVote(hasActiveRec ? recommendation.type : 'KEINE');
+  const renderVoteIcon = (type: VoteType, className = 'w-4 h-4') => {
+    switch (type) {
+      case 'JA':
+        return <Check className={`${className} text-[#34D399] stroke-[2.5]`} />;
+      case 'NEIN':
+        return <X className={`${className} text-[#F87171] stroke-[2.5]`} />;
+      case 'ENTHALTUNG':
+        return <Minus className={`${className} text-[#C6C3BC]`} />;
+      case 'FREI':
+        return <Scale className={`${className} text-[#C6C3BC]`} />;
+      case 'KEINE':
+      default:
+        return <Clock className={`${className} text-[#9A9790]`} />;
+    }
+  };
+
+  const activeVoteType = hasActiveRec ? recommendation.type : 'KEINE';
+  const currentStyle = getStyleForVote(activeVoteType);
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -87,21 +109,20 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
   // 1. Wenn Mitglied und Empfehlung noch nicht veröffentlicht ist:
   if (!isStrategieLeader && (!isPublished || !hasActiveRec)) {
     return (
-      <div className="w-full mb-6 p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white shadow-xl flex items-center justify-between gap-4 animate-in fade-in">
+      <div className="w-full py-3.5 px-4 rounded-lg bg-[#2B2C2F] border border-[#36383E] text-[#F4F2ED] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 shrink-0">
-            <Radio className="w-6 h-6 animate-pulse" />
-          </div>
+          <Radio className="w-4 h-4 text-[#9A9790] shrink-0" />
           <div>
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9790]">
                 Debatte läuft
               </span>
+              <span className="text-[#383A40]">•</span>
+              <h4 className="text-xs sm:text-sm font-semibold text-[#F4F2ED]">
+                Abstimmungsempfehlung folgt im Laufe der Debatte
+              </h4>
             </div>
-            <h4 className="text-sm sm:text-base font-bold text-white">
-              Abstimmungsempfehlung folgt im Laufe der Debatte
-            </h4>
-            <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#9A9790] mt-0.5 leading-relaxed">
               Die Strategieführung legt die offizielle Abstimmungsempfehlung während der Redebeiträge fest und sendet sie kurz vor dem Votum an alle Bildschirme.
             </p>
           </div>
@@ -111,57 +132,63 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
   }
 
   return (
-    <div className="w-full mb-6">
-      <div
-        className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 text-white shadow-xl transition-all duration-300"
-      >
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Left: Discreet Vote Decision (Text + Emoji only) */}
-          <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                  {isPublished ? 'Offizielle Abstimmungsempfehlung' : 'Entwurf (Noch nicht gesendet)'}
-                </span>
+    <div className="w-full">
+      <div className="rounded-lg border border-[#36383E] bg-[#2B2C2F] px-4 py-3.5 text-[#F4F2ED]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {/* Left: Vote Decision */}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9790]">
+                {isPublished ? 'Offizielle Abstimmungsempfehlung' : 'Entwurf (Noch nicht gesendet)'}
+              </span>
 
-                {isPublished && (
-                  <span className="text-xs text-slate-400">
+              {isPublished && (
+                <>
+                  <span className="text-[#454850]">•</span>
+                  <span className="text-xs text-[#9A9790]">
                     {new Date(recommendation.updatedAt).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}{' '}
                     Uhr
                   </span>
-                )}
+                </>
+              )}
 
-                {isStrategieLeader && (
+              {isStrategieLeader && (
+                <>
+                  <span className="text-[#454850]">•</span>
                   <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      isPublished
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                        : 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                    className={`text-xs font-medium inline-flex items-center gap-1.5 ${
+                      isPublished ? 'text-[#6EE7B7]' : 'text-[#9A9790]'
                     }`}
                   >
-                    {isPublished ? '● an alle übertragen' : '⏳ Für Mitglieder noch unsichtbar'}
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isPublished ? 'bg-[#34D399]' : 'bg-[#9A9790]'
+                      }`}
+                    />
+                    {isPublished ? 'An alle übertragen' : 'Für Mitglieder noch unsichtbar'}
                   </span>
-                )}
-              </div>
-
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-xs sm:text-sm font-semibold text-slate-400">
-                  {isPublished ? 'Empfehlung:' : 'Geplante Empfehlung:'}
-                </span>
-                <span className="text-base sm:text-lg font-bold tracking-tight text-white">
-                  {currentStyle.emoji} {currentStyle.label}
-                </span>
-              </div>
-
-              {recommendation.note && (
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-200 font-medium leading-relaxed max-w-2xl bg-slate-950/60 p-2 rounded-lg border border-slate-800">
-                  💬 {recommendation.note}
-                </p>
+                </>
               )}
             </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm text-[#9A9790]">
+                {isPublished ? 'Empfehlung:' : 'Geplante Empfehlung:'}
+              </span>
+              <span className={`inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold ${currentStyle.colorClass}`}>
+                {renderVoteIcon(activeVoteType)}
+                <span>{currentStyle.label}</span>
+              </span>
+            </div>
+
+            {recommendation.note && (
+              <p className="mt-1.5 text-xs sm:text-sm text-[#C6C3BC] leading-relaxed max-w-2xl">
+                {recommendation.note}
+              </p>
+            )}
           </div>
 
           {/* Right: Quick Action Controls for Strategieführung */}
@@ -176,9 +203,9 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
                       setCustomNote(recommendation.note);
                       setIsEditing(true);
                     }}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-bold text-xs sm:text-sm transition shadow-lg cursor-pointer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#E6E4DD] hover:text-[#F4F2ED]"
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
+                    <Edit3 className="w-3.5 h-3.5 text-[#9A9790]" />
                     <span>{isPublished ? 'Empfehlung anpassen' : 'Empfehlung an alle senden'}</span>
                   </button>
 
@@ -186,7 +213,7 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
                     <button
                       type="button"
                       onClick={handleUnpublish}
-                      className="p-2 rounded-xl bg-black/30 hover:bg-black/50 text-white/80 hover:text-white border border-white/20 transition cursor-pointer"
+                      className="p-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
                       title="Empfehlung zurückziehen (Mitglieder sehen sie nicht mehr)"
                     >
                       <EyeOff className="w-4 h-4" />
@@ -202,9 +229,9 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
         {isEditing && isStrategieLeader && (
           <form
             onSubmit={handleSave}
-            className="mt-4 pt-4 border-t border-white/20 bg-black/30 p-4 rounded-2xl space-y-3"
+            className="mt-3.5 pt-3.5 border-t border-[#36383E] space-y-3"
           >
-            <div className="text-xs font-bold uppercase tracking-wider text-white">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#9A9790]">
               Abstimmungsempfehlung festlegen & an alle Mitglieder übertragen:
             </div>
 
@@ -216,23 +243,26 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
                     key={type}
                     type="button"
                     onClick={() => setSelectedType(type)}
-                    className={`py-2 px-3 rounded-xl font-black text-xs sm:text-sm border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-md text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 border ${
                       isSelected
-                        ? 'bg-white text-slate-950 border-white shadow-lg'
-                        : 'bg-black/30 text-white hover:bg-black/40 border-white/20'
+                        ? 'bg-[#383A40] text-[#F4F2ED] border-[#52555E] font-semibold'
+                        : 'bg-transparent text-[#C6C3BC] border-[#36383E] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
                     }`}
                   >
-                    {type === 'JA' && '✅ JA'}
-                    {type === 'NEIN' && '❌ NEIN'}
-                    {type === 'ENTHALTUNG' && '⚠️ ENTHALTUNG'}
-                    {type === 'FREI' && '⚖️ FREIE WAHL'}
+                    {renderVoteIcon(type, 'w-3.5 h-3.5')}
+                    <span>
+                      {type === 'JA' && 'JA'}
+                      {type === 'NEIN' && 'NEIN'}
+                      {type === 'ENTHALTUNG' && 'ENTHALTUNG'}
+                      {type === 'FREI' && 'FREIE WAHL'}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-white/90 mb-1">
+              <label className="block text-[11px] font-medium text-[#9A9790] mb-1">
                 Begründung / taktische Notiz für die Delegierten:
               </label>
               <input
@@ -240,7 +270,7 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
                 value={customNote}
                 onChange={(e) => setCustomNote(e.target.value)}
                 placeholder="z.B. Unbedingt mit JA stimmen – wichtiger Beschluss für Vorarlberg!"
-                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-black/50 border border-white/30 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-md bg-[#232426] border border-[#36383E] text-[#F4F2ED] placeholder-[#9A9790] focus:outline-none focus:border-[#52555E] transition-colors"
               />
             </div>
 
@@ -248,13 +278,13 @@ export const VoteRecommendationBanner: React.FC<VoteRecommendationBannerProps> =
               <button
                 type="button"
                 onClick={() => setIsEditing(false)}
-                className="px-3.5 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition"
+                className="px-3.5 py-1.5 rounded-md text-xs font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-white text-slate-950 font-black text-xs sm:text-sm hover:bg-slate-100 transition shadow-lg cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs transition-colors cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Jetzt an alle senden</span>

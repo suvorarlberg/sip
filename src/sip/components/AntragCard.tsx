@@ -56,22 +56,18 @@ export const AntragCard: React.FC<AntragCardProps> = ({
   return (
     <div
       id={`antrag-${antrag.id}`}
-      className={`relative rounded-2xl border transition-all duration-300 p-4 sm:p-5 ${
-        antrag.isActive
-          ? 'bg-slate-900 border-sky-400 ring-2 ring-sky-400/40 shadow-xl shadow-sky-500/10'
-          : antrag.plenumResult === 'ANGENOMMEN'
-          ? 'bg-slate-900/80 border-emerald-500/50 hover:border-emerald-500/70'
+      className={`relative rounded-lg border bg-[#2B2C2F] text-[#F4F2ED] transition-colors duration-150 p-4 sm:p-5 ${
+        antrag.plenumResult === 'ANGENOMMEN'
+          ? 'border-[#10B981]/35'
           : antrag.plenumResult === 'ABGELEHNT'
-          ? 'bg-slate-900/80 border-rose-500/50 hover:border-rose-500/70'
-          : isPending
-          ? 'bg-slate-900/60 border-amber-500/40'
-          : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+          ? 'border-[#EF4444]/35'
+          : 'border-[#36383E] hover:border-[#464952]'
       }`}
     >
       {/* Top Banner if Active in Plenum */}
       {antrag.isActive && (
-        <div className="absolute -top-3 left-4 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-sky-500 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md">
-          <Sparkles className="w-3.5 h-3.5" />
+        <div className="mb-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#323438] text-[#F4F2ED] text-[11px] font-semibold uppercase tracking-wider">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
           <span>Aktuell im Plenum</span>
         </div>
       )}
@@ -81,14 +77,14 @@ export const AntragCard: React.FC<AntragCardProps> = ({
         (antrag.id.startsWith('antrag_custom_') ||
           antrag.status !== 'approved' ||
           antrag.isEditedByAdmin) && (
-        <div className="mb-3">
+        <div className="mb-3 pb-2.5 border-b border-[#36383E]">
           {antrag.status === 'pending_approval' ? (
-            <div className="w-full bg-amber-500/15 border border-amber-500/30 p-2.5 rounded-xl flex items-center justify-between gap-2 text-xs text-amber-300">
-              <span className="flex items-center gap-1.5 font-bold">
-                <Clock className="w-4 h-4 text-amber-400" />
+            <div className="w-full flex items-center justify-between gap-2 text-xs text-[#F4F2ED]">
+              <span className="flex items-center gap-1.5 font-semibold text-[#E6E4DD]">
+                <Clock className="w-3.5 h-3.5 text-[#9A9790]" />
                 Bestätigung ausstehend
               </span>
-              <span className="text-[11px] text-amber-400/80">
+              <span className="text-[11px] text-[#9A9790]">
                 Wartet auf Prüfung durch die Strategieführung
               </span>
               {isStrategieLeader && onApprove && onReject && (
@@ -99,7 +95,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                       e.stopPropagation();
                       onApprove(antrag.id);
                     }}
-                    className="px-2.5 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer shadow"
+                    className="px-2.5 py-1 rounded-md bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#6EE7B7] border border-[#10B981]/30 font-semibold text-xs transition-colors cursor-pointer"
                   >
                     Bestätigen
                   </button>
@@ -109,7 +105,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                       e.stopPropagation();
                       onReject(antrag.id);
                     }}
-                    className="px-2.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-semibold text-xs cursor-pointer"
+                    className="px-2.5 py-1 rounded-md bg-[#EF4444]/12 hover:bg-[#EF4444]/20 text-[#FCA5A5] border border-[#EF4444]/30 font-medium text-xs transition-colors cursor-pointer"
                   >
                     Ablehnen
                   </button>
@@ -117,22 +113,22 @@ export const AntragCard: React.FC<AntragCardProps> = ({
               )}
             </div>
           ) : antrag.status === 'approved' ? (
-            <div className="w-full bg-emerald-500/15 border border-emerald-500/30 p-2.5 rounded-xl flex items-center justify-between gap-2 text-xs text-emerald-300">
-              <span className="flex items-center gap-1.5 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="w-full flex items-center justify-between gap-2 text-xs text-[#F4F2ED]">
+              <span className="flex items-center gap-1.5 font-medium text-[#6EE7B7]">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
                 {antrag.isEditedByAdmin ? 'Geändert durch Strategieführung' : 'Bestätigt & freigegeben'}
               </span>
-              <span className="text-[11px] text-emerald-400/80">
+              <span className="text-[11px] text-[#9A9790]">
                 Im Plenum zugelassen
               </span>
             </div>
           ) : antrag.status === 'rejected' ? (
-            <div className="w-full bg-rose-500/15 border border-rose-500/30 p-2.5 rounded-xl flex items-center justify-between gap-2 text-xs text-rose-300">
-              <span className="flex items-center gap-1.5 font-bold">
-                <Clock className="w-4 h-4 text-rose-400" />
+            <div className="w-full flex items-center justify-between gap-2 text-xs text-[#F4F2ED]">
+              <span className="flex items-center gap-1.5 font-medium text-[#FCA5A5]">
+                <Clock className="w-3.5 h-3.5 text-[#F87171]" />
                 Von Strategieführung abgelehnt
               </span>
-              <span className="text-[11px] text-rose-400/80">
+              <span className="text-[11px] text-[#9A9790]">
                 Nicht im Plenum zugelassen
               </span>
             </div>
@@ -140,68 +136,72 @@ export const AntragCard: React.FC<AntragCardProps> = ({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         {/* Left: Badges, Author & Title */}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-                       {antrag.type !== 'HAUPTANTRAG' && (
+          <div className="flex flex-wrap items-center gap-2 mb-1.5 text-xs text-[#9A9790]">
+            {antrag.type !== 'HAUPTANTRAG' && (
               <span
                 title={typeConfig.description}
-                className={`inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-bold ${typeConfig.badgeColor}`}
+                className="inline-flex items-center rounded bg-[#323438] px-2 py-0.5 text-[11px] font-medium text-[#E6E4DD]"
               >
                 {typeConfig.label}
               </span>
             )}
 
             {antrag.lineOrParagraph && (
-              <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                📍 {antrag.lineOrParagraph}
+              <span className="font-mono text-[11px] text-[#9A9790]">
+                {antrag.lineOrParagraph}
+              </span>
+            )}
+
+            {antrag.lineOrParagraph && antrag.type === 'HAUPTANTRAG' && (
+              <span className="text-[#454850]">•</span>
+            )}
+
+            {/* Antragsteller:in nur bei Hauptanträgen anzeigen */}
+            {antrag.type === 'HAUPTANTRAG' && (
+              <span>
+                Antragsteller:in: <strong className="text-[#C6C3BC] font-medium">{antrag.author}</strong>
               </span>
             )}
 
             {/* Plenums-Ergebnis Badge falls bereits entschieden */}
             {antrag.plenumResult && (
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-black border ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold ${
                   antrag.plenumResult === 'ANGENOMMEN'
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    ? 'bg-[#10B981]/15 text-[#6EE7B7]'
+                    : 'bg-[#EF4444]/15 text-[#FCA5A5]'
                 }`}
               >
                 {antrag.plenumResult === 'ANGENOMMEN' ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+                    <Check className="w-3 h-3 text-[#34D399] stroke-[2.5]" />
                     <span>ANGENOMMEN</span>
                   </>
                 ) : (
                   <>
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                    <AlertTriangle className="w-3 h-3 text-[#F87171]" />
                     <span>ABGELEHNT</span>
                   </>
                 )}
               </span>
             )}
-
-            {/* Antragsteller:in nur bei Hauptanträgen anzeigen (bei Nebenanträgen steht daneben, wer geclaimed hat) */}
-            {antrag.type === 'HAUPTANTRAG' && (
-              <span className="text-xs font-semibold text-sky-300 bg-sky-950/60 border border-sky-500/30 px-2.5 py-0.5 rounded-lg">
-                Antragsteller:in: <strong className="text-white">{antrag.author}</strong>
-              </span>
-            )}
           </div>
 
-          <h3 className="text-base sm:text-lg font-bold text-white mb-2 leading-snug">
+          <h3 className="text-base font-semibold text-[#F4F2ED] mb-2 leading-snug">
             {antrag.type !== 'HAUPTANTRAG' ? cleanSubMotionTitle(antrag.title) : antrag.title}
           </h3>
 
-          {/* Main Content Area: 2-line snippet by default, expandable */}
-          <div className="bg-slate-950/70 p-3 sm:p-4 rounded-xl border border-slate-800/80 mb-2">
+          {/* Main Content Area: directly on card surface without nested dark box */}
+          <div>
             {antrag.rede ? (
               <>
-                <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-800">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
-                    <Mic className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Vorbereitete Rede ({antrag.author}):</span>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-[#9A9790]">
+                    <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
+                    <span>Vorbereitete Rede ({antrag.author})</span>
                   </div>
                   {isExpanded && (
                     <button
@@ -212,13 +212,13 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                         setHasCopiedRede(true);
                         setTimeout(() => setHasCopiedRede(false), 2000);
                       }}
-                      className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-medium transition cursor-pointer"
+                      className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] text-[11px] font-medium transition-colors cursor-pointer"
                       title="Redetext kopieren"
                     >
                       {hasCopiedRede ? (
                         <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Kopiert!</span>
+                          <Check className="w-3 h-3 text-[#34D399]" />
+                          <span className="text-[#F4F2ED]">Kopiert!</span>
                         </>
                       ) : (
                         <>
@@ -234,7 +234,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                     e.stopPropagation();
                     setIsExpanded(!isExpanded);
                   }}
-                  className={`text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-white transition ${isExpanded ? '' : 'line-clamp-2'}`}
+                  className={`text-xs sm:text-sm text-[#C6C3BC] leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-[#F4F2ED] transition-colors ${isExpanded ? '' : 'line-clamp-2'}`}
                   title={isExpanded ? 'Klicken zum Einklappen' : 'Klicken zum Aufklappen'}
                 >
                   {antrag.rede}
@@ -246,7 +246,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
-                className={`text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-white transition ${isExpanded ? '' : 'line-clamp-2'}`}
+                className={`text-xs sm:text-sm text-[#C6C3BC] leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-[#F4F2ED] transition-colors ${isExpanded ? '' : 'line-clamp-2'}`}
                 title={isExpanded ? 'Klicken zum Einklappen' : 'Klicken zum Aufklappen'}
               >
                 {antrag.content}
@@ -255,17 +255,17 @@ export const AntragCard: React.FC<AntragCardProps> = ({
 
             {/* Expanded section: Forderungspunkte */}
             {isExpanded && (
-              <div className="mt-3 space-y-3 pt-3 border-t border-slate-800 animate-in fade-in">
+              <div className="mt-3 pt-3 border-t border-[#36383E]">
                 {antrag.forderungspunkte && antrag.forderungspunkte.length > 0 && (
-                  <div className="bg-sky-950/40 border border-sky-500/30 rounded-xl p-3 sm:p-3.5">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-sky-300 mb-2">
-                      <Target className="w-3.5 h-3.5 text-sky-400" />
+                  <div>
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#E6E4DD] mb-2">
+                      <Target className="w-3.5 h-3.5 text-[#9A9790]" />
                       <span>Daher fordert das Vorarlberger Schüler:innenparlament ({antrag.forderungspunkte.length}):</span>
                     </div>
                     <ul className="space-y-1.5">
                       {antrag.forderungspunkte.map((f, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-200">
-                          <span className="text-sky-400 font-bold shrink-0 mt-0.5">•</span>
+                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-[#C6C3BC]">
+                          <span className="text-[#9A9790] font-semibold shrink-0 mt-0.5">•</span>
                           <span className="leading-snug">{f}</span>
                         </li>
                       ))}
@@ -285,7 +285,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                   e.stopPropagation();
                   setIsExpanded(!isExpanded);
                 }}
-                className="inline-flex items-center gap-1 mt-2.5 text-xs font-semibold text-sky-400 hover:text-sky-300 transition cursor-pointer"
+                className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
               >
                 {isExpanded ? (
                   <>
@@ -304,61 +304,55 @@ export const AntragCard: React.FC<AntragCardProps> = ({
         </div>
 
         {/* Right / Bottom: Claim Status & Actions */}
-        <div className="flex flex-col sm:items-end justify-between gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+        <div className="flex flex-col sm:items-end justify-between gap-2.5 shrink-0 pt-2 sm:pt-0">
           {/* Claim Status Display: Hauptanträge können nicht geclaimed werden, daher nur für Nebenanträge */}
           {antrag.type !== 'HAUPTANTRAG' && (
             <div className="flex items-center gap-1.5 text-xs">
               {antrag.claimedBy ? (
                 <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-bold border ${
-                    isClaimedByMe
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                    isClaimedByMe ? 'text-[#6EE7B7]' : 'text-[#C6C3BC]'
                   }`}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
                   <span>
                     {isClaimedByMe ? (
                       <>Von dir geclaimed</>
                     ) : (
                       <>
-                        Geclaimed von: <strong>{antrag.claimedBy}</strong>
+                        Geclaimed von: <strong className="font-semibold text-[#F4F2ED]">{antrag.claimedBy}</strong>
                       </>
                     )}
                   </span>
                 </div>
               ) : (
-                <span className="text-slate-400 text-xs italic">
+                <span className="text-[#9A9790] text-xs">
                   Noch nicht vergeben
                 </span>
               )}
             </div>
           )}
 
-          {/* Claiming Buttons:
-              1. Hauptanträge können nicht geclaimed werden.
-              2. In der Strategieführungsansicht kann nichts geclaimed werden (es steht nur dort, wer geclaimed hat).
-              3. Mitglieder können Nebenanträge claimen / Claim abgeben.
-          */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Claiming & Management Buttons */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {antrag.type !== 'HAUPTANTRAG' && !isStrategieLeader && (
               !antrag.claimedBy ? (
                 <button
                   type="button"
                   onClick={() => onClaim(antrag.id)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md shadow-sky-500/20 transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#E6E4DD] hover:text-[#F4F2ED] font-medium text-xs transition-colors cursor-pointer"
                 >
-                  <UserCheck className="w-3.5 h-3.5" />
+                  <UserCheck className="w-3.5 h-3.5 text-[#9A9790]" />
                   <span>Antrag claimen</span>
                 </button>
               ) : isClaimedByMe ? (
                 <button
                   type="button"
                   onClick={() => onUnclaim(antrag.id)}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 font-medium text-xs transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] font-medium text-xs transition-colors cursor-pointer"
                   title="Claim freigeben"
                 >
-                  <UserX className="w-3.5 h-3.5" />
+                  <UserX className="w-3.5 h-3.5 text-[#9A9790]" />
                   <span>Claim abgeben</span>
                 </button>
               ) : null
@@ -384,10 +378,10 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                           }
                         }
                       }}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 text-xs font-semibold cursor-pointer transition"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] text-xs font-medium cursor-pointer transition-colors"
                       title={`Claim an andere Person neu vergeben (aktuell: ${antrag.claimedBy})`}
                     >
-                      <UserCheck className="w-3.5 h-3.5 text-indigo-400" />
+                      <UserCheck className="w-3.5 h-3.5 text-[#9A9790]" />
                       <span>Neu vergeben</span>
                     </button>
 
@@ -398,10 +392,10 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                           onUnclaim(antrag.id);
                         }
                       }}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 text-xs font-semibold cursor-pointer transition"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#EF4444]/15 text-[#C6C3BC] hover:text-[#FCA5A5] text-xs font-medium cursor-pointer transition-colors"
                       title={`Claim von ${antrag.claimedBy} entziehen`}
                     >
-                      <UserX className="w-3.5 h-3.5 text-rose-400" />
+                      <UserX className="w-3.5 h-3.5 text-[#9A9790]" />
                       <span>Claim entziehen</span>
                     </button>
                   </>
@@ -420,10 +414,10 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                         }
                       }
                     }}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/20 cursor-pointer transition"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#E6E4DD] hover:text-[#F4F2ED] text-xs font-medium cursor-pointer transition-colors"
                     title="Claim an Delegierte:n vergeben"
                   >
-                    <UserCheck className="w-3.5 h-3.5" />
+                    <UserCheck className="w-3.5 h-3.5 text-[#9A9790]" />
                     <span>Claim vergeben</span>
                   </button>
                 )}
@@ -432,7 +426,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
 
             {/* Strategieführung Controls */}
             {isStrategieLeader && (
-              <div className="flex items-center gap-1.5 border-l border-slate-800 pl-2">
+              <div className="flex items-center gap-1">
                 {antrag.type === 'HAUPTANTRAG' && (
                   !antrag.isActive ? (
                     <button
@@ -441,15 +435,15 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                         e.stopPropagation();
                         onActivate(antrag);
                       }}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold text-xs shadow-md shadow-sky-500/25 transition cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#E6E4DD] hover:text-[#F4F2ED] font-medium text-xs transition-colors cursor-pointer mr-0.5"
                       title="Antrag im Plenum aufrufen (Bestätigungsfenster)"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <Play className="w-3 h-3 text-[#C6C3BC]" />
                       <span>Aufrufen</span>
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#323438] text-[#E6E4DD] text-xs font-medium mr-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
                       Aktiv
                     </span>
                   )
@@ -461,7 +455,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                     e.stopPropagation();
                     onEdit(antrag);
                   }}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+                  className="p-1.5 rounded-md text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors cursor-pointer"
                   title="Antrag bearbeiten"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
@@ -473,7 +467,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                     e.stopPropagation();
                     onDelete(antrag.id);
                   }}
-                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                  className="p-1.5 rounded-md text-[#9A9790] hover:text-[#FCA5A5] hover:bg-[#EF4444]/15 transition-colors cursor-pointer"
                   title="Antrag löschen"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

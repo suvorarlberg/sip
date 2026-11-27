@@ -33,9 +33,9 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pb-4 border-b border-[#34363C] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-white p-1.5 flex items-center justify-center shadow-lg shrink-0">
+          <div className="w-9 h-9 rounded bg-[#F4F2ED] p-1 flex items-center justify-center shrink-0">
             <img
               src={suLogo}
               alt="Schülerunion Vorarlberg"
@@ -43,55 +43,51 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
             />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white">{sessionTitle}</h1>
+            <h1 className="text-lg sm:text-xl font-semibold text-[#F4F2ED] tracking-tight">
+              {sessionTitle}
+            </h1>
+            <div className="flex items-center gap-2 text-xs text-[#9A9790] mt-0.5">
+              <span>Angemeldet als <strong className="text-[#C6C3BC] font-medium">{currentUserName}</strong></span>
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 p-1 rounded-2xl shadow-inner">
+          {/* Status counters without double-nested boxes */}
+          <div className="flex items-center gap-2 mr-1">
             <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-black text-xs sm:text-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981]/10 text-[#6EE7B7] text-xs font-medium"
               title="Anzahl vom Plenum angenommener Anträge"
             >
-              <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-              <span>{acceptedCount}</span>
-              <span className="text-[11px] text-emerald-400/80 font-semibold hidden sm:inline">
-                Angenommen
-              </span>
+              <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[2.5]" />
+              <span className="font-semibold">{acceptedCount}</span>
+              <span className="text-[11px] hidden sm:inline">Angenommen</span>
             </div>
 
             <div
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-black text-xs sm:text-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/10 text-[#FCA5A5] text-xs font-medium"
               title="Anzahl vom Plenum abgelehnter Anträge"
             >
-              <X className="w-4 h-4 text-rose-400 stroke-[3]" />
-              <span>{rejectedCount}</span>
-              <span className="text-[11px] text-rose-400/80 font-semibold hidden sm:inline">
-                Abgelehnt
-              </span>
+              <X className="w-3.5 h-3.5 text-[#F87171] stroke-[2.5]" />
+              <span className="font-semibold">{rejectedCount}</span>
+              <span className="text-[11px] hidden sm:inline">Abgelehnt</span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
-            <User className="w-3.5 h-3.5 text-sky-400" />
-            <span className="text-slate-400">Angemeldet:</span>
-            <strong className="text-slate-200">{currentUserName}</strong>
           </div>
 
           {isStrategyView && (
             <button
               type="button"
               onClick={onExportProtocol}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-slate-950 hover:bg-slate-850 hover:border-sky-500/40 border border-slate-800 text-xs text-sky-300 font-semibold transition cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3A3C42] bg-transparent hover:bg-[#2B2C2F] text-xs text-[#C6C3BC] hover:text-[#F4F2ED] font-medium transition-colors cursor-pointer"
               title="Sitzungsprotokoll & Audit-Log als Textdatei herunterladen"
             >
-              <Download className="w-3.5 h-3.5 text-sky-400" />
+              <Download className="w-3.5 h-3.5 text-[#9A9790]" />
               <span>Protokoll exportieren</span>
             </button>
           )}
 
           {isStrategieLeader ? (
-            <div className="flex items-center gap-1 rounded-2xl border border-slate-700 bg-slate-950 p-1">
+            <div className="flex items-center gap-0.5 rounded-md border border-[#36383E] bg-[#27282B] p-0.5">
               {(
                 [
                   ['strategy', 'Strategieführung'],
@@ -104,10 +100,10 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
                   type="button"
                   onClick={() => onSelectViewMode(mode)}
                   aria-pressed={viewMode === mode}
-                  className={`rounded-xl px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`rounded px-2.5 py-1 text-xs transition-colors cursor-pointer ${
                     viewMode === mode
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-300 hover:bg-slate-800'
+                      ? 'bg-[#36383E] text-[#F4F2ED] font-semibold'
+                      : 'text-[#9A9790] hover:text-[#F4F2ED] font-medium'
                   }`}
                 >
                   {label}
@@ -118,9 +114,9 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
             <button
               type="button"
               onClick={onActivateStrategyLeader}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-bold transition cursor-pointer border bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-400"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border border-[#3A3C42] bg-transparent hover:bg-[#2B2C2F] text-[#C6C3BC] hover:text-[#F4F2ED]"
             >
-              <ShieldAlert className="w-4 h-4" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#9A9790]" />
               <span>Strategieführung aktivieren</span>
             </button>
           )}
@@ -129,19 +125,19 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
 
       {isStrategyView && (
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#9A9790] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Anträge durchsuchen (nach Zeile, Titel, Stichwort, Redner:in, Antragsteller:in)..."
-            className="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-white placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:border-sky-500 shadow-lg backdrop-blur"
+            className="w-full pl-9 pr-9 py-2 rounded-md bg-[#2B2C2F] border border-[#36383E] text-[#F4F2ED] placeholder-[#9A9790] text-xs sm:text-sm focus:outline-none focus:border-[#52555E] transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors cursor-pointer"
               title="Suche zurücksetzen"
             >
               <X className="w-4 h-4" />

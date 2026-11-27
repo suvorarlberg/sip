@@ -664,15 +664,15 @@ export const App: React.FC = () => {
 
   // 2. Angemeldeter Bereich
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#232426] text-[#F4F2ED] flex flex-col font-sans selection:bg-[#FECA00] selection:text-[#1E1F22]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+      <header className="sticky top-0 z-40 bg-[#27282B] text-[#F4F2ED] border-b border-[#34363C]">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           <div
             onClick={() => setCurrentView('parliament')}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2.5 cursor-pointer group"
           >
-            <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shadow-lg shrink-0">
+            <div className="w-8 h-8 rounded bg-[#F4F2ED] p-1 flex items-center justify-center shrink-0">
               <img
                 src={suLogo}
                 alt="Schülerunion Vorarlberg"
@@ -680,7 +680,7 @@ export const App: React.FC = () => {
               />
             </div>
             <div>
-              <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-sky-400 block leading-tight">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#C6C3BC] group-hover:text-[#F4F2ED] block leading-tight transition-colors">
                 Schüler:innenparlament
               </span>
             </div>
@@ -694,10 +694,10 @@ export const App: React.FC = () => {
                   localStorage.removeItem('sip_maintenance_bypass');
                   setMaintenanceBypassed(false);
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-indigo-500/15 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/25 transition cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors cursor-pointer"
                 title="Zurück zum Wartungsbildschirm"
               >
-                <Wrench className="w-3 h-3" />
+                <Wrench className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">Wartungsansicht</span>
               </button>
             )}
@@ -707,10 +707,10 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAdminButtonClick}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer border ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
                   currentView === 'admin'
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
-                    : 'bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25'
+                    ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                    : 'border border-[#3A3C42] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] font-medium'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -718,24 +718,23 @@ export const App: React.FC = () => {
               </button>
             )}
 
-            {/* User badge */}
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-200">
-              <User className="w-3.5 h-3.5 text-sky-400" />
-              <span className="font-semibold">{currentUser.name}</span>
+            {/* User info (inline, without extra box) */}
+            <div className="hidden sm:flex items-center gap-1.5 pl-2 ml-1 border-l border-[#34363C] text-xs text-[#9A9790]">
+              <User className="w-3.5 h-3.5 text-[#9A9790]" />
+              <span className="font-medium text-[#E6E4DD]">{currentUser.name}</span>
               {currentUser.role === 'strategie' && (
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded font-black flex items-center gap-0.5">
-                  <Star className="w-2.5 h-2.5 fill-current" />
-                  Strategie
+                <span className="text-[10px] text-[#9A9790] font-normal">
+                  (Strategie)
                 </span>
               )}
               {currentUser.role === 'admin' && (
-                <span className="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold">
-                  Admin
+                <span className="text-[10px] text-[#9A9790] font-normal">
+                  (Admin)
                 </span>
               )}
               {currentUser.isExternal && (
-                <span className="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.2 rounded font-bold">
-                  Gast
+                <span className="text-[10px] text-[#9A9790] font-normal">
+                  (Gast)
                 </span>
               )}
             </div>
@@ -744,7 +743,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 text-xs font-medium transition cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] text-xs font-medium transition-colors cursor-pointer"
               title="Abmelden"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -755,11 +754,11 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 py-4">
+      <main className="flex-1 py-5">
         <Suspense
           fallback={
-            <div className="flex flex-col items-center justify-center py-24 text-slate-400 gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+            <div className="flex flex-col items-center justify-center py-24 text-[#9A9790] gap-3">
+              <Loader2 className="w-7 h-7 animate-spin text-[#FECA00]" />
               <span className="text-xs font-medium">Lade Ansicht...</span>
             </div>
           }
@@ -783,13 +782,13 @@ export const App: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="py-4 text-center text-xs text-slate-500 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
+      <footer className="py-4 text-center text-xs text-[#9A9790] border-t border-[#323438] flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
         <span>
-          Schüler:innenparlament (SiP) • Angemeldet als <strong>{currentUser.name}</strong> (
+          Schüler:innenparlament (SiP) • Angemeldet als <strong className="text-[#C6C3BC] font-medium">{currentUser.name}</strong> (
           {currentUser.username})
         </span>
-        <span className="hidden sm:inline text-slate-700">•</span>
-        <span className="text-slate-400 font-semibold">© Elias Mathis</span>
+        <span className="hidden sm:inline text-[#383A40]">•</span>
+        <span className="text-[#C6C3BC] font-medium">© Elias Mathis</span>
       </footer>
 
       {/* Modal zum Entsperren des Admin-Bereichs per Passwort & 2FA / Notfallcode */}

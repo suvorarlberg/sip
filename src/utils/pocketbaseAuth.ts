@@ -79,8 +79,6 @@ export async function authenticateWithPocketBaseUsers(
       usedServerAuth: true,
     };
   } catch (_err: any) {
-    // Falls der Account noch nicht in der PocketBase `users`-Collection existiert oder offline ist,
-    // fällt der Login sauber auf den lokalen SHA-256-Hash-Abgleich zurück.
     return {
       authenticated: false,
       usedServerAuth: false,
@@ -89,16 +87,18 @@ export async function authenticateWithPocketBaseUsers(
 }
 
 /**
- * Synchronisiert ein einzelnes Konto (sofern ein Klartext-Passwort mit mindestens 8 Zeichen vorliegt)
+ * Synchronisiert ein einzelnes Konto (inkl. Rolle, Ablaufzeit, Sperrstatus und ggf. Passwort)
  * direkt in die PocketBase `users` Auth-Collection.
  */
 export async function upsertPocketBaseAuthUser(account: MemberAccount): Promise<boolean> {
-  if (!account.username || !account.password || isPasswordHashed(account.password)) {
-    return false;
-  }
-  // PocketBase verlangt standardmäßig mind. 8 Zeichen für Auth-Passwörter
-  const paddedPassword =
-    account.password.length >= 8 ? account.password : `${account.password}_sip26`;
+  if (!account.username) return false;
+
+  const hasPlainPassword = Boolean(account.password && !isPasswordHashed(account.password));
+  const paddedPassword = hasPlainPassword
+    ? account.password.length >= 8
+      ? account.password
+      : `${account.password}_sip26`
+    : undefined;
 
   const email = account.username.includes('@')
     ? account.username.trim().toLowerCase()
@@ -117,14 +117,15 @@ export async function upsertPocketBaseAuthUser(account: MemberAccount): Promise<
       role: account.role || (account.isExternal ? 'gast' : 'mitglied'),
       isExternal: Boolean(account.isExternal),
       isDisabled: Boolean(account.isDisabled),
-      expiresAt: account.expiresAt || null,
+      expiresAt: account.expiresAt || '',
     };
 
     if (existingList.items.length > 0) {
       await pb.collection(PB_USERS_COLLECTION).update(existingList.items[0].id, payload, {
         requestKey: null,
       });
-    } else {
+      return true;
+    } else if (paddedPassword) {
       await pb.collection(PB_USERS_COLLECTION).create(
         {
           ...payload,
@@ -133,8 +134,32 @@ export async function upsertPocketBaseAuthUser(account: MemberAccount): Promise<
         },
         { requestKey: null },
       );
+      return true;
     }
-    return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export async function deletePocketBaseAuthUser(username: string): Promise<boolean> {
+  if (!username) return false;
+  const email = username.includes('@')
+    ? username.trim().toLowerCase()
+    : `${normalizeUsernameForComparison(username)}@schuelerunion.at`;
+
+  try {
+    const existingList = await pb.collection(PB_USERS_COLLECTION).getList(1, 1, {
+      filter: `email = "${email}"`,
+      requestKey: null,
+    });
+    if (existingList.items.length > 0) {
+      await pb.collection(PB_USERS_COLLECTION).delete(existingList.items[0].id, {
+        requestKey: null,
+      });
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }

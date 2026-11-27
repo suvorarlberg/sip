@@ -32,18 +32,18 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
 }) => {
   return (
     <aside
-      className={`transition-all duration-300 shrink-0 bg-slate-900/90 border border-slate-800 rounded-3xl p-3 sm:p-3.5 shadow-xl backdrop-blur md:sticky md:top-4 md:self-start md:max-h-[calc(100vh-2rem)] md:overflow-y-auto z-20 ${
-        isSidebarCollapsed ? 'w-full md:w-16' : 'w-full md:w-64'
+      className={`transition-all duration-150 shrink-0 bg-[#2B2C2F] text-[#F4F2ED] border border-[#383A40] rounded-lg p-2.5 sm:p-3 md:sticky md:top-4 md:self-start md:max-h-[calc(100vh-2rem)] md:overflow-y-auto z-20 ${
+        isSidebarCollapsed ? 'w-full md:w-14' : 'w-full md:w-60'
       }`}
     >
       <div
-        className={`flex items-center justify-between pb-2.5 mb-2 border-b border-slate-800/80 px-1.5 ${
+        className={`flex items-center justify-between pb-2 mb-2 border-b border-[#383A40] px-1.5 ${
           isSidebarCollapsed ? 'md:justify-center' : ''
         }`}
       >
         {!isSidebarCollapsed && (
           <span
-            className="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden md:inline truncate"
+            className="text-[11px] font-semibold text-[#9A9790] uppercase tracking-wider hidden md:inline truncate"
             title="Navigation"
           >
             Navigation
@@ -52,7 +52,7 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer hidden md:flex items-center justify-center shrink-0"
+          className="p-1.5 rounded-md text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0"
           title={isSidebarCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
         >
           {isSidebarCollapsed ? (
@@ -63,19 +63,23 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
         </button>
       </div>
 
-      <nav className="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible pb-1 md:pb-0 scrollbar-none">
+      <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-1 md:pb-0 scrollbar-none">
         {canSeeTab('antraege') && (
           <button
             type="button"
             onClick={() => onSelectTab('antraege')}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer w-full min-w-0 ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer w-full min-w-0 ${
               currentSubTab === 'antraege'
-                ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-between'}`}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <Gavel className="w-4 h-4 shrink-0" />
+              <Gavel
+                className={`w-4 h-4 shrink-0 ${
+                  currentSubTab === 'antraege' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+                }`}
+              />
               {!isSidebarCollapsed && (
                 <span className="truncate block">Anträge & Wortmeldungen</span>
               )}
@@ -87,14 +91,18 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('past_antraege')}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer w-full min-w-0 ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer w-full min-w-0 ${
               currentSubTab === 'past_antraege'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-between'}`}
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <History className="w-4 h-4 shrink-0 text-emerald-400" />
+              <History
+                className={`w-4 h-4 shrink-0 ${
+                  currentSubTab === 'past_antraege' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+                }`}
+              />
               {!isSidebarCollapsed && (
                 <span className="truncate block" title="Vergangene Anträge">
                   Vergangene Anträge
@@ -103,10 +111,10 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
             </div>
             {!isSidebarCollapsed && (
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold shrink-0 ml-1.5 ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ml-1.5 ${
                   currentSubTab === 'past_antraege'
-                    ? 'bg-slate-950 text-emerald-300'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-[#1E1F22] text-[#FECA00]'
+                    : 'bg-[#323438] text-[#C6C3BC]'
                 }`}
               >
                 {pastMotionsCount}
@@ -119,15 +127,19 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('drive')}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer w-full min-w-0 ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer w-full min-w-0 ${
               currentSubTab === 'drive'
-                ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-start'}`}
             title="Lokale Unterlagen & Importer"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <FolderOpen className="w-4 h-4 shrink-0 text-amber-400" />
+              <FolderOpen
+                className={`w-4 h-4 shrink-0 ${
+                  currentSubTab === 'drive' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+                }`}
+              />
               {!isSidebarCollapsed && (
                 <span className="truncate block" title="Lokale Unterlagen & Importer">
                   SiP-Unterlagen
@@ -141,14 +153,18 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('go')}
-            className={`flex w-full min-w-0 items-center gap-2.5 rounded-2xl px-3 py-2.5 text-xs font-bold transition sm:text-sm cursor-pointer ${
+            className={`flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-xs transition-colors sm:text-sm cursor-pointer ${
               currentSubTab === 'go'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-start'}`}
             title="Geschäftsordnung"
           >
-            <BookOpen className="h-4 w-4 shrink-0 text-emerald-400" />
+            <BookOpen
+              className={`h-4 w-4 shrink-0 ${
+                currentSubTab === 'go' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+              }`}
+            />
             {!isSidebarCollapsed && <span className="truncate">Geschäftsordnung</span>}
           </button>
         )}
@@ -157,27 +173,31 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('memes')}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer w-full min-w-0 ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer w-full min-w-0 ${
               currentSubTab === 'memes'
-                ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-md shadow-pink-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-between'}`}
-            title="Meme-Feed 🎭"
+            title="Meme-Feed"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <Smile className="w-4 h-4 shrink-0 text-pink-400" />
+              <Smile
+                className={`w-4 h-4 shrink-0 ${
+                  currentSubTab === 'memes' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+                }`}
+              />
               {!isSidebarCollapsed && (
-                <span className="truncate block" title="Meme-Feed 🎭">
-                  Meme-Feed 🎭
+                <span className="truncate block" title="Meme-Feed">
+                  Meme-Feed
                 </span>
               )}
             </div>
             {!isSidebarCollapsed && (
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold shrink-0 ml-1.5 ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 ml-1.5 ${
                   currentSubTab === 'memes'
-                    ? 'bg-white text-pink-900'
-                    : 'bg-slate-800 text-slate-400'
+                    ? 'bg-[#1E1F22] text-[#FECA00]'
+                    : 'bg-[#323438] text-[#C6C3BC]'
                 }`}
               >
                 {memesCount}
@@ -190,15 +210,19 @@ export const SipSidebarNav: React.FC<SipSidebarNavProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('archive')}
-            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition cursor-pointer w-full min-w-0 ${
+            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs sm:text-sm transition-colors cursor-pointer w-full min-w-0 ${
               currentSubTab === 'archive'
-                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                : 'text-slate-300 hover:bg-slate-800'
+                ? 'bg-[#FECA00] text-[#1E1F22] font-semibold'
+                : 'bg-transparent text-[#C6C3BC] hover:bg-[#323438] hover:text-[#F4F2ED] font-medium'
             } ${isSidebarCollapsed ? 'md:justify-center' : 'justify-start'}`}
             title="Archiv & Protokolle"
           >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <Archive className="w-4 h-4 shrink-0 text-amber-400" />
+              <Archive
+                className={`w-4 h-4 shrink-0 ${
+                  currentSubTab === 'archive' ? 'text-[#1E1F22]' : 'text-[#9A9790]'
+                }`}
+              />
               {!isSidebarCollapsed && (
                 <span className="truncate block" title="Archiv & Protokolle">
                   Archiv & Logs

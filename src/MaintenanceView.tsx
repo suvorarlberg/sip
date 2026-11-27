@@ -9,7 +9,7 @@ import {
   Clock,
   ChevronRight,
   Lock,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import suLogo from './assets/su-logo.png';
 import {
@@ -25,7 +25,7 @@ interface MaintenanceViewProps {
 
 export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   onBypass,
-  estimatedTime = 'In Kürze verfügbar'
+  estimatedTime = 'In Kürze verfügbar',
 }) => {
   const [showAdminBypass, setShowAdminBypass] = useState(false);
   const [bypassKey, setBypassKey] = useState('');
@@ -62,7 +62,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       {/* Background Glow & Ambient Elements */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-sky-500/15 via-indigo-500/20 to-purple-600/10 rounded-full blur-[120px]" />
       <div className="pointer-events-none absolute -bottom-40 right-10 w-[450px] h-[450px] bg-indigo-600/10 rounded-full blur-[100px]" />
-      
+
       {/* Header Bar */}
       <header className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -113,50 +113,17 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 
         {/* Heading & Subtitle */}
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
-          Wir rüsten das <span className="bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">SiP-Portal</span> auf.
+          Das{' '}
+          <span className="bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+            SiP-Portal
+          </span>{' '}
+          wird umgebaut.
         </h1>
-        <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed mb-10">
-          Das System wird derzeit umfassend restrukturiert und auf Spitzenleistung getrimmt.
-          Alle Antragsdaten und Einstellungen bleiben dabei vollständig erhalten.
-        </p>
-
-        {/* Upgrade Features Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full text-left mb-10">
-          <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 rounded-xl p-4.5 hover:border-slate-700 transition-colors">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center mb-3">
-              <Zap className="w-4 h-4 text-sky-400" />
-            </div>
-            <h2 className="text-xs font-semibold text-white uppercase tracking-wider mb-1">High Performance</h2>
-            <p className="text-xs text-slate-400 leading-normal">
-              Reduzierte Bundle-Größe & dynamisches Nachladen für blitzschnellen Aufruf im Plenarsaal.
-            </p>
-          </div>
-
-          <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 rounded-xl p-4.5 hover:border-slate-700 transition-colors">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-3">
-              <HardDriveUpload className="w-4 h-4 text-indigo-400" />
-            </div>
-            <h2 className="text-xs font-semibold text-white uppercase tracking-wider mb-1">Lokaler Import</h2>
-            <p className="text-xs text-slate-400 leading-normal">
-              Direkter Datei-Upload (PDF/Word) ohne fehleranfällige Web-Proxies oder Google-Sperren.
-            </p>
-          </div>
-
-          <div className="bg-slate-900/60 backdrop-blur-md border border-slate-800/80 rounded-xl p-4.5 hover:border-slate-700 transition-colors">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-3">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            </div>
-            <h2 className="text-xs font-semibold text-white uppercase tracking-wider mb-1">Modulares Design</h2>
-            <p className="text-xs text-slate-400 leading-normal">
-              Wiederverwendbare Komponenten-Vorlagen für einfache UI-Anpassungen & hohe Stabilität.
-            </p>
-          </div>
-        </div>
 
         {/* Status Info Box */}
         <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300">
           <Clock className="w-4 h-4 text-indigo-400 shrink-0" />
-          <span>Voraussichtliche Wiederverfügbarkeit: <strong className="text-white font-medium">{estimatedTime}</strong></span>
+          <span>Voraussichtliche Wiederverfügbarkeit: Bevor Jerry heiratet</span>
         </div>
       </main>
 
@@ -184,7 +151,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               Wartung umgehen (Entwickler)
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Gib das Administrator- oder Entwickler-Passwort ein, um das SiP-System trotz Wartungsmodus zu betreten.
+              Gib das Administrator- oder Entwickler-Passwort ein, um das SiP-System trotz
+              Wartungsmodus zu betreten.
             </p>
             <form onSubmit={handleBypassSubmit} className="space-y-3">
               <input
@@ -198,9 +166,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
                 autoFocus
               />
-              {bypassError && (
-                <p className="text-xs text-rose-400">Ungültiges Passwort.</p>
-              )}
+              {bypassError && <p className="text-xs text-rose-400">Ungültiges Passwort.</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
