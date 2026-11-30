@@ -37,15 +37,45 @@ export async function fetchArchivedSessions(_settings?: AppSettings): Promise<Si
 }
 
 /**
+ * Ändert das Archiv auf dem Server. Arbeitet immer mit dem aktuellen Serverstand (nie mit der
+ * lokalen Kopie) und beginnt bei einem Konflikt von vorn, damit kein Eintrag verloren geht.
+ */
+async function updateArchives(
+  change: (archives: SipArchivedSession[]) => SipArchivedSession[],
+): Promise<SipArchivedSession[]> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { data, error } = await querySipRow(SIP_ARCHIVE_ROW_ID);
+    if (error || !data) {
+      throw new Error('Das Archiv konnte nicht vom Server geladen werden.');
+    }
+    const current = Array.isArray(data.payload?.archives) ? data.payload.archives : [];
+    const archives = change(current as SipArchivedSession[]);
+    const res = await upsertSipRow({
+      id: SIP_ARCHIVE_ROW_ID,
+      payload: { archives },
+      baseUpdated: data.updated,
+    });
+    if (res.success) {
+      try {
+        localStorage.setItem(SIP_ARCHIVE_STORAGE_KEY, JSON.stringify(archives));
+      } catch (err) {
+        console.warn('LocalStorage error:', err);
+      }
+      return archives;
+    }
+    if (!res.conflict) break;
+  }
+  throw new Error('Das Archiv konnte nicht auf dem Server gespeichert werden.');
+}
+
+/**
  * Archiviert die aktuelle SiP-Sitzung
  */
 export async function archiveCurrentSession(
   session: SipSession,
   archivedBy: string,
-  settings?: AppSettings
+  _settings?: AppSettings
 ): Promise<SipArchivedSession[]> {
-  const currentArchives = await fetchArchivedSessions(settings);
-
   const newArchiveEntry: SipArchivedSession = {
     id: `archive_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     sessionTitle: session.title,
@@ -56,27 +86,7 @@ export async function archiveCurrentSession(
     sessionData: JSON.parse(JSON.stringify(session)),
   };
 
-  const updatedArchives = [newArchiveEntry, ...currentArchives];
-
-  // In LocalStorage speichern
-  try {
-    localStorage.setItem(SIP_ARCHIVE_STORAGE_KEY, JSON.stringify(updatedArchives));
-  } catch (err) {
-    console.warn('LocalStorage error:', err);
-  }
-
-  // In PocketBase speichern
-  const archivePayload = {
-    archives: updatedArchives,
-  };
-  const recordData = {
-    id: SIP_ARCHIVE_ROW_ID,
-    payload: archivePayload,
-  };
-
-  await upsertSipRow(recordData);
-
-  return updatedArchives;
+  return updateArchives((archives) => [newArchiveEntry, ...archives]);
 }
 
 /**
@@ -84,28 +94,7 @@ export async function archiveCurrentSession(
  */
 export async function deleteArchivedSession(
   archiveId: string,
-  settings?: AppSettings
+  _settings?: AppSettings
 ): Promise<SipArchivedSession[]> {
-  const currentArchives = await fetchArchivedSessions(settings);
-  const updatedArchives = currentArchives.filter((a) => a.id !== archiveId);
-
-  // In LocalStorage speichern
-  try {
-    localStorage.setItem(SIP_ARCHIVE_STORAGE_KEY, JSON.stringify(updatedArchives));
-  } catch (err) {
-    console.warn('LocalStorage error:', err);
-  }
-
-  // In PocketBase speichern
-  const archivePayload = {
-    archives: updatedArchives,
-  };
-  const recordData = {
-    id: SIP_ARCHIVE_ROW_ID,
-    payload: archivePayload,
-  };
-
-  await upsertSipRow(recordData);
-
-  return updatedArchives;
+  return updateArchives((archives) => archives.filter((a) => a.id !== archiveId));
 }

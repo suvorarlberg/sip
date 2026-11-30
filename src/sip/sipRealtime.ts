@@ -16,6 +16,7 @@ import {
   SIP_DATABASE_TABLE,
   SIP_LIVE_ROW_ID,
   upsertSipRow,
+  SIP_BASE_HEADER,
   parsePbTimestamp,
 } from '../utils/pocketbaseSync';
 import { archiveCurrentSession } from './utils/archiveService';
@@ -143,6 +144,10 @@ class SipRealtimeService {
   private isSyncingLiveOverlay = false;
   private pendingLiveOverlay: SipLiveStateOverlay | null = null;
   private liveSyncFailures = 0;
+  // Zählt eigene Änderungen, die NICHT im Live-Overlay stehen (Import, neue Sitzung).
+  // Zähler statt true/false, damit ein Import während eines laufenden Speicherns nicht verloren geht.
+  private fullChangeCount = 0;
+  private savedFullChangeCount = 0;
   private nextLiveSyncRetryAt = 0;
   private latestLiveOverlay: SipLiveStateOverlay | null = null;
   // Letzter gemeinsamer Stand mit dem Server (Basis für den Drei-Wege-Merge)
@@ -939,6 +944,8 @@ class SipRealtimeService {
           if (
             !this.isSyncingToSupabase &&
             !this.isSyncingLiveOverlay &&
+            !this.hasUnsavedFullChanges() &&
+            !localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY) &&
             Date.now() - this.lastLocalMutationAt >= 2000
           ) {
             if (record.updated) {
@@ -947,14 +954,15 @@ class SipRealtimeService {
             let sessionPayload = record.payload as SipSession;
             if (
               this.latestLiveOverlay &&
-              (!this.latestLiveOverlay.sessionId ||
-                this.latestLiveOverlay.sessionId === sessionPayload.id) &&
-              parsePbTimestamp(this.latestLiveOverlay.updatedAt) >=
-                parsePbTimestamp(sessionPayload.updatedAt)
+              (this.latestLiveOverlay.sessionId
+                ? this.latestLiveOverlay.sessionId === sessionPayload.id
+                : parsePbTimestamp(this.latestLiveOverlay.updatedAt) >=
+                  parsePbTimestamp(sessionPayload.updatedAt))
             ) {
               sessionPayload = this.mergeOverlayIntoSession(sessionPayload, this.latestLiveOverlay);
             }
-            this.setAppState(sessionPayload, false);
+            // Immer übernehmen: Ein Import darf nicht wegen eines jüngeren eigenen Klicks fehlen
+            this.setAppState(sessionPayload, true);
           }
         }
       };
@@ -2073,9 +2081,17 @@ class SipRealtimeService {
   }
 
   public async archiveAndClearCurrentSession(settings?: AppSettings): Promise<void> {
-    this.lastLocalMutationAt = Date.now();
-    this.deletedAntragIds.clear();
     const oldSession = { ...this.currentSession };
+    // Zuerst archivieren. Schlägt das fehl, bleibt die Sitzung unverändert.
+    await archiveCurrentSession(
+      oldSession,
+      'Strategieführung',
+      settings || this.cachedSettings || undefined,
+    );
+
+    this.lastLocalMutationAt = Date.now();
+    this.fullChangeCount++;
+    this.deletedAntragIds.clear();
 
     const ts = this.nextTimestamp();
     this.currentSession = {
@@ -2113,11 +2129,6 @@ class SipRealtimeService {
     };
     this.broadcastMessage(stateSyncMsg, settings);
 
-    await archiveCurrentSession(
-      oldSession,
-      'Strategieführung',
-      settings || this.cachedSettings || undefined,
-    );
     await this.syncSessionToSupabase(
       settings || this.cachedSettings || undefined,
       this.currentSession,
@@ -2136,9 +2147,22 @@ class SipRealtimeService {
     },
     settings?: AppSettings,
   ): Promise<void> {
-    this.lastLocalMutationAt = Date.now();
-    this.deletedAntragIds.clear();
     const oldSession = { ...this.currentSession };
+    // Zuerst archivieren. Schlägt das fehl, bleibt die alte Sitzung unverändert.
+    if (
+      !options.skipArchive &&
+      (oldSession.antraege.length > 0 || (oldSession.activityLog || []).length > 1)
+    ) {
+      await archiveCurrentSession(
+        oldSession,
+        'Strategieführung',
+        settings || this.cachedSettings || undefined,
+      );
+    }
+
+    this.lastLocalMutationAt = Date.now();
+    this.fullChangeCount++;
+    this.deletedAntragIds.clear();
 
     const initialAntraege = (options.antraege || []).map((a) => ({
       ...a,
@@ -2192,16 +2216,6 @@ class SipRealtimeService {
     };
     this.broadcastMessage(stateSyncMsg, settings);
 
-    if (
-      !options.skipArchive &&
-      (oldSession.antraege.length > 0 || (oldSession.activityLog || []).length > 1)
-    ) {
-      await archiveCurrentSession(
-        oldSession,
-        'Strategieführung',
-        settings || this.cachedSettings || undefined,
-      );
-    }
     await this.syncSessionToSupabase(
       settings || this.cachedSettings || undefined,
       this.currentSession,
@@ -2214,6 +2228,7 @@ class SipRealtimeService {
     settings?: AppSettings,
   ): Promise<void> {
     this.lastLocalMutationAt = Date.now();
+    this.fullChangeCount++;
     this.deletedAntragIds.clear();
     const normalizedInput = antraege.map((a) => ({ ...a, isPreFab: false }));
     const hauptantraege = normalizedInput.filter((a) => a.type === 'HAUPTANTRAG');
@@ -2513,6 +2528,7 @@ class SipRealtimeService {
       this.isSyncingToSupabase ||
       this.isSyncingLiveOverlay ||
       (!forceOverwrite && Boolean(localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY))) ||
+      (!forceOverwrite && this.hasUnsavedFullChanges()) ||
       (!forceOverwrite && Date.now() - this.lastLocalMutationAt < 2000)
     ) {
       return null;
@@ -2684,20 +2700,24 @@ class SipRealtimeService {
     remoteContributed: boolean;
     lostClaims: LostClaim[];
     remoteSessionSwitch?: { overlay: SipLiveStateOverlay; updated?: string };
+    /** Gelesener Serverstand. Der Server lehnt das Speichern ab, wenn er inzwischen neuer ist. */
+    baseUpdated?: string;
   }> {
+    let baseUpdated: string | undefined;
     const unchanged = { snapshot: localOverlay, remoteContributed: false, lostClaims: [] };
     try {
       const serverRec = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_LIVE_ROW_ID, {
         fields: 'id,updated,payload',
         requestKey: null,
       });
+      baseUpdated = serverRec?.updated;
 
       if (
         !serverRec ||
         !serverRec.payload ||
         serverRec.updated === this.lastKnownLiveServerUpdated
       ) {
-        return unchanged;
+        return { ...unchanged, baseUpdated };
       }
 
       const remote = serverRec.payload as SipLiveStateOverlay;
@@ -2712,7 +2732,7 @@ class SipRealtimeService {
           };
         }
         // Dieses Gerät hat selbst die Sitzung gewechselt -> eigener Stand gewinnt.
-        return unchanged;
+        return { ...unchanged, baseUpdated };
       }
 
       const { overlay, lostClaims } = threeWayMergeOverlay(
@@ -2724,6 +2744,7 @@ class SipRealtimeService {
         snapshot: overlay,
         remoteContributed: overlayDiffers(overlay, localOverlay),
         lostClaims,
+        baseUpdated,
       };
     } catch (err: any) {
       // Nur wenn der Datensatz fehlt, gibt es nichts zusammenzuführen. Bei anderen Fehlern nicht
@@ -2748,13 +2769,14 @@ class SipRealtimeService {
 
     this.isSyncingLiveOverlay = true;
     let currentOverlay: SipLiveStateOverlay | null = overlay;
+    let conflicts = 0;
 
     try {
       while (currentOverlay) {
         // VOR der ersten Wartezeit leeren: Klicks während der Anfragen landen im nächsten Durchlauf
         this.pendingLiveOverlay = null;
         const baseBeforeWrite = this.syncedBaseOverlay;
-        const { snapshot, remoteContributed, lostClaims, remoteSessionSwitch } =
+        const { snapshot, remoteContributed, lostClaims, remoteSessionSwitch, baseUpdated } =
           await this.mergeConcurrentOverlayFromServer(currentOverlay);
         this.lastLocalMutationAt = Date.now();
 
@@ -2764,6 +2786,7 @@ class SipRealtimeService {
             localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
           } catch (e) {}
           this.pendingLiveOverlay = null;
+          this.savedFullChangeCount = this.fullChangeCount;
           this.applyLiveOverlay(remoteSessionSwitch.overlay, remoteSessionSwitch.updated, true);
           currentOverlay = null;
           break;
@@ -2772,7 +2795,18 @@ class SipRealtimeService {
         const res = await upsertSipRow({
           id: SIP_LIVE_ROW_ID,
           payload: snapshot,
+          baseUpdated,
         });
+
+        if (res.conflict && conflicts < 10) {
+          // Ein anderes Gerät war schneller: kurz (zufällig) warten, neu laden und zusammenführen.
+          // Inzwischen dazugekommene eigene Klicks sind im neueren Stand schon enthalten.
+          conflicts++;
+          await new Promise((resolve) => setTimeout(resolve, 50 + Math.random() * 150 * conflicts));
+          currentOverlay = this.pendingLiveOverlay || currentOverlay;
+          continue;
+        }
+        conflicts = 0;
 
         const hasNewerLocalChange =
           Boolean(this.pendingLiveOverlay) ||
@@ -2858,6 +2892,15 @@ class SipRealtimeService {
   /** Holt ausstehende Änderungen nach. Sonst würde das Gerät keine Updates mehr übernehmen. */
   private async retryPendingLiveSync(): Promise<void> {
     if (
+      this.hasUnsavedFullChanges() &&
+      !this.fullSessionSyncTimer &&
+      !this.isSyncingToSupabase &&
+      pb.authStore.isValid &&
+      Date.now() - this.lastLocalMutationAt >= 5000
+    ) {
+      this.scheduleFullSessionSync(this.currentSession);
+    }
+    if (
       this.isSyncingLiveOverlay ||
       !pb.authStore.isValid ||
       Date.now() < this.nextLiveSyncRetryAt ||
@@ -2876,11 +2919,23 @@ class SipRealtimeService {
     }
     this.fullSessionSyncTimer = setTimeout(() => {
       this.fullSessionSyncTimer = null;
+      // Hat das Gerät inzwischen die Sitzung gewechselt, darf die alte nicht mehr gespeichert werden.
+      if (sessionToSave.id !== this.currentSession.id) return;
       // Nie einen älteren Zwischenstand derselben Sitzung nachschreiben
-      void this.syncFullSessionRecord(
-        sessionToSave.id === this.currentSession.id ? this.currentSession : sessionToSave,
-      );
+      void this.syncFullSessionRecord(this.currentSession);
     }, 300);
+  }
+
+  private hasUnsavedFullChanges(): boolean {
+    return this.fullChangeCount > this.savedFullChangeCount;
+  }
+
+  private async readSessionUpdated(): Promise<string> {
+    const meta = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_DB_ROW_ID, {
+      fields: 'id,updated',
+      requestKey: null,
+    });
+    return meta.updated;
   }
 
   private async persistSingleSessionToPocketBase(sessionToSave: SipSession): Promise<void> {
@@ -2892,17 +2947,36 @@ class SipRealtimeService {
     };
 
     let updateError: any = null;
+    const changeCount = this.fullChangeCount;
+    const hadFullChanges = this.hasUnsavedFullChanges();
+    let baseUpdated = this.lastKnownSessionServerUpdated;
 
-    try {
-      const updated = await pb.collection(SIP_DATABASE_TABLE).update(rowId, recordData, {
-        fields: 'id,updated',
-        requestKey: null,
-      });
-      if (updated && updated.updated) {
-        this.lastKnownSessionServerUpdated = updated.updated;
+    // Serverstand noch nie geladen und nichts Eigenes zu speichern: Klicks stehen im Live-Overlay
+    if (!baseUpdated && !hadFullChanges) return;
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      updateError = null;
+      try {
+        // Eigener Import oder neue Sitzung: auf den aktuellen Serverstand aufsetzen
+        if (!baseUpdated) baseUpdated = await this.readSessionUpdated();
+        const updated = await pb.collection(SIP_DATABASE_TABLE).update(rowId, recordData, {
+          fields: 'id,updated',
+          requestKey: null,
+          headers: { [SIP_BASE_HEADER]: baseUpdated },
+        });
+        if (updated && updated.updated) {
+          this.lastKnownSessionServerUpdated = updated.updated;
+        }
+        this.savedFullChangeCount = Math.max(this.savedFullChangeCount, changeCount);
+      } catch (err: any) {
+        updateError = err;
       }
-    } catch (err: any) {
-      updateError = err;
+      if (updateError?.status !== 409) break;
+
+      // Ein anderes Gerät hat die große Sitzung inzwischen gespeichert. Klicks stehen schon im
+      // Live-Overlay. Nur eigene Importe oder eine neue Sitzung müssen noch gespeichert werden.
+      if (!hadFullChanges || this.currentSession.id !== sessionToSave.id) return;
+      baseUpdated = '';
     }
 
     if (!updateError) {

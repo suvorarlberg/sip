@@ -27,6 +27,9 @@ export function parsePbTimestamp(ts?: string | null): number {
  */
 export const SIP_DATABASE_TABLE = 'sip_state';
 
+/** Siehe server/pb_hooks/sip_save_check.pb.js */
+export const SIP_BASE_HEADER = 'X-SiP-Base';
+
 /**
  * Universelle Get-or-Create Abfrage für SiP-Datensätze aus der PocketBase-Collection sip_state.
  * Sequenzielle Logik ohne verschachtelte try-catch-Blöcke.
@@ -102,11 +105,21 @@ export async function upsertSipRow(
   maybeRow?: {
     id: string;
     payload: any;
+    baseUpdated?: string;
   }
-): Promise<{ success: boolean; data?: any; error?: any; tableUsed: string }> {
+): Promise<{
+  success: boolean;
+  /** Ein anderes Gerät hat inzwischen gespeichert: neu laden, zusammenführen, erneut versuchen */
+  conflict?: boolean;
+  data?: any;
+  error?: any;
+  tableUsed: string;
+}> {
   const row = (maybeRow || rowOrClient) as {
     id: string;
     payload: any;
+    /** Serverstand (`updated`), auf dem die Änderung beruht */
+    baseUpdated?: string;
   };
 
   if (!row || !row.id) {
@@ -122,6 +135,10 @@ export async function upsertSipRow(
     payload: actualPayload,
   };
 
+  const baseHeaders: Record<string, string> = row.baseUpdated
+    ? { [SIP_BASE_HEADER]: row.baseUpdated }
+    : {};
+
   let bodyStr = '';
   try {
     bodyStr = JSON.stringify(recordData);
@@ -133,7 +150,10 @@ export async function upsertSipRow(
   // nutzen wir fetch mit keepalive: true, damit ein Seiten-Reload (F5) laufende Speicher-Requests NIEMALS abbricht!
   if (bodyStr && bodyStr.length < 60000 && typeof fetch === 'function') {
     // Token mitschicken, damit API-Regeln für angemeldete Konten auch hier greifen
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...baseHeaders,
+    };
     if (pb.authStore.isValid) headers.Authorization = pb.authStore.token;
 
     let keepaliveRes: Response | null = null;
@@ -156,6 +176,10 @@ export async function upsertSipRow(
     if (!keepaliveErr && keepaliveRes && keepaliveRes.ok) {
       const updatedRecord = (await keepaliveRes.json()) as SipStateRecord;
       return { success: true, data: updatedRecord, tableUsed: SIP_DATABASE_TABLE };
+    }
+
+    if (!keepaliveErr && keepaliveRes && keepaliveRes.status === 409) {
+      return { success: false, conflict: true, tableUsed: SIP_DATABASE_TABLE };
     }
 
     if (!keepaliveErr && keepaliveRes && keepaliveRes.status === 404) {
@@ -188,6 +212,7 @@ export async function upsertSipRow(
   try {
     updatedRaw = await pb.collection(SIP_DATABASE_TABLE).update(rowId, recordData, {
       requestKey: null,
+      headers: baseHeaders,
     });
   } catch (err: any) {
     updateError = err;
@@ -199,6 +224,9 @@ export async function upsertSipRow(
   }
 
   const status = updateError ? updateError.status : 0;
+  if (status === 409) {
+    return { success: false, conflict: true, tableUsed: SIP_DATABASE_TABLE };
+  }
   if (status === 404) {
     const createObj = {
       id: rowId,

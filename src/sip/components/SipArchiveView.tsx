@@ -182,6 +182,11 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       alert(
         'Sitzung erfolgreich im Archiv gesichert und alle Kategorien für die Vorbereitung geleert!',
       );
+    } catch (err) {
+      console.error('Fehler beim Archivieren:', err);
+      alert(
+        `Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`,
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -193,10 +198,17 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
     ) {
       return;
     }
-    const updated = await deleteArchivedSession(archiveId, settings);
-    setArchives(updated);
-    if (inspectingArchive?.id === archiveId) {
-      setInspectingArchive(null);
+    try {
+      const updated = await deleteArchivedSession(archiveId, settings);
+      setArchives(updated);
+      if (inspectingArchive?.id === archiveId) {
+        setInspectingArchive(null);
+      }
+    } catch (err) {
+      console.error('Fehler beim Löschen aus dem Archiv:', err);
+      alert(
+        `Der Eintrag wurde nicht gelöscht: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 
