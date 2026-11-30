@@ -202,7 +202,16 @@ export function threeWayMergeOverlay(
   const lostClaims: LostClaim[] = [];
 
   // Sitzungsweite Felder
-  const activeAntragId = pick(base.activeAntragId, local.activeAntragId, remote.activeAntragId);
+  let activeAntragId = pick(base.activeAntragId, local.activeAntragId, remote.activeAntragId);
+  // Mehrere Leitungsgeräte schließen einen Antrag gleichzeitig. Ein inzwischen neu aufgerufener
+  // Antrag darf dabei nicht wieder geschlossen werden.
+  if (
+    !local.activeAntragId &&
+    remote.activeAntragId &&
+    !same(remote.activeAntragId, base.activeAntragId)
+  ) {
+    activeAntragId = remote.activeAntragId;
+  }
 
   let voteRecommendation = pick(
     base.voteRecommendation,

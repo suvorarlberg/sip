@@ -345,22 +345,29 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   // Linearer Übergang von 1 auf 0 über 3 Sekunden
   const decisionOpacity = 1;
 
-  // Nach bestätigtem Timerstart den Hauptantrag nach 3 Sekunden schließen.
+  // Nach bestätigtem Timerstart den Hauptantrag nach 3 Sekunden schließen. Das übernimmt das Gerät,
+  // das den Timer gestartet hat. Andere Leitungsgeräte springen erst 5 Sekunden später ein (z. B.
+  // wenn es offline ist), damit nicht mehrere Geräte gleichzeitig speichern.
+  const closeTimerStartedForRef = useRef<string | null>(null);
+  const shouldCloseNow =
+    isDecisionExpired &&
+    (closeTimerStartedForRef.current === activeAntrag?.id ||
+      decisionElapsedMs >= DECISION_FADE_DURATION_MS + 5000);
   useEffect(() => {
     if (
       isStrategieLeader &&
       activeAntrag?.plenumResult &&
       activeAntrag.plenumResultAt &&
-      isDecisionExpired
+      shouldCloseNow
     ) {
-      void sipRealtime.clearActiveAntrag(settings);
+      void sipRealtime.clearActiveAntrag(settings, activeAntrag.id);
     }
   }, [
     isStrategieLeader,
     activeAntrag?.id,
     activeAntrag?.plenumResult,
     activeAntrag?.plenumResultAt,
-    isDecisionExpired,
+    shouldCloseNow,
     settings,
   ]);
 
@@ -605,6 +612,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
     if (!target?.plenumResult) return;
 
+    closeTimerStartedForRef.current = target.id;
     await sipRealtime.startAntragCloseTimer(target.id, settings);
   }
 

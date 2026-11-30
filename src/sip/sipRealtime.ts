@@ -142,6 +142,8 @@ class SipRealtimeService {
   private isFetchingSession = false;
   private isSyncingLiveOverlay = false;
   private pendingLiveOverlay: SipLiveStateOverlay | null = null;
+  private liveSyncFailures = 0;
+  private nextLiveSyncRetryAt = 0;
   private latestLiveOverlay: SipLiveStateOverlay | null = null;
   // Letzter gemeinsamer Stand mit dem Server (Basis für den Drei-Wege-Merge)
   private syncedBaseOverlay: SipLiveStateOverlay | null = null;
@@ -848,6 +850,8 @@ class SipRealtimeService {
     if (this.isPollingCloud) return;
     this.isPollingCloud = true;
     try {
+      await this.retryPendingLiveSync();
+
       // Schneller Metadaten-Check (~250 Bytes statt 500 KB) für Echtzeit-Sync (< 1.5s)
       const listRes = await pb.collection(SIP_DATABASE_TABLE).getList(1, 10, {
         fields: 'id,updated',
@@ -929,18 +933,17 @@ class SipRealtimeService {
             Date.now() - this.lastLocalMutationAt >= 1200
           ) {
             this.applyLiveOverlay(record.payload as SipLiveStateOverlay, record.updated, true);
-          } else if (record.updated) {
-            this.lastKnownLiveServerUpdated = record.updated;
           }
+          // Sonst NICHT als bekannt markieren: Der nächste Abgleich holt den Stand nach.
         } else if ((!record.id || record.id === SIP_DB_ROW_ID) && record.payload) {
-          if (record.updated) {
-            this.lastKnownSessionServerUpdated = record.updated;
-          }
           if (
             !this.isSyncingToSupabase &&
             !this.isSyncingLiveOverlay &&
             Date.now() - this.lastLocalMutationAt >= 2000
           ) {
+            if (record.updated) {
+              this.lastKnownSessionServerUpdated = record.updated;
+            }
             let sessionPayload = record.payload as SipSession;
             if (
               this.latestLiveOverlay &&
@@ -1626,7 +1629,14 @@ class SipRealtimeService {
     );
   }
 
-  public async clearActiveAntrag(settings?: AppSettings) {
+  /** Mit expectedAntragId wird nur geschlossen, wenn genau dieser Antrag noch aufgerufen ist. */
+  public async clearActiveAntrag(settings?: AppSettings, expectedAntragId?: string) {
+    if (expectedAntragId) {
+      const activeId =
+        this.currentSession.activeAntragId ||
+        this.currentSession.antraege.find((a) => a.isActive)?.id;
+      if (activeId !== expectedAntragId) return;
+    }
     this.lastLocalMutationAt = Date.now();
     this.logActivity({
       action: 'ANTRAG_CLEARED',
@@ -2715,8 +2725,11 @@ class SipRealtimeService {
         remoteContributed: overlayDiffers(overlay, localOverlay),
         lostClaims,
       };
-    } catch {
-      return unchanged;
+    } catch (err: any) {
+      // Nur wenn der Datensatz fehlt, gibt es nichts zusammenzuführen. Bei anderen Fehlern nicht
+      // blind überschreiben, sondern später erneut versuchen.
+      if (err?.status === 404) return unchanged;
+      throw err;
     }
   }
 
@@ -2738,10 +2751,11 @@ class SipRealtimeService {
 
     try {
       while (currentOverlay) {
+        // VOR der ersten Wartezeit leeren: Klicks während der Anfragen landen im nächsten Durchlauf
+        this.pendingLiveOverlay = null;
         const baseBeforeWrite = this.syncedBaseOverlay;
         const { snapshot, remoteContributed, lostClaims, remoteSessionSwitch } =
           await this.mergeConcurrentOverlayFromServer(currentOverlay);
-        this.pendingLiveOverlay = null;
         this.lastLocalMutationAt = Date.now();
 
         if (remoteSessionSwitch) {
@@ -2749,6 +2763,7 @@ class SipRealtimeService {
           try {
             localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
           } catch (e) {}
+          this.pendingLiveOverlay = null;
           this.applyLiveOverlay(remoteSessionSwitch.overlay, remoteSessionSwitch.updated, true);
           currentOverlay = null;
           break;
@@ -2806,12 +2821,53 @@ class SipRealtimeService {
         }
 
         this.lastLocalMutationAt = Date.now();
+        if (!res.success) {
+          this.handleLiveSyncFailure(res.error);
+          break;
+        }
+        this.liveSyncFailures = 0;
         currentOverlay = this.pendingLiveOverlay;
       }
+    } catch (err) {
+      this.handleLiveSyncFailure(err);
     } finally {
       this.lastLocalMutationAt = Date.now();
       this.isSyncingLiveOverlay = false;
     }
+  }
+
+  /** Die Änderung bleibt als „ausstehend“ gespeichert, pollCloudChanges versucht es erneut. */
+  private handleLiveSyncFailure(err: any) {
+    this.pendingLiveOverlay = null;
+    this.liveSyncFailures++;
+    const delay = Math.min(30000, 2000 * 2 ** (this.liveSyncFailures - 1));
+    this.nextLiveSyncRetryAt = Date.now() + delay;
+    console.error('[SiP Realtime] Speichern fehlgeschlagen, neuer Versuch folgt:', err);
+    if (this.liveSyncFailures === 2) {
+      this.triggerNotification({
+        id: `sync_failed_${Date.now()}`,
+        title: '⚠️ Änderung nicht gespeichert',
+        message:
+          'Deine letzte Änderung ist noch nicht auf dem Server. Die App versucht es weiter. Bitte prüfe die Internetverbindung oder melde dich neu an.',
+        type: 'system',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  }
+
+  /** Holt ausstehende Änderungen nach. Sonst würde das Gerät keine Updates mehr übernehmen. */
+  private async retryPendingLiveSync(): Promise<void> {
+    if (
+      this.isSyncingLiveOverlay ||
+      !pb.authStore.isValid ||
+      Date.now() < this.nextLiveSyncRetryAt ||
+      Date.now() - this.lastLocalMutationAt < 1500 ||
+      !localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY)
+    ) {
+      return;
+    }
+    await this.syncLiveOverlayToPocketBase(this.buildLiveOverlay(this.currentSession));
+    this.scheduleFullSessionSync(this.currentSession);
   }
 
   private scheduleFullSessionSync(sessionToSave: SipSession): void {
@@ -2820,7 +2876,10 @@ class SipRealtimeService {
     }
     this.fullSessionSyncTimer = setTimeout(() => {
       this.fullSessionSyncTimer = null;
-      void this.syncFullSessionRecord(sessionToSave);
+      // Nie einen älteren Zwischenstand derselben Sitzung nachschreiben
+      void this.syncFullSessionRecord(
+        sessionToSave.id === this.currentSession.id ? this.currentSession : sessionToSave,
+      );
     }, 300);
   }
 
