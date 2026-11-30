@@ -22,9 +22,9 @@ export interface BadgeProps {
 }
 
 const BADGE_VARIANTS: Record<BadgeVariant, string> = {
-  default: 'bg-slate-800/80 text-slate-300 border-slate-700',
-  indigo: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',
-  sky: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+  default: 'bg-graphite-800/80 text-graphite-300 border-graphite-700',
+  indigo: 'bg-accent-500/15 text-accent-300 border-accent-500/35',
+  sky: 'bg-accent-500/15 text-accent-300 border-accent-500/35',
   emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
   amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
   rose: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
@@ -33,9 +33,9 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
 };
 
 const DOT_COLORS: Record<BadgeVariant, string> = {
-  default: 'bg-slate-400',
-  indigo: 'bg-indigo-400',
-  sky: 'bg-sky-400',
+  default: 'bg-graphite-400',
+  indigo: 'bg-accent-400',
+  sky: 'bg-accent-400',
   emerald: 'bg-emerald-400',
   amber: 'bg-amber-400',
   rose: 'bg-rose-400',

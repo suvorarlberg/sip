@@ -14,7 +14,6 @@ import { AppSettings, SipStateRecord } from '../types';
 import {
   pb,
   SIP_DATABASE_TABLE,
-  SIP_CONFIG_ROW_ID,
   SIP_LIVE_ROW_ID,
   upsertSipRow,
   parsePbTimestamp,
@@ -22,11 +21,18 @@ import {
 import { archiveCurrentSession } from './utils/archiveService';
 import { fetchSipDocuments } from './utils/sipDocumentService';
 import { loadInitialSipData } from './realSipData';
+import {
+  LostClaim,
+  mergeActivityLogs,
+  overlayDiffers,
+  threeWayMergeOverlay,
+} from './utils/liveOverlayMerge';
 
 export const SIP_STORAGE_KEY = 'sip_session_state_v1';
 export const SIP_LIVE_OVERLAY_STORAGE_KEY = 'sip_live_overlay_v1';
 export const SIP_PENDING_SESSION_SYNC_KEY = 'sip_pending_session_sync_v1';
 export const SIP_LAST_LIVE_SERVER_UPDATED_KEY = 'sip_last_live_server_updated_v1';
+export const SIP_LIVE_BASE_STORAGE_KEY = 'sip_live_base_v1';
 export const SIP_NOTIFICATION_STORAGE_KEY = 'sip_recent_notifications_v1';
 export const SIP_REALTIME_CHANNEL_NAME = 'sip-live-updates';
 export const SIP_DB_ROW_ID = 'currentsession0';
@@ -45,6 +51,8 @@ export interface SipMotionLivePatch {
   type?: SipAntrag['type'];
   lineOrParagraph?: string;
   isEditedByAdmin?: boolean;
+  notCalled?: boolean; // "Nicht aufgerufen" (live verteilt, damit alle Geräte denselben Stand haben)
+  orderIndex?: number; // Nur manuell gesetzte Reihenfolge (>= 1000)
 }
 
 export interface SipLiveStateOverlay {
@@ -67,7 +75,6 @@ export interface SipLiveStateOverlay {
 
 export type SipRealtimeMessage =
   | { type: 'STATE_SYNC'; session: SipSession }
-  | { type: 'CONFIG_SYNC'; settings: AppSettings }
   | { type: 'NEW_ACTIVE_ANTRAG'; antragId: string; antrag: SipAntrag; updatedAt?: string }
   | { type: 'VOTE_REC_CHANGED'; recommendation: VoteRecommendation; updatedAt?: string }
   | {
@@ -106,12 +113,26 @@ export type SipRealtimeMessage =
       updatedAt?: string;
     };
 
+function isOrphanedSubAntrag(a: SipAntrag): boolean {
+  return (
+    a.type !== 'HAUPTANTRAG' &&
+    !a.isPreFab &&
+    a.id.startsWith('antrag_custom_') &&
+    !a.parentAntragId &&
+    !a.plenumResult &&
+    (a.status === 'pending_approval' || a.status === 'approved')
+  );
+}
+
+function isManualOrder(orderIndex: number | undefined): orderIndex is number {
+  return typeof orderIndex === 'number' && orderIndex >= 1000;
+}
+
 class SipRealtimeService {
   private localChannel: BroadcastChannel | null = null;
   private isPocketBaseSubscribed = false;
   private currentSession: SipSession = DEFAULT_SIP_SESSION;
   private listeners: Set<(session: SipSession) => void> = new Set();
-  private configListeners: Set<(payload: any, recordUpdated?: string) => void> = new Set();
   private notificationListeners: Set<(notif: SipNotification) => void> = new Set();
   private activeBlurPopupListeners: Set<(antrag: SipAntrag) => void> = new Set();
   private directMessagePopupListeners: Set<(msg: SipDirectMessage) => void> = new Set();
@@ -122,13 +143,14 @@ class SipRealtimeService {
   private isSyncingLiveOverlay = false;
   private pendingLiveOverlay: SipLiveStateOverlay | null = null;
   private latestLiveOverlay: SipLiveStateOverlay | null = null;
+  // Letzter gemeinsamer Stand mit dem Server (Basis für den Drei-Wege-Merge)
+  private syncedBaseOverlay: SipLiveStateOverlay | null = null;
   private deletedAntragIds: Set<string> = new Set();
   private lastKnownSessionServerUpdated = '';
   private lastKnownLiveServerUpdated =
     typeof window !== 'undefined'
       ? localStorage.getItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY) || ''
       : '';
-  private lastKnownConfigServerUpdated = '';
 
   private syncInterval: any = null;
   private fullSessionSyncTimer: any = null;
@@ -150,6 +172,18 @@ class SipRealtimeService {
       }
     } catch (err) {
       // Ignore storage read errors
+    }
+
+    try {
+      const savedBase = localStorage.getItem(SIP_LIVE_BASE_STORAGE_KEY);
+      if (savedBase) {
+        const base = JSON.parse(savedBase) as SipLiveStateOverlay;
+        if (base && typeof base === 'object' && base.updatedAt) {
+          this.syncedBaseOverlay = base;
+        }
+      }
+    } catch (err) {
+      // Ignore base read errors
     }
 
     try {
@@ -222,6 +256,30 @@ class SipRealtimeService {
   private isSyncingToSupabase = false;
   private pendingSyncSession: { settings?: AppSettings; session: SipSession } | null = null;
 
+  private setSyncedBase(overlay: SipLiveStateOverlay) {
+    this.syncedBaseOverlay = overlay;
+    try {
+      localStorage.setItem(SIP_LIVE_BASE_STORAGE_KEY, JSON.stringify(overlay));
+    } catch (e) {}
+  }
+
+  private notifyLostClaims(lostClaims: LostClaim[], overlay: SipLiveStateOverlay) {
+    for (const lost of lostClaims) {
+      const title =
+        this.currentSession.antraege.find((a) => a.id === lost.antragId)?.title ||
+        overlay.customAntraege?.find((a) => a.id === lost.antragId)?.title ||
+        'Antrag';
+      this.triggerNotification({
+        id: `claim_lost_${lost.antragId}_${lost.lostBy}`,
+        title: '⚠️ Claim bereits vergeben',
+        message: `"${title}" wurde gleichzeitig von ${lost.wonBy} geclaimed und geht an ${lost.wonBy}. Der Claim von ${lost.lostBy} wurde nicht übernommen.`,
+        type: 'claim',
+        timestamp: new Date().toISOString(),
+        antragId: lost.antragId,
+      });
+    }
+  }
+
   private nextTimestamp(): string {
     const now = Date.now();
     const prev = parsePbTimestamp(this.currentSession?.updatedAt);
@@ -239,7 +297,9 @@ class SipRealtimeService {
         a.id === session.activeAntragId ||
         a.plenumResult ||
         hasNonDefaultStatus ||
-        a.isEditedByAdmin
+        a.isEditedByAdmin ||
+        a.notCalled ||
+        isManualOrder(a.orderIndex)
       ) {
         motionPatches[a.id] = {
           status: a.status || 'approved',
@@ -248,6 +308,8 @@ class SipRealtimeService {
           isActive: Boolean(a.isActive || a.id === session.activeAntragId),
           plenumResult: a.plenumResult || null,
           plenumResultAt: a.plenumResultAt || null,
+          ...(a.notCalled ? { notCalled: true } : {}),
+          ...(isManualOrder(a.orderIndex) ? { orderIndex: a.orderIndex } : {}),
           ...(a.isEditedByAdmin
             ? {
                 title: a.title,
@@ -327,6 +389,8 @@ class SipRealtimeService {
           isActive: activeId ? source.id === activeId : Boolean(patch.isActive),
           plenumResult: patch.plenumResult !== undefined ? patch.plenumResult : null,
           plenumResultAt: patch.plenumResultAt !== undefined ? patch.plenumResultAt : null,
+          notCalled: Boolean(patch.notCalled),
+          orderIndex: isManualOrder(patch.orderIndex) ? patch.orderIndex : source.orderIndex,
           ...(patch.isEditedByAdmin
             ? {
                 title: patch.title ?? source.title,
@@ -347,6 +411,7 @@ class SipRealtimeService {
         isActive: activeId ? source.id === activeId : false,
         plenumResult: null,
         plenumResultAt: null,
+        notCalled: false,
       };
     });
 
@@ -373,10 +438,11 @@ class SipRealtimeService {
         overlay.activeDirectMessage !== undefined
           ? overlay.activeDirectMessage
           : baseSession.activeDirectMessage || null,
-      activityLog:
-        Array.isArray(overlay.activityLog) && overlay.activityLog.length > 0
-          ? overlay.activityLog
-          : baseSession.activityLog,
+      // Lokales Log nicht mehr durch die 30 Einträge des Live-Overlays ersetzen, sondern vereinen
+      activityLog: mergeActivityLogs(
+        Array.isArray(overlay.activityLog) ? overlay.activityLog : [],
+        baseSession.activityLog,
+      ).slice(0, 500),
       updatedAt: overlay.updatedAt || baseSession.updatedAt,
     };
   }
@@ -399,6 +465,7 @@ class SipRealtimeService {
       try {
         localStorage.setItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY, recordUpdated);
       } catch (e) {}
+      this.setSyncedBase(overlay);
     }
 
     this.latestLiveOverlay = overlay;
@@ -791,7 +858,6 @@ class SipRealtimeService {
       const items = listRes?.items || [];
       const liveMeta = items.find((item: any) => item.id === SIP_LIVE_ROW_ID);
       const sessionMeta = items.find((item: any) => item.id === SIP_DB_ROW_ID);
-      const configMeta = items.find((item: any) => item.id === SIP_CONFIG_ROW_ID);
 
       // 1. Prüfe schnelles Live-Overlay (siplivestate000, ~25 KB) -> Echtzeit-Plenum-Updates in ~300ms
       if (
@@ -819,35 +885,7 @@ class SipRealtimeService {
         }
       }
 
-      // 2. Prüfe Account- & Einstellungs-Konfiguration (sipusersconfig0, ~2 KB)
-      if (
-        configMeta &&
-        configMeta.updated &&
-        parsePbTimestamp(configMeta.updated) > parsePbTimestamp(this.lastKnownConfigServerUpdated)
-      ) {
-        try {
-          const configRecord: any = await pb
-            .collection(SIP_DATABASE_TABLE)
-            .getOne(SIP_CONFIG_ROW_ID, {
-              requestKey: null,
-              query: { _t: Date.now() },
-            });
-          if (configRecord && configRecord.payload) {
-            this.lastKnownConfigServerUpdated = configRecord.updated || configMeta.updated;
-            this.configListeners.forEach((cb) => {
-              try {
-                cb(configRecord.payload, configRecord.updated);
-              } catch (err) {
-                console.error('Error in config listener:', err);
-              }
-            });
-          }
-        } catch (configErr) {
-          // Ignore transient config poll errors
-        }
-      }
-
-      // 3. Prüfe Haupt-Session (currentsession0, ~500 KB) falls sich diese geändert hat (z.B. neues SiP / Import)
+      // 2. Prüfe Haupt-Session (currentsession0, ~500 KB) falls sich diese geändert hat (z.B. neues SiP / Import)
       if (
         sessionMeta &&
         sessionMeta.updated &&
@@ -915,17 +953,6 @@ class SipRealtimeService {
             }
             this.setAppState(sessionPayload, false);
           }
-        } else if (record.id === SIP_CONFIG_ROW_ID && record.payload) {
-          if (record.updated) {
-            this.lastKnownConfigServerUpdated = record.updated;
-          }
-          this.configListeners.forEach((cb) => {
-            try {
-              cb(record.payload, record.updated);
-            } catch (err) {
-              console.error('Error in config listener:', err);
-            }
-          });
         }
       };
 
@@ -949,11 +976,6 @@ class SipRealtimeService {
     this.listeners.add(cb);
     cb(this.currentSession);
     return () => this.listeners.delete(cb);
-  }
-
-  public onConfigUpdate(cb: (payload: any, recordUpdated?: string) => void): () => void {
-    this.configListeners.add(cb);
-    return () => this.configListeners.delete(cb);
   }
 
   public onNotification(cb: (notif: SipNotification) => void): () => void {
@@ -1004,16 +1026,6 @@ class SipRealtimeService {
       }
     });
     this.saveToStorage();
-  }
-
-  public broadcastConfigSync(settings: AppSettings) {
-    this.broadcastMessage({ type: 'CONFIG_SYNC', settings });
-  }
-
-  public markConfigServerUpdated(updated?: string) {
-    if (updated) {
-      this.lastKnownConfigServerUpdated = updated;
-    }
   }
 
   private triggerNotification(notif: SipNotification) {
@@ -1083,19 +1095,6 @@ class SipRealtimeService {
               parsePbTimestamp(this.currentSession.updatedAt))
         ) {
           this.applyCloudSession(msg.session, false);
-        }
-        break;
-
-      case 'CONFIG_SYNC':
-        if (msg.settings) {
-          this.configListeners.forEach((cb) => {
-            try {
-              // WICHTIG: undefined als recordUpdated übergeben, da msg.settings.updatedAt ein Client-ISO-String ist!
-              cb(msg.settings, undefined);
-            } catch (err) {
-              console.error('Error in config listener:', err);
-            }
-          });
         }
         break;
 
@@ -1592,6 +1591,16 @@ class SipRealtimeService {
             isActive: false,
             claimedBy: null,
             claimedAt: null,
+            ...(isOrphanedSubAntrag(a) ? { parentAntragId: antragId } : {}),
+          };
+        }
+        // In der Pause vorbereitete Nebenanträge/Wortmeldungen dem jetzt aufgerufenen Antrag zuordnen,
+        // sonst erscheinen sie nach der Freigabe nirgends in der Debatte.
+        if (isOrphanedSubAntrag(a)) {
+          return {
+            ...a,
+            parentAntragId: antragId,
+            isActive: false,
           };
         }
         return {
@@ -1688,6 +1697,44 @@ class SipRealtimeService {
       antragId,
       decision,
       decidedAt: null,
+    };
+    this.broadcastMessage(msg, settings);
+
+    await this.syncSessionToSupabase(
+      settings || this.cachedSettings || undefined,
+      this.currentSession,
+    );
+  }
+
+  /** Nimmt eine versehentlich gesetzte Entscheidung zurück, solange der Antrag noch nicht geschlossen wird. */
+  public async undoDecision(antragId: string, performedBy?: string, settings?: AppSettings) {
+    const target = this.currentSession.antraege.find((a) => a.id === antragId);
+    if (!target?.plenumResult || target.plenumResultAt) return;
+
+    this.lastLocalMutationAt = Date.now();
+    const updatedAt = this.nextTimestamp();
+
+    this.logActivity({
+      action: 'ANTRAG_DECIDED',
+      antragId,
+      antragTitle: target.title,
+      performedBy: performedBy || 'Strategieführung',
+      details: `Entscheidung "${target.plenumResult}" für "${target.title}" zurückgenommen.`,
+    });
+
+    this.currentSession = {
+      ...this.currentSession,
+      antraege: this.currentSession.antraege.map((a) =>
+        a.id === antragId ? { ...a, plenumResult: null, plenumResultAt: null } : a,
+      ),
+      updatedAt,
+    };
+    this.saveToStorage();
+    this.notify();
+
+    const msg: SipRealtimeMessage = {
+      type: 'STATE_SYNC',
+      session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
 
@@ -1910,6 +1957,17 @@ class SipRealtimeService {
       ...this.currentSession,
       antraege: this.currentSession.antraege.map((a) => {
         if (a.id === antragId) {
+          // Nebenantrag ohne Hauptantrag beim Freigeben dem aktuell aufgerufenen Antrag zuordnen
+          const activeId = this.currentSession.activeAntragId;
+          if (
+            updates.status === 'approved' &&
+            updates.parentAntragId === undefined &&
+            activeId &&
+            activeId !== a.id &&
+            isOrphanedSubAntrag(a)
+          ) {
+            updates = { ...updates, parentAntragId: activeId };
+          }
           const isEdited =
             updates.title !== undefined ||
             updates.content !== undefined ||
@@ -2511,11 +2569,13 @@ class SipRealtimeService {
         // wenden wir das Live-Overlay über currentsession0 an, damit kein älterer 500KB-Stand neue Klicks überschreibt!
         if (
           this.latestLiveOverlay &&
-          (!this.latestLiveOverlay.sessionId ||
-            this.latestLiveOverlay.sessionId === sessionData.id) &&
-          parsePbTimestamp(this.latestLiveOverlay.updatedAt) >=
-            parsePbTimestamp(sessionData.updatedAt)
+          (this.latestLiveOverlay.sessionId
+            ? this.latestLiveOverlay.sessionId === sessionData.id
+            : parsePbTimestamp(this.latestLiveOverlay.updatedAt) >=
+              parsePbTimestamp(sessionData.updatedAt))
         ) {
+          // Das Live-Overlay ist für Claims, Entscheidungen usw. maßgeblich, auch wenn ein anderes
+          // Gerät die große Session zwischenzeitlich mit einem älteren Stand gespeichert hat.
           sessionData = this.mergeOverlayIntoSession(sessionData, this.latestLiveOverlay);
         }
 
@@ -2604,13 +2664,18 @@ class SipRealtimeService {
   }
 
   /**
-   * Verhindert Race-Conditions ("Last Write Wins") bei zeitgleichen Klicks mehrerer Delegierter:
-   * Prüft kurz vor dem Speichern, ob auf PocketBase in der Zwischenzeit eine neuere Version von
-   * `siplivestate000` eingegangen ist, und führt die Änderungen auf Feldebene (pro Antrag-ID) zusammen.
+   * Verhindert Race-Conditions ("Last Write Wins") bei zeitgleichen Klicks mehrerer Geräte:
+   * Holt kurz vor dem Speichern den Serverstand von `siplivestate000` und führt ihn per
+   * Drei-Wege-Merge (gemeinsamer Ausgangsstand, eigener Stand, Serverstand) feldweise zusammen.
+   * Nur was dieses Gerät selbst geändert hat, überschreibt den Server.
    */
-  private async mergeConcurrentOverlayFromServer(
-    localOverlay: SipLiveStateOverlay,
-  ): Promise<SipLiveStateOverlay> {
+  private async mergeConcurrentOverlayFromServer(localOverlay: SipLiveStateOverlay): Promise<{
+    snapshot: SipLiveStateOverlay;
+    remoteContributed: boolean;
+    lostClaims: LostClaim[];
+    remoteSessionSwitch?: { overlay: SipLiveStateOverlay; updated?: string };
+  }> {
+    const unchanged = { snapshot: localOverlay, remoteContributed: false, lostClaims: [] };
     try {
       const serverRec = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_LIVE_ROW_ID, {
         fields: 'id,updated,payload',
@@ -2622,67 +2687,36 @@ class SipRealtimeService {
         !serverRec.payload ||
         serverRec.updated === this.lastKnownLiveServerUpdated
       ) {
-        return localOverlay;
+        return unchanged;
       }
 
       const remote = serverRec.payload as SipLiveStateOverlay;
       if (remote.sessionId && localOverlay.sessionId && remote.sessionId !== localOverlay.sessionId) {
-        return localOverlay;
-      }
-
-      // 1. Feldebenen-Merge der MotionPatches pro Antrag-ID anhand der Zeitstempel
-      const mergedPatches: Record<string, SipMotionLivePatch> = {
-        ...(remote.motionPatches || {}),
-      };
-      for (const [antragId, localPatch] of Object.entries(localOverlay.motionPatches || {})) {
-        const remotePatch = mergedPatches[antragId];
-        if (!remotePatch) {
-          mergedPatches[antragId] = localPatch;
-          continue;
+        const base = this.syncedBaseOverlay;
+        if (base && base.sessionId === localOverlay.sessionId) {
+          // Auf einem anderen Gerät wurde inzwischen eine neue Sitzung gestartet:
+          // Unser veralteter Stand darf sie nicht überschreiben.
+          return {
+            ...unchanged,
+            remoteSessionSwitch: { overlay: remote, updated: serverRec.updated },
+          };
         }
-        const localClaimTime = localPatch.claimedAt ? Date.parse(localPatch.claimedAt) : 0;
-        const remoteClaimTime = remotePatch.claimedAt ? Date.parse(remotePatch.claimedAt) : 0;
-
-        mergedPatches[antragId] = {
-          ...remotePatch,
-          ...localPatch,
-          claimedBy:
-            localClaimTime >= remoteClaimTime ? localPatch.claimedBy : remotePatch.claimedBy,
-          claimedAt:
-            localClaimTime >= remoteClaimTime ? localPatch.claimedAt : remotePatch.claimedAt,
-        };
+        // Dieses Gerät hat selbst die Sitzung gewechselt -> eigener Stand gewinnt.
+        return unchanged;
       }
 
-      // 2. Union spontan eingereichter Custom-Anträge (damit parallele Einreichungen nicht verloren gehen)
-      const deletedSet = new Set([
-        ...(remote.deletedAntragIds || []),
-        ...(localOverlay.deletedAntragIds || []),
-      ]);
-      const customById = new Map<string, SipAntrag>();
-      for (const ca of remote.customAntraege || []) {
-        if (!deletedSet.has(ca.id)) customById.set(ca.id, ca);
-      }
-      for (const ca of localOverlay.customAntraege || []) {
-        if (!deletedSet.has(ca.id)) customById.set(ca.id, ca);
-      }
-
-      // 3. Abstimmungsempfehlung nach neuestem Zeitstempel
-      const localVoteTime = Date.parse(localOverlay.voteRecommendation?.updatedAt || '') || 0;
-      const remoteVoteTime = Date.parse(remote.voteRecommendation?.updatedAt || '') || 0;
-      const bestVoteRec =
-        localVoteTime >= remoteVoteTime
-          ? localOverlay.voteRecommendation
-          : remote.voteRecommendation;
-
+      const { overlay, lostClaims } = threeWayMergeOverlay(
+        this.syncedBaseOverlay,
+        localOverlay,
+        remote,
+      );
       return {
-        ...localOverlay,
-        voteRecommendation: bestVoteRec,
-        motionPatches: mergedPatches,
-        customAntraege: Array.from(customById.values()),
-        deletedAntragIds: Array.from(deletedSet),
+        snapshot: overlay,
+        remoteContributed: overlayDiffers(overlay, localOverlay),
+        lostClaims,
       };
     } catch {
-      return localOverlay;
+      return unchanged;
     }
   }
 
@@ -2704,30 +2738,71 @@ class SipRealtimeService {
 
     try {
       while (currentOverlay) {
-        const snapshot = await this.mergeConcurrentOverlayFromServer(currentOverlay);
+        const baseBeforeWrite = this.syncedBaseOverlay;
+        const { snapshot, remoteContributed, lostClaims, remoteSessionSwitch } =
+          await this.mergeConcurrentOverlayFromServer(currentOverlay);
         this.pendingLiveOverlay = null;
         this.lastLocalMutationAt = Date.now();
+
+        if (remoteSessionSwitch) {
+          // Neue Sitzung vom Server übernehmen statt sie mit altem Stand zu überschreiben
+          try {
+            localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
+          } catch (e) {}
+          this.applyLiveOverlay(remoteSessionSwitch.overlay, remoteSessionSwitch.updated, true);
+          currentOverlay = null;
+          break;
+        }
 
         const res = await upsertSipRow({
           id: SIP_LIVE_ROW_ID,
           payload: snapshot,
         });
 
-        if (res.success && res.data?.updated) {
-          this.lastKnownLiveServerUpdated = res.data.updated;
-          try {
-            localStorage.setItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY, res.data.updated);
-          } catch (e) {}
-        }
+        const hasNewerLocalChange =
+          Boolean(this.pendingLiveOverlay) ||
+          this.latestLiveOverlay?.updatedAt !== currentOverlay.updatedAt;
 
-        if (
-          res.success &&
-          !this.pendingLiveOverlay &&
-          this.latestLiveOverlay?.updatedAt === snapshot.updatedAt
-        ) {
-          try {
-            localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
-          } catch (e) {}
+        if (res.success) {
+          if (res.data?.updated) {
+            this.lastKnownLiveServerUpdated = res.data.updated;
+            try {
+              localStorage.setItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY, res.data.updated);
+            } catch (e) {}
+          }
+          this.setSyncedBase(snapshot);
+
+          if (remoteContributed) {
+            // Änderungen anderer Geräte, die im Merge enthalten waren, sofort lokal übernehmen,
+            // ohne eigene, noch nicht gespeicherte Klicks zu verlieren.
+            const { overlay: integrated } = threeWayMergeOverlay(
+              baseBeforeWrite,
+              this.buildLiveOverlay(this.currentSession),
+              snapshot,
+            );
+            this.latestLiveOverlay = integrated;
+            try {
+              localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(integrated));
+            } catch (e) {}
+            this.applyCloudSession(
+              this.mergeOverlayIntoSession(this.currentSession, integrated),
+              true,
+            );
+            this.saveToStorage();
+            if (this.pendingLiveOverlay) {
+              this.pendingLiveOverlay = this.buildLiveOverlay(this.currentSession);
+            }
+          }
+
+          if (lostClaims.length > 0) {
+            this.notifyLostClaims(lostClaims, snapshot);
+          }
+
+          if (!hasNewerLocalChange) {
+            try {
+              localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
+            } catch (e) {}
+          }
         }
 
         this.lastLocalMutationAt = Date.now();

@@ -71,10 +71,6 @@ import { downloadSipProtocol } from '../utils/protocolExporter';
 import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
 import suLogo from '../../assets/su-logo.png';
 import { comparePeopleByLastName } from '../utils/sortPeople';
-import {
-  DEFAULT_STRATEGIE_PASSWORD_HASH,
-  verifySipPassword,
-} from '../../utils/passwordHash';
 
 export { PastAntragCard };
 
@@ -621,6 +617,10 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     }
 
     sipRealtime.decideAntrag(antragId, decision, settings);
+  }
+
+  function handleUndoDecision(antragId: string) {
+    void sipRealtime.undoDecision(antragId, currentUserName, settings);
   }
 
   function openSubAntragOrderModal() {
@@ -1174,14 +1174,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               currentMember?.role !== 'strategie' &&
               currentMember?.role !== 'admin'
             ) {
-              const pass = prompt('Bitte Passwort für die Strategieführung eingeben:');
-              const validPass = settings.strategiePassword || DEFAULT_STRATEGIE_PASSWORD_HASH;
-
-              if (pass === null) return;
-              if (!verifySipPassword(pass, validPass)) {
-                alert('Ungültiges Passwort, bitte versuche es erneut!');
-                return;
-              }
+              alert('Dafür brauchst du die Rolle Strategieführung oder Admin.');
+              return;
             }
 
             setIsStrategieLeader(true);
@@ -1348,13 +1342,23 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                   </button>
                                 </>
                               ) : !activeAntrag.plenumResultAt ? (
-                                <button
-                                  type="button"
-                                  onClick={handleClearActiveAntrag}
-                                  className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
-                                >
-                                  Schließen
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUndoDecision(activeAntrag.id)}
+                                    title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
+                                    className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                  >
+                                    Rückgängig
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleClearActiveAntrag}
+                                    className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                  >
+                                    Schließen
+                                  </button>
+                                </>
                               ) : (
                                 <span className="rounded-md bg-[#232426] px-3 py-1.5 text-xs font-medium text-[#C6C3BC]">
                                   Schließt in {decisionRemainingSeconds}s...
@@ -1636,20 +1640,46 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                             </button>
                                           </>
                                         ) : antrag.notCalled ? (
-                                          <span className="px-2.5 py-1 text-xs font-medium text-[#9A9790]">
-                                            Nicht aufgerufen
-                                          </span>
+                                          <>
+                                            <span className="px-2.5 py-1 text-xs font-medium text-[#9A9790]">
+                                              Nicht aufgerufen
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                void sipRealtime.updateOrApproveAntrag(
+                                                  antrag.id,
+                                                  { notCalled: false },
+                                                  settings,
+                                                )
+                                              }
+                                              title="Markierung „Nicht aufgerufen“ zurücknehmen"
+                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                            >
+                                              Rückgängig
+                                            </button>
+                                          </>
                                         ) : !antrag.plenumResultAt ? (
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setCloseConfirmationAntragId(antrag.id);
-                                              setShowCloseConfirmation(true);
-                                            }}
-                                            className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
-                                          >
-                                            Schließen
-                                          </button>
+                                          <>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleUndoDecision(antrag.id)}
+                                              title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
+                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                            >
+                                              Rückgängig
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                setCloseConfirmationAntragId(antrag.id);
+                                                setShowCloseConfirmation(true);
+                                              }}
+                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                            >
+                                              Schließen
+                                            </button>
+                                          </>
                                         ) : (
                                           <span className="text-xs font-medium text-[#9A9790]">
                                             Schließt in{' '}

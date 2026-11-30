@@ -1,5 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import QRCode from 'qrcode';
+import React, { useState, useMemo } from 'react';
 import {
   Users,
   UserPlus,
@@ -9,24 +8,12 @@ import {
   Copy,
   Check,
   Trash2,
-  Calendar,
-  AlertTriangle,
   RefreshCw,
   Search,
   Settings,
-  Mail,
-  Lock,
   Star,
   StarOff,
-  Send,
-  AlertCircle,
   X,
-  QrCode,
-  Smartphone,
-  KeyRound,
-  Database,
-  Download,
-  CheckCircle2,
 } from 'lucide-react';
 import {
   AppSettings,
@@ -37,50 +24,45 @@ import {
   SipRoleKey,
   SipSubTab,
 } from '../types';
-import { sendAdmin2FAEmail, verifyAdmin2FACode } from '../utils/pocketbaseSync';
-import { hashSipPassword, isPasswordHashed } from '../utils/passwordHash';
-import {
-  generateTotpSecret,
-  getTotpUri,
-  verifyTotpCode,
-  formatSecretForDisplay,
-  generateBackupCodes,
-  verifyAndConsumeBackupCode,
-  downloadBackupCodesTxt,
-} from '../utils/totp';
 import { comparePeopleByLastName } from '../sip/utils/sortPeople';
-import {
-  AdminTotpSetupModal,
-  AdminManageBackupCodesModal,
-  AdminCreateUserModal,
-} from './admin/AdminModals';
+import { AdminCreateUserModal } from './admin/AdminModals';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
 import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
 import {
-  upsertPocketBaseAuthUser,
-  deletePocketBaseAuthUser,
+  createPocketBaseUser,
+  deletePocketBaseUser,
+  PB_MIN_PASSWORD_LENGTH,
+  setPocketBaseUserPassword,
+  updatePocketBaseUser,
 } from '../utils/pocketbaseAuth';
 
 interface SipAdminViewProps {
   settings: AppSettings;
-  onUpdateSettings: (newSettings: AppSettings) => Promise<void> | void;
-  onDeleteUser?: (username: string, updatedSettings: AppSettings) => Promise<void>;
-  onClose: () => void;
-  initial2FAVerified?: boolean;
+  onUpdateSettings: (changes: Pick<AppSettings, 'roleTabAccess'>) => void;
+  onReloadAccounts: () => Promise<void>;
+  onLogout: () => void;
+}
+
+function describeError(err: any): string {
+  const status = err?.status ?? 0;
+  if (status === 0) return 'Server nicht erreichbar.';
+  if (status === 403 || status === 404) return 'Der Server hat die Änderung nicht erlaubt (API-Regeln prüfen).';
+  const details = Object.entries(err?.response?.data ?? {})
+    .map(([field, value]: [string, any]) => `${field}: ${value?.message ?? 'ungültig'}`)
+    .join(', ');
+  return details || err?.message || 'Unbekannter Fehler.';
 }
 
 export const SipAdminView: React.FC<SipAdminViewProps> = ({
   settings,
   onUpdateSettings,
-  onDeleteUser,
-  onClose,
-  initial2FAVerified,
+  onReloadAccounts,
+  onLogout,
 }) => {
-  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'permissions'>(
-    initial2FAVerified ? 'settings' : 'users',
-  );
+  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'permissions'>('users');
+  // Nur in dieser Ansicht neu gesetzte Passwörter, damit man sie einmal weitergeben kann
+  const [newPasswords, setNewPasswords] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
-  const [adminAccessQuery, setAdminAccessQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<
     'ALL' | 'STRATEGIE' | 'MEMBER' | 'INTERNAL' | 'EXTERNAL' | 'EXPIRED'
   >('ALL');
@@ -115,31 +97,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   // Settings state (General)
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
 
-  // TOTP Authenticator-App State
-  const [showTotpSetupModal, setShowTotpSetupModal] = useState(false);
-  const [totpSetupStep, setTotpSetupStep] = useState<'qr' | 'backup_codes'>('qr');
-  const [generatedBackupCodes, setGeneratedBackupCodes] = useState<string[]>([]);
-  const [showManageBackupCodesModal, setShowManageBackupCodesModal] = useState(false);
-  const [copiedBackupCodesNotice, setCopiedBackupCodesNotice] = useState(false);
-  const [totpDraftSecret, setTotpDraftSecret] = useState(settings.totpSecret || '');
-  const [totpQrDataUrl, setTotpQrDataUrl] = useState<string | null>(null);
-  const [totpVerifyCode, setTotpVerifyCode] = useState('');
-  const [totpError, setTotpError] = useState<string | null>(null);
-  const [copiedTotpSecret, setCopiedTotpSecret] = useState(false);
-
-  // 2FA Protected Area State
-  const [twoFactorStage, setTwoFactorStage] = useState<'idle' | 'code_sent' | 'verified'>(
-    initial2FAVerified ? 'verified' : 'idle',
-  );
-  const [twoFactorLoading, setTwoFactorLoading] = useState(false);
-  const [twoFactorCodeInput, setTwoFactorCodeInput] = useState('');
-  const [twoFactorError, setTwoFactorError] = useState<string | null>(null);
-  const [initial2FAEmailInput, setInitial2FAEmailInput] = useState(settings.adminEmail || '');
-
-  const [twoFactorNewAdminPassword, setTwoFactorNewAdminPassword] = useState('');
-  const [twoFactorNewStrategiePassword, setTwoFactorNewStrategiePassword] = useState('');
-  const [twoFactorNewEmail, setTwoFactorNewEmail] = useState(settings.adminEmail || '');
-
   function showBanner(msg: string) {
     setBannerMessage(msg);
     setTimeout(() => {
@@ -147,129 +104,52 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     }, 4500);
   }
 
-  useEffect(() => {
-    if (initial2FAVerified) {
-      setActiveTab('settings');
-      setTwoFactorStage('verified');
-      setTwoFactorNewEmail(settings.adminEmail || '');
-      showBanner(
-        '2FA erfolgreich bestätigt! Du kannst die Passwörter und die 2FA-E-Mail jetzt ändern.',
-      );
-    }
-  }, [initial2FAVerified, settings.adminEmail]);
-
-  // TOTP QR-Code Vorbereitung
-  async function prepareTotpQr(secretToUse?: string) {
-    const sec = secretToUse || settings.totpSecret || generateTotpSecret();
-    setTotpDraftSecret(sec);
-    setTotpError(null);
-    setTotpVerifyCode('');
-    setTotpSetupStep('qr');
+  /** Führt eine Änderung auf dem Server aus und lädt danach die Konten neu. */
+  async function runAccountChange(
+    change: () => Promise<void>,
+    successMessage: string,
+  ): Promise<boolean> {
+    let succeeded = true;
+    let message = successMessage;
     try {
-      const uri = getTotpUri(sec, 'Admin', 'SiP-Parlament');
-      const url = await QRCode.toDataURL(uri, {
-        width: 240,
-        margin: 1,
-        color: { dark: '#0284c7', light: '#ffffff' },
-      });
-      setTotpQrDataUrl(url);
-      setShowTotpSetupModal(true);
-    } catch (e) {
-      console.error('Fehler beim Generieren des QR-Codes:', e);
+      await change();
+    } catch (err) {
+      console.error('[PocketBase Users] Änderung fehlgeschlagen:', err);
+      succeeded = false;
+      message = `Fehler: ${describeError(err)}`;
     }
-  }
-
-  async function handleConfirmTotpActivation(e: React.FormEvent) {
-    e.preventDefault();
-    setTotpError(null);
-    const clean = totpVerifyCode.trim();
-    const valid = await verifyTotpCode(totpDraftSecret, clean);
-    if (!valid) {
-      setTotpError('Ungültiger 6-stelliger Code. Bitte überprüfe deine Authenticator-App!');
-      return;
+    try {
+      await onReloadAccounts();
+    } catch (err) {
+      console.error('[PocketBase Users] Kontenliste konnte nicht neu geladen werden:', err);
+      message += ' Die Kontenliste konnte nicht neu geladen werden.';
     }
-
-    // 2FA-Code war korrekt -> Generiere sofort die 10 Notfallcodes (Ersatzcodes)
-    const freshBackupCodes = generateBackupCodes(10);
-    setGeneratedBackupCodes(freshBackupCodes);
-    setTotpSetupStep('backup_codes');
+    showBanner(message);
+    return succeeded;
   }
 
-  function handleFinishTotpActivationWithBackupCodes() {
-    onUpdateSettings({
-      ...settings,
-      totpSecret: totpDraftSecret,
-      totpEnabled: true,
-      totpBackupCodes: generatedBackupCodes,
-    });
-    setShowTotpSetupModal(false);
-    setTotpSetupStep('qr');
-    setTotpVerifyCode('');
-    showBanner('2FA und 10 Notfallcodes erfolgreich aktiviert!');
-  }
-
-  function handleGenerateNewBackupCodes() {
-    if (
-      !confirm(
-        'Möchtest du 10 neue Notfallcodes generieren? Alle bisherigen Notfallcodes werden damit sofort ungültig.',
-      )
-    )
-      return;
-    const fresh = generateBackupCodes(10);
-    onUpdateSettings({
-      ...settings,
-      totpBackupCodes: fresh,
-    });
-    setGeneratedBackupCodes(fresh);
-    setShowManageBackupCodesModal(true);
-    showBanner('10 neue Notfallcodes wurden erfolgreich generiert!');
-  }
-
-  async function handleVerifyTotpForPasswordChange(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = totpVerifyCode.trim();
-    if (!clean) return;
-
-    let valid = false;
-
-    // 1. Zuerst 6-stelligen TOTP-Code prüfen (falls Secret vorhanden)
-    if (settings.totpSecret && clean.length === 6) {
-      valid = await verifyTotpCode(settings.totpSecret, clean);
-    }
-
-    // 2. Falls ungültig, prüfen ob es sich um einen Notfallcode handelt
-    if (!valid && settings.totpBackupCodes && settings.totpBackupCodes.length > 0) {
-      const backupCheck = verifyAndConsumeBackupCode(clean, settings.totpBackupCodes);
-      if (backupCheck.valid) {
-        valid = true;
-        onUpdateSettings({
-          ...settings,
-          totpBackupCodes: backupCheck.remainingCodes,
-        });
+  /** Mehrere Konten ändern. Bricht nicht beim ersten Fehler ab, meldet aber, wie viele fehlgeschlagen sind. */
+  async function updateMany(
+    accounts: MemberAccount[],
+    changes: Parameters<typeof updatePocketBaseUser>[1],
+  ) {
+    let failed = 0;
+    let lastError: unknown = null;
+    for (const account of accounts) {
+      try {
+        await updatePocketBaseUser(account.id, changes);
+      } catch (err) {
+        failed++;
+        lastError = err;
       }
     }
-
-    if (!valid) {
-      setTwoFactorError('Ungültiger Bestätigungscode oder Notfallcode, bitte versuche es erneut!');
-      return;
+    if (failed > 0) {
+      throw new Error(
+        `${failed} von ${accounts.length} Konten nicht geändert. ${describeError(lastError)}`,
+      );
     }
-
-    setTwoFactorStage('verified');
-    setTotpVerifyCode('');
-    setTwoFactorError(null);
-    showBanner('2FA erfolgreich bestätigt! Du kannst die Passwörter jetzt ändern.');
   }
 
-  function handleResetTotpSecret() {
-    if (
-      !confirm(
-        'Möchtest du wirklich einen neuen 2FA-Schlüssel generieren? Alle bisherigen Handys müssen den neuen QR-Code erneut scannen.',
-      )
-    )
-      return;
-    const newSec = generateTotpSecret();
-    prepareTotpQr(newSec);
-  }
   function getAccountCategory(acc: MemberAccount): string {
     if (acc.role === 'strategie') return 'Strategieführung';
     if (acc.isExternal || acc.role === 'gast') return 'Externe Gäste';
@@ -293,8 +173,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           const q = searchQuery.toLowerCase();
           return (
             acc.name.toLowerCase().includes(q) ||
-            acc.username.toLowerCase().includes(q) ||
-            (acc.notes || '').toLowerCase().includes(q)
+            acc.username.toLowerCase().includes(q)
           );
         }
         return true;
@@ -356,64 +235,50 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
     const expiresAt = calculateExpiresAt(expirationPreset, customExpiresAt);
 
-    const newAccount: MemberAccount = {
-      name: cleanName,
-      username: cleanUser,
-      password: newPassword.trim() || generateRandomMemberPassword(),
-      role: newRole,
-      isExternal: newRole === 'gast',
-      isInternal: newRole === 'mitglied',
-      expiresAt,
-      createdAt: new Date().toISOString(),
-    };
+    const password = newPassword.trim() || generateRandomMemberPassword();
+    if (password.length < PB_MIN_PASSWORD_LENGTH) {
+      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
+      return;
+    }
 
-    const updatedAccounts = [newAccount, ...settings.memberAccounts];
-    void upsertPocketBaseAuthUser(newAccount);
+    const ok = await runAccountChange(
+      () =>
+        createPocketBaseUser(
+          {
+            name: cleanName,
+            username: cleanUser,
+            role: newRole,
+            isExternal: newRole === 'gast',
+            expiresAt,
+          },
+          password,
+        ),
+      `Zugang für „${cleanName}“ erfolgreich erstellt!`,
+    );
+    if (!ok) return;
+
+    const savedUsername = cleanUser.includes('@') ? cleanUser : `${cleanUser}@schuelerunion.at`;
+    setNewPasswords((prev) => ({ ...prev, [savedUsername.toLowerCase()]: password }));
     setNewName('');
     setNewUsername('');
     setNewPassword(generateRandomMemberPassword());
     setShowAddModal(false);
-    showBanner(`Zugang für „${cleanName}“ erfolgreich erstellt!`);
-
-    try {
-      await onUpdateSettings({
-        ...settings,
-        memberAccounts: updatedAccounts,
-      });
-    } catch (err) {
-      console.error('Fehler beim Erstellen des Benutzerzugangs:', err);
-      showBanner('Fehler beim Speichern des Zugangs in der Datenbank.');
-    }
   }
 
   async function handleToggleStrategieRole(username: string) {
     const target = settings.memberAccounts.find((a) => a.username === username);
     if (!target) return;
-    const isNowLeader = target.role === 'strategie';
-    const nextRole = isNowLeader ? 'mitglied' : 'strategie';
-
-    const updated = settings.memberAccounts.map((acc) => {
-      if (acc.username !== username) return acc;
-      return {
-        ...acc,
-        role: nextRole as MemberAccount['role'],
-      };
-    });
-
-    void upsertPocketBaseAuthUser({ ...target, role: nextRole as MemberAccount['role'] });
-
-    showBanner(
+    if (target.role === 'admin') {
+      showBanner('Die Rolle von Admin-Konten kann nur im PocketBase-Dashboard geändert werden.');
+      return;
+    }
+    const nextRole = target.role === 'strategie' ? 'mitglied' : 'strategie';
+    await runAccountChange(
+      () => updatePocketBaseUser(target.id, { role: nextRole }),
       nextRole === 'strategie'
-        ? `„${target.name}“ wurde zur Strategieführung ernannt! (Führungsfunktionen beim Login aktiv)`
+        ? `„${target.name}“ wurde zur Strategieführung ernannt!`
         : `Strategieführungs-Rolle für „${target.name}“ aufgehoben.`,
     );
-
-    try {
-      await onUpdateSettings({ ...settings, memberAccounts: updated });
-    } catch (err) {
-      console.error('Fehler beim Ändern der Strategieführungs-Rolle:', err);
-      showBanner('Fehler beim Speichern der Rollenänderung.');
-    }
   }
 
   function getAccountStatusTargets() {
@@ -453,70 +318,38 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     const action = disabled ? 'deaktivieren' : 'reaktivieren';
     if (!window.confirm(`${targets.length} Konto/Konten wirklich ${action}?`)) return;
 
-    const targetUsernames = new Set(targets.map((account) => account.username));
-    const updatedAccounts = settings.memberAccounts.map((account) =>
-      targetUsernames.has(account.username) ? { ...account, isDisabled: disabled } : account,
+    await runAccountChange(
+      () => updateMany(targets, { isDisabled: disabled }),
+      `${targets.length} Konto/Konten ${disabled ? 'deaktiviert' : 'reaktiviert'}.`,
     );
-
-    targets.forEach((acc) => void upsertPocketBaseAuthUser({ ...acc, isDisabled: disabled }));
-
-    try {
-      await onUpdateSettings({ ...settings, memberAccounts: updatedAccounts });
-      showBanner(`${targets.length} Konto/Konten ${disabled ? 'deaktiviert' : 'reaktiviert'}.`);
-    } catch (error) {
-      console.error('Fehler beim Ändern des Kontostatus:', error);
-      showBanner('Der Kontostatus konnte nicht gespeichert werden.');
-    }
   }
 
   async function handleDeleteUser(username: string) {
+    const target = settings.memberAccounts.find((a) => a.username === username);
+    if (!target) return;
+    if (target.role === 'admin') {
+      showBanner('Admin-Konten können nur im PocketBase-Dashboard gelöscht werden.');
+      return;
+    }
     if (!confirm('Diesen Benutzerzugang wirklich unwiderruflich löschen?')) return;
 
     setDeletingUsername(username);
-    void deletePocketBaseAuthUser(username);
-
-    const updatedSettings: AppSettings = {
-      ...settings,
-      memberAccounts: settings.memberAccounts.filter((account) => account.username !== username),
-      adminDashboardUsernames: (settings.adminDashboardUsernames ?? []).filter(
-        (name) => name !== username,
-      ),
-    };
-
-    try {
-      if (onDeleteUser) {
-        await onDeleteUser(username, updatedSettings);
-      } else {
-        await onUpdateSettings(updatedSettings);
-      }
-
-      showBanner('Benutzerzugang gelöscht.');
-    } catch (err) {
-      console.error('Fehler beim Löschen des Benutzerzugangs:', err);
-      showBanner('Fehler beim Löschen des Zugangs in der Datenbank.');
-    } finally {
-      setDeletingUsername((prev) => (prev === username ? null : prev));
-    }
+    await runAccountChange(() => deletePocketBaseUser(target.id), 'Benutzerzugang gelöscht.');
+    setDeletingUsername((prev) => (prev === username ? null : prev));
   }
 
   async function handleExtendUser(username: string, additionalHours: number) {
-    const updated = settings.memberAccounts.map((acc) => {
-      if (acc.username !== username) return acc;
-
-      const baseTime =
-        acc.expiresAt && !isAccountExpired(acc) ? new Date(acc.expiresAt).getTime() : Date.now();
-      const newExp = new Date(baseTime + additionalHours * 3600 * 1000).toISOString();
-
-      return { ...acc, expiresAt: newExp };
-    });
-
-    showBanner(`Gültigkeit um +${additionalHours} Stunden verlängert.`);
-    try {
-      await onUpdateSettings({ ...settings, memberAccounts: updated });
-    } catch (err) {
-      console.error('Fehler beim Verlängern des Benutzerzugangs:', err);
-      showBanner('Fehler beim Verlängern der Gültigkeit.');
-    }
+    const target = settings.memberAccounts.find((a) => a.username === username);
+    if (!target) return;
+    const baseTime =
+      target.expiresAt && !isAccountExpired(target)
+        ? new Date(target.expiresAt).getTime()
+        : Date.now();
+    const expiresAt = new Date(baseTime + additionalHours * 3600 * 1000).toISOString();
+    await runAccountChange(
+      () => updatePocketBaseUser(target.id, { expiresAt }),
+      `Gültigkeit um +${additionalHours} Stunden verlängert.`,
+    );
   }
 
   function toDateTimeLocal(value: string | null | undefined): string {
@@ -531,68 +364,49 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     );
 
     const expiresAt = value ? new Date(value).toISOString() : null;
-    const updatedAccounts = settings.memberAccounts.map((acc) =>
-      acc.isExternal || acc.role === 'gast' ? { ...acc, expiresAt } : acc,
+    const ok = await runAccountChange(
+      () => updateMany(guestAccounts, { expiresAt }),
+      `Ablaufzeit für ${guestAccounts.length} Gäste aktualisiert${value ? '.' : ' – Zugang unbegrenzt.'}`,
     );
-
-    try {
-      await onUpdateSettings({ ...settings, memberAccounts: updatedAccounts });
+    if (ok) {
       setShowBulkGuestExpirationModal(false);
       setBulkGuestExpirationValue('');
-      showBanner(
-        `Ablaufzeit für ${guestAccounts.length} Gäste aktualisiert${value ? '.' : ' – Zugang unbegrenzt.'}`,
-      );
-    } catch (err) {
-      console.error('Fehler beim Aktualisieren der Gäste-Ablaufzeiten:', err);
-      showBanner('Fehler beim Speichern der Gäste-Ablaufzeiten.');
     }
   }
 
   async function handleSetExpiration(username: string, value: string | null) {
-    const updated = settings.memberAccounts.map((acc) =>
-      acc.username === username
-        ? { ...acc, expiresAt: value ? new Date(value).toISOString() : null }
-        : acc,
+    const target = settings.memberAccounts.find((a) => a.username === username);
+    if (!target) return;
+    const expiresAt = value ? new Date(value).toISOString() : null;
+    const ok = await runAccountChange(
+      () => updatePocketBaseUser(target.id, { expiresAt }),
+      value ? 'Ablaufzeit aktualisiert.' : 'Zugang auf unbegrenzt gesetzt.',
     );
-
-    try {
-      await onUpdateSettings({ ...settings, memberAccounts: updated });
-      setEditingExpirationUser(null);
-      showBanner(value ? 'Ablaufzeit aktualisiert.' : 'Zugang auf unbegrenzt gesetzt.');
-    } catch (err) {
-      console.error('Fehler beim Ändern der Ablaufzeit:', err);
-      showBanner('Fehler beim Speichern der Ablaufzeit.');
-    }
+    if (ok) setEditingExpirationUser(null);
   }
 
   async function handleUpdateUserPassword(username: string) {
     const cleanPass = editingPasswordValue.trim();
-    if (!cleanPass) return;
-
     const target = settings.memberAccounts.find((a) => a.username === username);
-    const updated = settings.memberAccounts.map((acc) =>
-      acc.username === username ? { ...acc, password: cleanPass } : acc,
+    if (!cleanPass || !target) return;
+    if (cleanPass.length < PB_MIN_PASSWORD_LENGTH) {
+      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
+      return;
+    }
+    const ok = await runAccountChange(
+      () => setPocketBaseUserPassword(target.id, cleanPass),
+      `Passwort für „${target.name}“ wurde aktualisiert!`,
     );
-
+    if (!ok) return;
+    setNewPasswords((prev) => ({ ...prev, [username.toLowerCase()]: cleanPass }));
     setEditingPasswordUser(null);
     setEditingPasswordValue('');
-    showBanner(`Passwort für „${target?.name || username}“ wurde aktualisiert!`);
-
-    try {
-      await onUpdateSettings({
-        ...settings,
-        memberAccounts: updated,
-      });
-    } catch (err) {
-      console.error('Fehler beim Aktualisieren des Passworts:', err);
-      showBanner('Fehler beim Speichern des neuen Passworts.');
-    }
   }
 
   function handleCopyCredentials(acc: MemberAccount) {
-    const displayPassword = isPasswordHashed(acc.password)
-      ? '(Initiales SiP-Passwort aktiv – zum Versenden ggf. auf „Ändern“ klicken)'
-      : acc.password;
+    const displayPassword =
+      newPasswords[acc.username.toLowerCase()] ??
+      '(nicht einsehbar – zum Versenden ggf. auf „Ändern“ klicken)';
     let text = `🏛️ SiP Zugangsdaten für: ${acc.name}\n`;
     text += `👤 Benutzername: ${acc.username}\n`;
     text += `🔑 Passwort: ${displayPassword}\n`;
@@ -615,162 +429,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     setTimeout(() => setCopiedId(null), 3000);
   }
 
-  // 2FA Handlers
-  function handleSaveInitial2FAEmail() {
-    const clean = initial2FAEmailInput.trim();
-    if (!clean || !clean.includes('@')) {
-      setTwoFactorError('Bitte eine gültige E-Mail-Adresse für den 2FA-Schutz eingeben.');
-      return;
-    }
-    const updated: AppSettings = {
-      ...settings,
-      adminEmail: clean,
-    };
-    onUpdateSettings(updated);
-    setTwoFactorError(null);
-    showBanner(`2FA-Schutz mit E-Mail „${clean}“ erfolgreich aktiviert!`);
-  }
-
-  async function handleRequest2FACode() {
-    if (!settings.adminEmail?.trim()) return;
-    setTwoFactorLoading(true);
-    setTwoFactorError(null);
-    try {
-      const res = await sendAdmin2FAEmail(settings, settings.adminEmail);
-      setTwoFactorStage('code_sent');
-      setTwoFactorNewEmail(settings.adminEmail);
-      setTwoFactorNewAdminPassword('');
-      setTwoFactorNewStrategiePassword('');
-      if (res.rateLimited) {
-        showBanner(
-          'Eingabefeld geöffnet! (Pocketbase E-Mail-Limit erreicht - verwende den empfangenen Link oder Backup-Code).',
-        );
-      } else {
-        showBanner(`2FA-Bestätigungs-E-Mail wurde an ${settings.adminEmail} gesendet!`);
-      }
-    } catch (err) {
-      setTwoFactorStage('code_sent');
-      setTwoFactorError('ungültiges Passwort, bitte versuche es erneut!');
-    } finally {
-      setTwoFactorLoading(false);
-    }
-  }
-
-  async function handleVerify2FACode(e: React.FormEvent) {
-    e.preventDefault();
-    if (!settings.adminEmail?.trim() || !twoFactorCodeInput.trim()) return;
-    setTwoFactorLoading(true);
-    setTwoFactorError(null);
-    try {
-      const ok = await verifyAdmin2FACode(settings, settings.adminEmail, twoFactorCodeInput);
-      if (ok) {
-        setTwoFactorStage('verified');
-        setTwoFactorCodeInput('');
-        setTwoFactorError(null);
-        setTwoFactorNewEmail(settings.adminEmail);
-        showBanner(
-          '2FA erfolgreich bestätigt! Du kannst die Passwörter und die 2FA-E-Mail jetzt ändern.',
-        );
-      } else {
-        setTwoFactorError('ungültiges Passwort, bitte versuche es erneut!');
-      }
-    } catch (err) {
-      setTwoFactorError('ungültiges Passwort, bitte versuche es erneut!');
-    } finally {
-      setTwoFactorLoading(false);
-    }
-  }
-
-  function handleSave2FAProtectedChanges(e: React.FormEvent) {
-    e.preventDefault();
-    if (twoFactorStage !== 'verified') return;
-
-    const nextEmail = twoFactorNewEmail.trim() || settings.adminEmail || '';
-    const rawNewAdmin = twoFactorNewAdminPassword.trim();
-    const rawNewStrategie = twoFactorNewStrategiePassword.trim();
-
-    if (rawNewAdmin === 'admin') {
-      setTwoFactorError('ungültiges Passwort, bitte versuche es erneut!');
-      return;
-    }
-
-    const nextAdminPassword = rawNewAdmin
-      ? hashSipPassword(rawNewAdmin)
-      : settings.adminPassword;
-    const nextStrategiePassword = rawNewStrategie
-      ? hashSipPassword(rawNewStrategie)
-      : settings.strategiePassword;
-
-    const updated: AppSettings = {
-      ...settings,
-      adminPassword: nextAdminPassword,
-      strategiePassword: nextStrategiePassword,
-      adminEmail: nextEmail,
-    };
-
-    onUpdateSettings(updated);
-    setTwoFactorStage('idle');
-    setTwoFactorNewAdminPassword('');
-    setTwoFactorNewStrategiePassword('');
-    setTwoFactorError(null);
-    showBanner(
-      'Admin-Passwort, Strategieführungs-Passwort und 2FA-E-Mail wurden sicher aktualisiert!',
-    );
-  }
   const roleKeys: SipRoleKey[] = ['strategie', 'mitglied', 'gast'];
-  const adminDashboardUsernames = useMemo(
-    () => [...new Set(settings.adminDashboardUsernames ?? [])].slice(0, 3),
-    [settings.adminDashboardUsernames],
-  );
-  const adminDashboardSuggestions = useMemo(() => {
-    const query = adminAccessQuery.trim().toLocaleLowerCase('de');
-    if (!query) return [];
-
-    return settings.memberAccounts
-      .filter((account) => !adminDashboardUsernames.includes(account.username))
-      .filter(
-        (account) =>
-          account.name.toLocaleLowerCase('de').includes(query) ||
-          account.username.toLocaleLowerCase('de').includes(query),
-      )
-      .sort((a, b) => comparePeopleByLastName(a.name, b.name))
-      .slice(0, 8);
-  }, [settings.memberAccounts, adminDashboardUsernames, adminAccessQuery]);
-
-  async function handleToggleAdminDashboardAccess(username: string, enabled: boolean) {
-    let nextUsernames = adminDashboardUsernames;
-
-    if (enabled) {
-      if (nextUsernames.includes(username)) return;
-
-      if (nextUsernames.length >= 3) {
-        showBanner('Der Admin-Button kann höchstens drei weiteren Konten freigeschaltet werden.');
-        return;
-      }
-
-      nextUsernames = [...nextUsernames, username];
-    } else {
-      const account = settings.memberAccounts.find((item) => item.username === username);
-      const displayName = account?.name ?? username;
-
-      if (!window.confirm(`Die Freischaltung für „${displayName}“ wirklich entfernen?`)) {
-        return;
-      }
-
-      nextUsernames = nextUsernames.filter((name) => name !== username);
-    }
-
-    try {
-      await onUpdateSettings({
-        ...settings,
-        adminDashboardUsernames: nextUsernames,
-      });
-      showBanner(enabled ? 'Admin-Dashboard freigeschaltet.' : 'Freischaltung entfernt.');
-    } catch (error) {
-      console.error('Fehler beim Ändern der Admin-Dashboard-Freischaltung:', error);
-      showBanner('Die Freischaltung konnte nicht gespeichert werden.');
-    }
-  }
   const tabKeys: SipSubTab[] = ['antraege', 'past_antraege', 'drive', 'memes', 'archive', 'go'];
 
   const tabLabels: Record<SipSubTab, string> = {
@@ -801,10 +460,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       },
     };
 
-    void onUpdateSettings({
-      ...settings,
-      roleTabAccess: nextAccess,
-    });
+    onUpdateSettings({ roleTabAccess: nextAccess });
   }
 
   // ...existing code...
@@ -829,16 +485,15 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       )}
 
       {/* Header Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black">SiP Administration & Strategie</h1>
-            <p className="text-xs text-slate-400">
-              Verwalte Zugangsdaten, erhebe Mitglieder zur Strategieführung und sichere Passwörter
-              mit 2FA
+            <p className="text-xs text-graphite-400">
+              Verwalte Konten, Rollen und Zugangsdaten in PocketBase
             </p>
           </div>
         </div>
@@ -848,7 +503,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             <button
               type="button"
               onClick={() => setShowBulkGuestExpirationModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-graphite-200 font-bold text-xs sm:text-sm"
             >
               <Clock className="w-4 h-4" />
               <span>Ablaufzeit aller Gäste</span>
@@ -857,7 +512,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-sky-500/20 cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>Neuen Zugang anlegen</span>
@@ -867,14 +522,14 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
+      <div className="flex items-center gap-2 border-b border-graphite-800 pb-2">
         <button
           type="button"
           onClick={() => setActiveTab('users')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
             activeTab === 'users'
-              ? 'bg-sky-500 text-slate-950 shadow-md'
-              : 'text-slate-400 hover:bg-slate-800'
+              ? 'bg-accent-500 text-graphite-950 shadow-md'
+              : 'text-graphite-400 hover:bg-graphite-800'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -886,12 +541,12 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           onClick={() => setActiveTab('settings')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
             activeTab === 'settings'
-              ? 'bg-sky-500 text-slate-950 shadow-md'
-              : 'text-slate-400 hover:bg-slate-800'
+              ? 'bg-accent-500 text-graphite-950 shadow-md'
+              : 'text-graphite-400 hover:bg-graphite-800'
           }`}
         >
           <Settings className="w-4 h-4" />
-          <span>Passwörter, 2FA & Cloud</span>
+          <span>2FA & Cloud</span>
         </button>
 
         <button
@@ -899,8 +554,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           onClick={() => setActiveTab('permissions')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
             activeTab === 'permissions'
-              ? 'bg-sky-500 text-slate-950 shadow-md'
-              : 'text-slate-400 hover:bg-slate-800'
+              ? 'bg-accent-500 text-graphite-950 shadow-md'
+              : 'text-graphite-400 hover:bg-graphite-800'
           }`}
         >
           <ShieldCheck className="w-4 h-4" />
@@ -911,10 +566,10 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       {/* Tab 1: Users & Strategy Team */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-4 text-white">
+          <section className="space-y-3 rounded-2xl border border-graphite-800 bg-graphite-900 p-4 text-white">
             <div>
               <h2 className="font-bold">Konten deaktivieren oder reaktivieren</h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-graphite-400">
                 Ablaufdaten bleiben unverändert. Admin-Konten sind von dieser Aktion ausgenommen.
               </p>
             </div>
@@ -925,8 +580,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setAccountStatusScope('all')}
                 className={`rounded-lg px-3 py-2 text-xs font-bold ${
                   accountStatusScope === 'all'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-accent-500 text-graphite-950'
+                    : 'bg-graphite-800 text-graphite-300'
                 }`}
               >
                 Alle Konten
@@ -936,8 +591,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setAccountStatusScope('category')}
                 className={`rounded-lg px-3 py-2 text-xs font-bold ${
                   accountStatusScope === 'category'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-accent-500 text-graphite-950'
+                    : 'bg-graphite-800 text-graphite-300'
                 }`}
               >
                 Kategorie
@@ -947,8 +602,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setAccountStatusScope('individual')}
                 className={`rounded-lg px-3 py-2 text-xs font-bold ${
                   accountStatusScope === 'individual'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300'
+                    ? 'bg-accent-500 text-graphite-950'
+                    : 'bg-graphite-800 text-graphite-300'
                 }`}
               >
                 Einzelne Konten
@@ -963,7 +618,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                     event.target.value as 'gast' | 'mitglied' | 'strategie' | 'presse',
                   )
                 }
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="rounded-xl border border-graphite-700 bg-graphite-950 px-3 py-2 text-sm text-white"
               >
                 <option value="gast">Gäste</option>
                 <option value="mitglied">Mitglieder</option>
@@ -979,9 +634,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                   value={accountStatusSearch}
                   onChange={(event) => setAccountStatusSearch(event.target.value)}
                   placeholder="Name oder Benutzername suchen…"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-graphite-700 bg-graphite-950 px-3 py-2 text-sm text-white"
                 />
-                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-slate-800 p-2">
+                <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-graphite-800 p-2">
                   {settings.memberAccounts
                     .filter((account) => account.role !== 'admin')
                     .filter((account) => {
@@ -996,7 +651,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                     .map((account) => (
                       <label
                         key={account.username}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-800"
+                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-graphite-800"
                       >
                         <input
                           type="checkbox"
@@ -1010,20 +665,20 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           }
                         />
                         <span>{account.name}</span>
-                        <span className="ml-auto text-xs text-slate-500">{account.username}</span>
-                        <span className="text-xs text-slate-400">
+                        <span className="ml-auto text-xs text-graphite-500">{account.username}</span>
+                        <span className="text-xs text-graphite-400">
                           {account.isDisabled ? 'Deaktiviert' : 'Aktiv'}
                         </span>
                       </label>
                     ))}
                 </div>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-graphite-400">
                   Ausgewählt: {selectedStatusUsernames.length}
                 </p>
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+            <div className="flex flex-wrap gap-2 border-t border-graphite-800 pt-3">
               <button
                 type="button"
                 onClick={() => void handleSetAccountsDisabled(true)}
@@ -1034,22 +689,22 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
               <button
                 type="button"
                 onClick={() => void handleSetAccountsDisabled(false)}
-                className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-graphite-950 hover:bg-emerald-400"
               >
                 Auswahl reaktivieren
               </button>
             </div>
           </section>
           {/* Filter Bar */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-col sm:flex-row gap-2">
+          <div className="bg-graphite-900 border border-graphite-800 rounded-2xl p-3 flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-graphite-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Person suchen..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-sky-500"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-xs focus:outline-none focus:border-accent-500"
               />
             </div>
 
@@ -1059,8 +714,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setRoleFilter('ALL')}
                 className={`px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer ${
                   roleFilter === 'ALL'
-                    ? 'bg-slate-700 text-white'
-                    : 'text-slate-400 hover:bg-slate-800'
+                    ? 'bg-graphite-700 text-white'
+                    : 'text-graphite-400 hover:bg-graphite-800'
                 }`}
               >
                 Alle ({settings.memberAccounts.length})
@@ -1071,8 +726,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setRoleFilter('STRATEGIE')}
                 className={`px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer flex items-center gap-1 ${
                   roleFilter === 'STRATEGIE'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'text-amber-300 hover:bg-slate-800'
+                    ? 'bg-amber-500 text-graphite-950'
+                    : 'text-amber-300 hover:bg-graphite-800'
                 }`}
               >
                 <Star className="w-3 h-3 fill-current" />
@@ -1087,8 +742,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setRoleFilter('INTERNAL')}
                 className={`px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer ${
                   roleFilter === 'INTERNAL'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'text-slate-400 hover:bg-slate-800'
+                    ? 'bg-accent-500 text-graphite-950'
+                    : 'text-graphite-400 hover:bg-graphite-800'
                 }`}
               >
                 Reguläre Mitglieder (
@@ -1100,8 +755,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 onClick={() => setRoleFilter('EXTERNAL')}
                 className={`px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer ${
                   roleFilter === 'EXTERNAL'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'text-slate-400 hover:bg-slate-800'
+                    ? 'bg-accent-500 text-graphite-950'
+                    : 'text-graphite-400 hover:bg-graphite-800'
                 }`}
               >
                 Externe Gäste (
@@ -1115,7 +770,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 className={`px-3 py-1.5 rounded-xl font-semibold transition cursor-pointer ${
                   roleFilter === 'EXPIRED'
                     ? 'bg-rose-500 text-white'
-                    : 'text-slate-400 hover:bg-slate-800'
+                    : 'text-graphite-400 hover:bg-graphite-800'
                 }`}
               >
                 Abgelaufen ({settings.memberAccounts.filter((a) => isAccountExpired(a)).length})
@@ -1135,7 +790,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             return (
               <React.Fragment key={acc.username}>
                 {roleFilter === 'EXPIRED' && category !== previousCategory && (
-                  <h3 className="md:col-span-2 border-b border-slate-700 pb-1 text-sm font-bold text-slate-300">
+                  <h3 className="md:col-span-2 border-b border-graphite-700 pb-1 text-sm font-bold text-graphite-300">
                     {category}
                   </h3>
                 )}
@@ -1146,8 +801,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                       : isLeader
                         ? 'bg-amber-950/20 border-amber-500/40 shadow-lg shadow-amber-500/5'
                         : acc.isExternal
-                          ? 'bg-sky-950/15 border-sky-500/30'
-                          : 'bg-slate-900 border-slate-800'
+                          ? 'bg-accent-950/15 border-accent-500/30'
+                          : 'bg-graphite-900 border-graphite-800'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -1166,18 +821,18 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           </span>
                         )}
                         {acc.isExternal && (
-                          <span className="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/40 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-accent-500/20 text-accent-300 border border-accent-500/40 text-[10px] font-bold">
                             Gast / Extern
                           </span>
                         )}
                       </div>
-                      <span className="text-xs text-slate-400 font-mono block">{acc.username}</span>
+                      <span className="text-xs text-graphite-400 font-mono block">{acc.username}</span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => handleCopyCredentials(acc)}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+                      className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white transition cursor-pointer"
                       title="Zugangsdaten für WhatsApp/Signal kopieren"
                     >
                       {copiedId === acc.username ? (
@@ -1189,7 +844,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                   </div>
 
                   {/* Password & Expiration Box */}
-                  <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
+                  <div className="mt-2 pt-2 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
                     {editingPasswordUser === acc.username ? (
                       <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
                         <input
@@ -1202,12 +857,12 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           }}
                           autoFocus
                           placeholder="Neues Passwort..."
-                          className="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-sky-500 text-white font-mono text-xs focus:outline-none"
+                          className="w-full px-2.5 py-1 rounded-lg bg-graphite-950 border border-accent-500 text-white font-mono text-xs focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={() => setEditingPasswordValue(generateRandomMemberPassword())}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 transition cursor-pointer shrink-0"
+                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-accent-400 transition cursor-pointer shrink-0"
                           title="Zufälliges Passwort generieren"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -1215,7 +870,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleUpdateUserPassword(acc.username)}
-                          className="p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition cursor-pointer shrink-0"
+                          className="p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-on-accent font-bold transition cursor-pointer shrink-0"
                           title="Passwort speichern"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -1223,7 +878,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setEditingPasswordUser(null)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
+                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-400 hover:text-white transition cursor-pointer shrink-0"
                           title="Abbrechen"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -1231,21 +886,19 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5">
-                        <div className="flex items-center gap-1.5 font-mono text-slate-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800">
+                        <div className="flex items-center gap-1.5 font-mono text-graphite-300 bg-graphite-950 px-2.5 py-1 rounded-lg border border-graphite-800">
                           <Key className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                           <span>
-                            {isPasswordHashed(acc.password) ? '🔒 SHA-256 geschützt' : acc.password}
+                            {newPasswords[acc.username.toLowerCase()] ?? '🔒 In PocketBase geschützt'}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             setEditingPasswordUser(acc.username);
-                            setEditingPasswordValue(
-                              isPasswordHashed(acc.password) ? '' : acc.password,
-                            );
+                            setEditingPasswordValue('');
                           }}
-                          className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+                          className="px-2 py-1 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white text-[11px] font-semibold transition cursor-pointer"
                           title="Passwort ändern"
                         >
                           Ändern
@@ -1274,12 +927,12 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-slate-500">Unbegrenzt</span>
+                      <span className="text-[11px] text-graphite-500">Unbegrenzt</span>
                     )}
                   </div>
 
                   {/* Strategy & Expiration Action Controls */}
-                  <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
+                  <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
                     {/* 1-Click Role Toggle: Zur Strategieführung ernennen */}
                     <button
                       type="button"
@@ -1287,7 +940,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                       className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
                         isLeader
                           ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
-                          : 'bg-slate-800 hover:bg-amber-500/10 text-slate-400 hover:text-amber-300 border-slate-700 hover:border-amber-500/30'
+                          : 'bg-graphite-800 hover:bg-amber-500/10 text-graphite-400 hover:text-amber-300 border-graphite-700 hover:border-amber-500/30'
                       }`}
                       title={
                         isLeader
@@ -1315,7 +968,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleExtendUser(acc.username, 6)}
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
                             title="Um 6 Stunden verlängern"
                           >
                             +6 Std.
@@ -1323,7 +976,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleExtendUser(acc.username, 24)}
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
                             title="Um 24 Stunden verlängern"
                           >
                             +24 Std.
@@ -1335,7 +988,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                               setEditingExpirationUser(acc.username);
                               setEditingExpirationValue(toDateTimeLocal(acc.expiresAt));
                             }}
-                            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
                           >
                             mehr...
                           </button>
@@ -1346,7 +999,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                         type="button"
                         disabled={deletingUsername === acc.username}
                         onClick={() => handleDeleteUser(acc.username)}
-                        className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition cursor-pointer"
+                        className="p-1 rounded text-graphite-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition cursor-pointer"
                         title="Benutzerzugang löschen"
                       >
                         {deletingUsername === acc.username ? (
@@ -1362,7 +1015,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                           type="datetime-local"
                           value={editingExpirationValue}
                           onChange={(e) => setEditingExpirationValue(e.target.value)}
-                          className="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-white text-xs"
+                          className="px-2 py-1 rounded bg-graphite-950 border border-graphite-700 text-white text-xs"
                         />
                         <button
                           type="button"
@@ -1375,14 +1028,14 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleSetExpiration(acc.username, null)}
-                          className="px-2 py-1 rounded bg-slate-700 text-slate-200 text-[11px]"
+                          className="px-2 py-1 rounded bg-graphite-700 text-graphite-200 text-[11px]"
                         >
                           Unbegrenzt
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingExpirationUser(null)}
-                          className="px-2 py-1 rounded bg-slate-800 text-slate-400 text-[11px]"
+                          className="px-2 py-1 rounded bg-graphite-800 text-graphite-400 text-[11px]"
                         >
                           Abbrechen
                         </button>
@@ -1396,27 +1049,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
         </div>
       )}
 
-      {/* Tab 2: Passwörter, 2FA-Schutz & Cloud-Datenbank */}
+      {/* Tab 2: 2FA & Cloud */}
       {activeTab === 'settings' && (
-        <AdminSecurityAnd2FASection
-          settings={settings}
-          prepareTotpQr={prepareTotpQr}
-          handleResetTotpSecret={handleResetTotpSecret}
-          twoFactorStage={twoFactorStage}
-          onSetTwoFactorStage={setTwoFactorStage}
-          totpVerifyCode={totpVerifyCode}
-          onChangeTotpVerifyCode={setTotpVerifyCode}
-          handleVerifyTotpForPasswordChange={handleVerifyTotpForPasswordChange}
-          handleSave2FAProtectedChanges={handleSave2FAProtectedChanges}
-          twoFactorNewAdminPassword={twoFactorNewAdminPassword}
-          onChangeNewAdminPassword={setTwoFactorNewAdminPassword}
-          twoFactorNewStrategiePassword={twoFactorNewStrategiePassword}
-          onChangeNewStrategiePassword={setTwoFactorNewStrategiePassword}
-          twoFactorNewEmail={twoFactorNewEmail}
-          onChangeNewEmail={setTwoFactorNewEmail}
-          onShowManageBackupCodesModal={() => setShowManageBackupCodesModal(true)}
-          handleGenerateNewBackupCodes={handleGenerateNewBackupCodes}
-        />
+        <AdminSecurityAnd2FASection onLogout={onLogout} />
       )}
 
       {/* Tab 3: Rollenbasierte Tab-Berechtigungen */}
@@ -1427,63 +1062,15 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           tabKeys={tabKeys}
           tabLabels={tabLabels}
           onTabPermissionChange={handleTabPermissionChange}
-          adminDashboardUsernames={adminDashboardUsernames}
-          adminAccessQuery={adminAccessQuery}
-          onChangeAdminAccessQuery={setAdminAccessQuery}
-          adminDashboardSuggestions={adminDashboardSuggestions}
-          onToggleAdminDashboardAccess={handleToggleAdminDashboardAccess}
         />
       )}
 
-      <AdminTotpSetupModal
-        isOpen={showTotpSetupModal}
-        onClose={() => setShowTotpSetupModal(false)}
-        totpSetupStep={totpSetupStep}
-        totpQrDataUrl={totpQrDataUrl}
-        totpDraftSecret={totpDraftSecret}
-        copiedTotpSecret={copiedTotpSecret}
-        onCopySecret={() => {
-          navigator.clipboard.writeText(totpDraftSecret);
-          setCopiedTotpSecret(true);
-          setTimeout(() => setCopiedTotpSecret(false), 2500);
-        }}
-        totpError={totpError}
-        totpVerifyCode={totpVerifyCode}
-        onChangeVerifyCode={setTotpVerifyCode}
-        onConfirmTotpActivation={handleConfirmTotpActivation}
-        generatedBackupCodes={generatedBackupCodes}
-        copiedBackupCodesNotice={copiedBackupCodesNotice}
-        onCopyBackupCodes={() => {
-          navigator.clipboard.writeText(generatedBackupCodes.join('\n'));
-          setCopiedBackupCodesNotice(true);
-          setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
-        }}
-        onDownloadBackupCodes={() => downloadBackupCodesTxt(generatedBackupCodes, settings.clubName)}
-        onFinishActivation={handleFinishTotpActivationWithBackupCodes}
-      />
-
-      <AdminManageBackupCodesModal
-        isOpen={showManageBackupCodesModal}
-        onClose={() => setShowManageBackupCodesModal(false)}
-        settings={settings}
-        copiedBackupCodesNotice={copiedBackupCodesNotice}
-        onCopyCodes={() => {
-          navigator.clipboard.writeText((settings.totpBackupCodes || []).join('\n'));
-          setCopiedBackupCodesNotice(true);
-          setTimeout(() => setCopiedBackupCodesNotice(false), 2500);
-        }}
-        onDownloadCodes={() =>
-          downloadBackupCodesTxt(settings.totpBackupCodes || [], settings.clubName)
-        }
-        onGenerateNewCodes={handleGenerateNewBackupCodes}
-      />
-
       {/* Modal: Ablaufzeit aller Gäste ändern */}
       {showBulkGuestExpirationModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl max-w-md w-full text-white space-y-4">
+        <div className="fixed inset-0 z-50 bg-graphite-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-6 shadow-2xl max-w-md w-full text-white space-y-4">
             <h2 className="text-lg font-bold">Ablaufzeit aller Gäste ändern</h2>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-graphite-400">
               Das betrifft{' '}
               {settings.memberAccounts.filter((a) => a.isExternal || a.role === 'gast').length}{' '}
               externe Gästekonten.
@@ -1493,7 +1080,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
               type="datetime-local"
               value={bulkGuestExpirationValue}
               onChange={(e) => setBulkGuestExpirationValue(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+              className="w-full px-3 py-2 rounded-xl bg-graphite-950 border border-graphite-700 text-white"
             />
 
             <div className="flex flex-wrap gap-2">
@@ -1501,21 +1088,21 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 type="button"
                 disabled={!bulkGuestExpirationValue}
                 onClick={() => handleSetAllGuestExpiration(bulkGuestExpirationValue)}
-                className="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-accent-500 text-on-accent font-bold text-sm disabled:opacity-50"
               >
                 Für alle Gäste festlegen
               </button>
               <button
                 type="button"
                 onClick={() => handleSetAllGuestExpiration(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-sm"
+                className="px-4 py-2 rounded-xl bg-graphite-800 text-graphite-200 text-sm"
               >
                 Unbegrenzt
               </button>
               <button
                 type="button"
                 onClick={() => setShowBulkGuestExpirationModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 text-sm"
+                className="px-4 py-2 rounded-xl bg-graphite-800 text-graphite-400 text-sm"
               >
                 Abbrechen
               </button>

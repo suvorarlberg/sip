@@ -53,30 +53,30 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite-950/80 backdrop-blur-md animate-in fade-in">
+      <div className="relative w-full max-w-xl bg-graphite-900 border border-graphite-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-graphite-800">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30">
+            <div className="p-2 rounded-xl bg-accent-500/20 text-accent-400 border border-accent-500/30">
               <FilePlus className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold">Neuen Antrag einreichen</h2>
-              <p className="text-xs text-slate-400">Als {currentUserName} verfassen</p>
+              <p className="text-xs text-graphite-400">Als {currentUserName} verfassen</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-graphite-400 hover:text-white hover:bg-graphite-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {parentAntrag && (
-          <div className="mb-4 p-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center gap-2.5 text-xs text-sky-300">
-            <Info className="w-4 h-4 shrink-0 text-sky-400" />
+          <div className="mb-4 p-3 rounded-2xl bg-accent-500/10 border border-accent-500/30 flex items-center gap-2.5 text-xs text-accent-300">
+            <Info className="w-4 h-4 shrink-0 text-accent-400" />
             <span>
               Bezieht sich auf aktuellen Antrag: <strong>{parentAntrag.title}</strong>
             </span>
@@ -92,7 +92,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Antragstyp Auswahl */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-graphite-300 mb-2">
               Antragstyp wählen
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -114,12 +114,12 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
                       onClick={() => setType(t)}
                       className={`py-2 px-2.5 rounded-xl text-left border transition cursor-pointer flex flex-col justify-between ${
                         isSelected
-                          ? 'bg-sky-500/20 border-sky-400 text-sky-200 shadow-md shadow-sky-500/10'
-                          : 'bg-slate-800/60 border-slate-700 hover:border-slate-600 text-slate-300'
+                          ? 'bg-accent-500/20 border-accent-400 text-accent-200'
+                          : 'bg-graphite-800/60 border-graphite-700 hover:border-graphite-600 text-graphite-300'
                       }`}
                     >
                       <span className="font-bold text-xs">{conf.shortLabel}</span>
-                      <span className="text-[10px] text-slate-400 line-clamp-1">{conf.label}</span>
+                      <span className="text-[10px] text-graphite-400 line-clamp-1">{conf.label}</span>
                     </button>
                   );
                 })}
@@ -128,7 +128,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
 
           {/* Zeile / Paragraf */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Bezug (Zeile, Absatz oder Paragraf)
             </label>
             <input
@@ -136,19 +136,19 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
               value={lineOrParagraph}
               onChange={(e) => setLineOrParagraph(e.target.value)}
               placeholder="z.B. Zeile 45-48 oder § 4 Abs. 2 (optional)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
             />
           </div>
 
           {isStrategieLeader && (
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-graphite-300 mb-1">
                 Optional zuweisen an
               </label>
               <select
                 value={claimedBy}
                 onChange={(e) => setClaimedBy(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
               >
                 <option value="">Ungeclaimt lassen</option>
                 {assigneeOptions.map((name) => (
@@ -162,7 +162,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
 
           {/* Titel */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Antragstitel / Kurzbeschreibung *
             </label>
             <input
@@ -171,13 +171,13 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="z.B. ÄA zu Antrag 3: Streichung der Pflichtklausel"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
             />
           </div>
 
           {/* Ausformulierung */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Genaue Formulierung / Text des Antrags *
             </label>
             <textarea
@@ -186,13 +186,13 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Formuliere hier den genauen Text, der geändert, ergänzt oder gestrichen werden soll, sowie die Begründung..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
             />
           </div>
 
           {/* Hinweis zur Freigabe */}
-          <div className="p-3 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-start gap-2.5 text-xs text-slate-300">
-            <Info className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+          <div className="p-3 rounded-2xl bg-graphite-800/80 border border-graphite-700/80 flex items-start gap-2.5 text-xs text-graphite-300">
+            <Info className="w-4 h-4 text-accent-400 shrink-0 mt-0.5" />
             <span>
               {isStrategieLeader
                 ? 'Du bist als Strategieführung eingeloggt: Der Antrag wird direkt freigegeben.'
@@ -200,17 +200,17 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-graphite-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="px-4 py-2.5 rounded-xl text-sm font-medium text-graphite-400 hover:text-white hover:bg-graphite-800 transition"
             >
               Abbrechen
             </button>
             <button
               type="submit"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Antrag einreichen</span>

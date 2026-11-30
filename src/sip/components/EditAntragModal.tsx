@@ -39,16 +39,16 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite-950/80 backdrop-blur-md animate-in fade-in">
+      <div className="relative w-full max-w-xl bg-graphite-900 border border-graphite-800 rounded-3xl p-6 sm:p-7 shadow-2xl text-white max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-graphite-800">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
               <Edit3 className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold">Antrag bearbeiten (Strategieführung)</h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-graphite-400">
                 Eingereicht von: {antrag.author}
               </p>
             </div>
@@ -56,7 +56,7 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-graphite-400 hover:text-white hover:bg-graphite-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -65,13 +65,13 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-graphite-300 mb-1">
                 Antragstyp
               </label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as AntragType)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
               >
                 {(Object.keys(ANTRAG_TYPE_CONFIG) as AntragType[]).map((t) => (
                   <option key={t} value={t}>
@@ -82,13 +82,13 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-graphite-300 mb-1">
                 Freigabe-Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as any)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+                className="w-full px-3 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
               >
                 <option value="approved">Freigegeben (im Plenum sichtbar)</option>
                 <option value="pending_approval">Wartet auf Prüfung (Pending)</option>
@@ -99,7 +99,7 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Bezug (Zeile, Absatz, TOP)
             </label>
             <input
@@ -107,12 +107,12 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               value={lineOrParagraph}
               onChange={(e) => setLineOrParagraph(e.target.value)}
               placeholder="z.B. Zeile 45-48"
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Titel des Antrags
             </label>
             <input
@@ -120,12 +120,12 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Antragstext / Formulierung (redaktionell anpassen)
             </label>
             <textarea
@@ -133,12 +133,12 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               rows={4}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Geclaimed durch (Redner:in zuweisen oder leeren)
             </label>
             <input
@@ -146,12 +146,12 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               value={claimedBy}
               onChange={(e) => setClaimedBy(e.target.value)}
               placeholder="Name der Person oder leer lassen"
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
+            <label className="block text-xs font-semibold text-graphite-300 mb-1">
               Interne Strategienotiz zu diesem Antrag (nur Führung)
             </label>
             <input
@@ -159,11 +159,11 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               value={adminNotes}
               onChange={(e) => setAdminNotes(e.target.value)}
               placeholder="z.B. Nur einbringen wenn Fraktion X dagegen stimmt"
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-sm focus:outline-none focus:border-accent-500"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-between pt-4 border-t border-graphite-800">
             <button
               type="button"
               onClick={() => {
@@ -182,13 +182,13 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white"
+                className="px-4 py-2 rounded-xl text-xs font-medium text-graphite-400 hover:text-white"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md cursor-pointer"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm shadow-md cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>Änderungen speichern</span>

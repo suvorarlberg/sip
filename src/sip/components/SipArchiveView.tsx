@@ -399,7 +399,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-indigo-950/40 border-2 border-amber-500/30 rounded-3xl p-5 sm:p-7 shadow-xl">
+      <div className="bg-gradient-to-r from-amber-950/40 via-graphite-900 to-accent-950/40 border-2 border-amber-500/30 rounded-3xl p-5 sm:p-7 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -413,7 +413,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
             <h2 className="text-xl sm:text-2xl font-black text-white">
               SiP Sitzungs-Archiv & Protokolle
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-graphite-300 mt-1 max-w-2xl leading-relaxed">
               Hier werden vergangene Schüler:innenparlamente sicher gespeichert. Du kannst
               historische Anträge und Wortmeldungen einsehen oder das lückenlose Audit-Protokoll
               (wer hat wann was eingereicht/geändert) exportieren.
@@ -425,7 +425,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
               type="button"
               onClick={handleArchiveNow}
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-bold text-xs sm:text-sm transition cursor-pointer shadow"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-graphite-800 hover:bg-graphite-700 text-amber-300 border border-amber-500/40 font-bold text-xs sm:text-sm transition cursor-pointer shadow"
               title="Sichert den aktuellen Stand der laufenden Sitzung im Archiv"
             >
               <Archive className="w-4 h-4" />
@@ -439,7 +439,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                 setNewDriveFolderUrl('');
                 setShowNewSessionModal(true);
               }}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-graphite-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Neues SiP starten...</span>
@@ -451,27 +451,27 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       {/* Archive List */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">
+          <h3 className="text-sm font-bold text-graphite-200 uppercase tracking-wider">
             Gespeicherte Sitzungen ({archives.length})
           </h3>
           <button
             type="button"
             onClick={loadArchives}
-            className="text-xs text-sky-400 hover:text-sky-300 font-semibold"
+            className="text-xs text-accent-400 hover:text-accent-300 font-semibold"
           >
             Aktualisieren
           </button>
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-slate-400 text-sm bg-slate-900 rounded-3xl border border-slate-800">
+          <div className="p-8 text-center text-graphite-400 text-sm bg-graphite-900 rounded-3xl border border-graphite-800">
             Lade Archiv...
           </div>
         ) : archives.length === 0 ? (
-          <div className="p-10 text-center bg-slate-900/60 rounded-3xl border border-slate-800 text-slate-400">
-            <Archive className="w-10 h-10 mx-auto text-slate-600 mb-2" />
-            <h4 className="font-bold text-slate-200">Noch keine archivierten SiPs vorhanden</h4>
-            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+          <div className="p-10 text-center bg-graphite-900/60 rounded-3xl border border-graphite-800 text-graphite-400">
+            <Archive className="w-10 h-10 mx-auto text-graphite-600 mb-2" />
+            <h4 className="font-bold text-graphite-200">Noch keine archivierten SiPs vorhanden</h4>
+            <p className="text-xs text-graphite-500 mt-1 max-w-md mx-auto">
               Klicke oben auf <strong>„Aktuelles SiP archivieren“</strong> oder starte ein neues
               SiP, um den bisherigen Verlauf hier dauerhaft zu sichern.
             </p>
@@ -481,7 +481,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
             {archives.map((item) => (
               <div
                 key={item.id}
-                className="bg-slate-900/90 border border-slate-800 hover:border-slate-700 rounded-3xl p-5 shadow-lg flex flex-col justify-between gap-4 transition"
+                className="bg-graphite-900/90 border border-graphite-800 hover:border-graphite-700 rounded-3xl p-5 shadow-lg flex flex-col justify-between gap-4 transition"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -493,7 +493,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                         year: 'numeric',
                       })}
                     </span>
-                    <span className="text-[11px] text-slate-500">
+                    <span className="text-[11px] text-graphite-500">
                       Archiviert von: {item.archivedBy}
                     </span>
                   </div>
@@ -502,26 +502,26 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                     {item.sessionTitle}
                   </h4>
 
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-graphite-400">
                     <span>📋 {item.antraegeCount} Anträge</span>
                     <span>⏱️ {item.activityCount} Protokoll-Einträge</span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-800">
+                <div className="flex items-center gap-2 pt-3 border-t border-graphite-800">
                   <button
                     type="button"
                     onClick={() => setInspectingArchive(item)}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-graphite-200 text-xs font-bold transition cursor-pointer"
                   >
-                    <Eye className="w-3.5 h-3.5 text-sky-400" />
+                    <Eye className="w-3.5 h-3.5 text-accent-400" />
                     <span>Anschauen</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => downloadSipProtocol(item.sessionData)}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-500/20 hover:bg-accent-500/30 border border-accent-500/40 text-accent-300 text-xs font-bold transition cursor-pointer"
                     title="Vollständiges Protokoll dieses SiPs als Textdatei exportieren"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -531,7 +531,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleDelete(item.id, item.sessionTitle)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                    className="p-2 rounded-xl bg-graphite-800 hover:bg-rose-500/20 text-graphite-400 hover:text-rose-400 transition cursor-pointer"
                     title="Archivierten Eintrag löschen"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -545,9 +545,9 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
       {/* Modal: Neues SiP starten */}
       {showNewSessionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-in fade-in overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-slate-900 border-2 border-amber-500/50 rounded-3xl p-5 sm:p-7 shadow-2xl text-white my-auto max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-800 shrink-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-graphite-950/85 backdrop-blur-md animate-in fade-in overflow-y-auto">
+          <div className="relative w-full max-w-2xl bg-graphite-900 border-2 border-amber-500/50 rounded-3xl p-5 sm:p-7 shadow-2xl text-white my-auto max-h-[92vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-graphite-800 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center shrink-0">
                   <PlusCircle className="w-5 h-5" />
@@ -564,7 +564,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewSessionModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-graphite-400 hover:text-white hover:bg-graphite-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -597,7 +597,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                 {/* Titel des neuen SiP */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <label className="block text-xs font-bold text-graphite-300 uppercase tracking-wider">
                       Name des neuen SiP:
                     </label>
                     <span className="text-[11px] text-amber-400/90 font-medium">
@@ -610,14 +610,14 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                     value={newSessionTitle}
                     onChange={(e) => setNewSessionTitle(e.target.value)}
                     placeholder="z.B. 1. Schüler:innenparlament (SiP) 2025/26"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-amber-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-sm focus:outline-none focus:border-amber-500"
                   />
                   <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    <span className="text-[11px] text-slate-400">Vorschlag:</span>
+                    <span className="text-[11px] text-graphite-400">Vorschlag:</span>
                     <button
                       type="button"
                       onClick={() => setNewSessionTitle(getNextSipTitle(currentSession.title))}
-                      className="px-2.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold transition cursor-pointer border border-slate-700"
+                      className="px-2.5 py-0.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-amber-300 text-[11px] font-bold transition cursor-pointer border border-graphite-700"
                     >
                       {getNextSipTitle(currentSession.title)}
                     </button>
@@ -627,10 +627,10 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                 {/* Import-Modus Auswahl: Lokaler Upload vs Google Drive */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    <label className="block text-xs font-bold text-graphite-300 uppercase tracking-wider">
                       Antragsmappe & Strategie importieren:
                     </label>
-                    <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+                    <div className="flex rounded-xl bg-graphite-950 p-1 border border-graphite-800">
                       <button
                         type="button"
                         onClick={() => {
@@ -641,8 +641,8 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                         }}
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                           importSourceMode === 'local'
-                            ? 'bg-amber-500 text-slate-950 shadow-sm'
-                            : 'text-slate-400 hover:text-white'
+                            ? 'bg-amber-500 text-graphite-950 shadow-sm'
+                            : 'text-graphite-400 hover:text-white'
                         }`}
                       >
                         <HardDrive className="w-3.5 h-3.5" />
@@ -653,7 +653,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
                   {/* 1. LOKALER UPLOAD */}
                   {importSourceMode === 'local' && (
-                    <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/30 via-slate-950 to-slate-900 border border-amber-500/40 space-y-4">
+                    <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-950/30 via-graphite-950 to-graphite-900 border border-amber-500/40 space-y-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <HardDrive className="w-4 h-4 text-amber-400" />
@@ -665,11 +665,11 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         {/* Box 1: Antragsmappe PDF */}
-                        <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-2.5">
+                        <div className="p-3.5 rounded-xl bg-graphite-900/90 border border-graphite-800 flex flex-col justify-between gap-2.5">
                           <div>
                             <div className="flex items-center justify-between mb-1">
                               <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                                <FileText className="w-4 h-4 text-sky-400" />
+                                <FileText className="w-4 h-4 text-accent-400" />
                                 <span>1. SiP Antragsmappe (.pdf)</span>
                               </span>
                               {localAntragsmappeFile && (
@@ -678,19 +678,19 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400 leading-relaxed">
+                            <p className="text-[11px] text-graphite-400 leading-relaxed">
                               Offizielle Antragsmappe als PDF. Die Geschäftsordnung (GO) am Ende
                               wird automatisch ignoriert.
                             </p>
                           </div>
 
                           {localAntragsmappeFile ? (
-                            <div className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/40 flex items-center justify-between gap-2">
+                            <div className="p-2.5 rounded-xl bg-graphite-950 border border-emerald-500/40 flex items-center justify-between gap-2">
                               <div className="truncate min-w-0">
                                 <span className="text-xs font-bold text-emerald-300 block truncate">
                                   📄 {localAntragsmappeFile.name}
                                 </span>
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-graphite-400">
                                   {(localAntragsmappeFile.size / 1024 / 1024).toFixed(2)} MB
                                 </span>
                               </div>
@@ -700,19 +700,19 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                                   setLocalAntragsmappeFile(null);
                                   setImportResult(null);
                                 }}
-                                className="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
+                                className="p-1 rounded-lg text-graphite-400 hover:text-rose-400 hover:bg-graphite-900 cursor-pointer"
                                 title="Datei entfernen"
                               >
                                 <X className="w-4 h-4" />
                               </button>
                             </div>
                           ) : (
-                            <label className="flex flex-col items-center justify-center border border-dashed border-sky-500/40 hover:border-sky-400 bg-slate-950/70 hover:bg-slate-950 rounded-xl p-3 cursor-pointer transition group">
-                              <FileUp className="w-5 h-5 text-sky-400 mb-1 group-hover:scale-110 transition-transform" />
-                              <span className="text-xs font-bold text-slate-200">
+                            <label className="flex flex-col items-center justify-center border border-dashed border-accent-500/40 hover:border-accent-400 bg-graphite-950/70 hover:bg-graphite-950 rounded-xl p-3 cursor-pointer transition group">
+                              <FileUp className="w-5 h-5 text-accent-400 mb-1 group-hover:scale-110 transition-transform" />
+                              <span className="text-xs font-bold text-graphite-200">
                                 Antragsmappe auswählen
                               </span>
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-[10px] text-graphite-400">
                                 Klicken zum Durchsuchen (.pdf)
                               </span>
                               <input
@@ -732,7 +732,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                         </div>
 
                         {/* Box 2: Strategieordner DOCX */}
-                        <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col justify-between gap-2.5">
+                        <div className="p-3.5 rounded-xl bg-graphite-900/90 border border-graphite-800 flex flex-col justify-between gap-2.5">
                           <div>
                             <div className="flex items-center justify-between mb-1">
                               <span className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -745,19 +745,19 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400 leading-relaxed">
+                            <p className="text-[11px] text-graphite-400 leading-relaxed">
                               Wähle den Ordner „Strategie“ als Ganzes oder markiere mehrere
                               Word-Dateien.
                             </p>
                           </div>
 
                           {localStrategieFiles.length > 0 ? (
-                            <div className="p-2.5 rounded-xl bg-slate-950 border border-purple-500/40 flex items-center justify-between gap-2">
+                            <div className="p-2.5 rounded-xl bg-graphite-950 border border-purple-500/40 flex items-center justify-between gap-2">
                               <div className="truncate min-w-0">
                                 <span className="text-xs font-bold text-purple-300 block truncate">
                                   📁 {localStrategieFolderName || 'Strategieordner'}
                                 </span>
-                                <span className="text-[10px] text-slate-400">
+                                <span className="text-[10px] text-graphite-400">
                                   {localStrategieFiles.length} Word-Dateien erkannt
                                 </span>
                               </div>
@@ -768,7 +768,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                                   setLocalStrategieFolderName('');
                                   setImportResult(null);
                                 }}
-                                className="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-900 cursor-pointer"
+                                className="p-1 rounded-lg text-graphite-400 hover:text-rose-400 hover:bg-graphite-900 cursor-pointer"
                                 title="Dateien entfernen"
                               >
                                 <X className="w-4 h-4" />
@@ -823,37 +823,37 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => folderInputRef.current?.click()}
-                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-purple-500/40 hover:border-purple-400 bg-slate-950/70 hover:bg-slate-950 rounded-xl p-3 cursor-pointer transition group"
+                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-purple-500/40 hover:border-purple-400 bg-graphite-950/70 hover:bg-graphite-950 rounded-xl p-3 cursor-pointer transition group"
                               >
                                 <FolderOpen className="w-5 h-5 text-purple-400 mb-1 group-hover:scale-110 transition-transform" />
-                                <span className="text-xs font-bold text-slate-200">
+                                <span className="text-xs font-bold text-graphite-200">
                                   Ordner auswählen
                                 </span>
-                                <span className="text-[10px] text-slate-400">Ganzer Ordner</span>
+                                <span className="text-[10px] text-graphite-400">Ganzer Ordner</span>
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => filesInputRef.current?.click()}
-                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-slate-700 hover:border-slate-500 bg-slate-950/70 hover:bg-slate-950 rounded-xl p-3 cursor-pointer transition group"
+                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-graphite-700 hover:border-graphite-500 bg-graphite-950/70 hover:bg-graphite-950 rounded-xl p-3 cursor-pointer transition group"
                               >
-                                <FileUp className="w-5 h-5 text-slate-400 mb-1 group-hover:scale-110 transition-transform" />
-                                <span className="text-xs font-bold text-slate-300">
+                                <FileUp className="w-5 h-5 text-graphite-400 mb-1 group-hover:scale-110 transition-transform" />
+                                <span className="text-xs font-bold text-graphite-300">
                                   Dateien wählen
                                 </span>
-                                <span className="text-[10px] text-slate-400">Einzelne .docx</span>
+                                <span className="text-[10px] text-graphite-400">Einzelne .docx</span>
                               </button>
                             </div>
                           )}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-emerald-500/30 bg-slate-900/90 p-3.5">
+                      <div className="rounded-xl border border-emerald-500/30 bg-graphite-900/90 p-3.5">
                         <div className="mb-2 text-xs font-bold text-white">
                           Geschäftsordnung (GO, PDF)
                         </div>
 
                         {localGoFile ? (
-                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-slate-950 p-2.5">
+                          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-graphite-950 p-2.5">
                             <span className="truncate text-xs text-emerald-300">
                               {localGoFile.name}
                             </span>
@@ -863,7 +863,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                                 setLocalGoFile(null);
                                 setImportResult(null);
                               }}
-                              className="rounded-lg p-1 text-slate-400 hover:bg-slate-900 hover:text-rose-400"
+                              className="rounded-lg p-1 text-graphite-400 hover:bg-graphite-900 hover:text-rose-400"
                               aria-label="GO-Datei entfernen"
                             >
                               <X className="h-4 w-4" />
@@ -881,13 +881,13 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                               }
                               event.target.value = '';
                             }}
-                            className="block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-3 file:py-2 file:text-emerald-300"
+                            className="block w-full text-xs text-graphite-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-3 file:py-2 file:text-emerald-300"
                           />
                         )}
                       </div>
                       {/* Analyse Button */}
                       <div className="flex items-center justify-between pt-1">
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-graphite-400">
                           Dateien werden im Browser analysiert & anschließend sicher im
                           PocketBase-Server gespeichert.
                         </p>
@@ -900,7 +900,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                               localStrategieFiles.length === 0)
                           }
                           onClick={handleAnalyzeLocalFiles}
-                          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-40 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 transition cursor-pointer shrink-0"
+                          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 disabled:opacity-40 text-on-accent font-bold text-xs shadow-md shadow-amber-500/20 transition cursor-pointer shrink-0"
                         >
                           <Sparkles className="w-4 h-4" />
                           <span>
@@ -913,7 +913,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
                   {/* Gemeinsamer Ladebalken während Analyse / Upload */}
                   {isProcessingFiles && importProgress && (
-                    <div className="p-4 rounded-2xl bg-slate-900/90 border border-amber-500/40 space-y-2.5 animate-in fade-in">
+                    <div className="p-4 rounded-2xl bg-graphite-900/90 border border-amber-500/40 space-y-2.5 animate-in fade-in">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-amber-300 flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4 text-amber-400 animate-spin" />
@@ -923,20 +923,20 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                               : 'Verarbeitung läuft...'}
                           </span>
                         </span>
-                        <span className="font-mono font-bold text-white bg-slate-950 px-2 py-0.5 rounded-lg border border-amber-500/30">
+                        <span className="font-mono font-bold text-white bg-graphite-950 px-2 py-0.5 rounded-lg border border-amber-500/30">
                           {importProgress.percent}%
                         </span>
                       </div>
 
-                      <div className="w-full bg-slate-950 rounded-full h-3 overflow-hidden border border-slate-800 p-0.5 shadow-inner">
+                      <div className="w-full bg-graphite-950 rounded-full h-3 overflow-hidden border border-graphite-800 p-0.5 shadow-inner">
                         <div
-                          className="bg-gradient-to-r from-amber-500 via-sky-500 to-emerald-400 h-full rounded-full transition-all duration-200 ease-out shadow-sm shadow-amber-500/50"
+                          className="bg-gradient-to-r from-amber-500 via-accent-500 to-emerald-400 h-full rounded-full transition-all duration-200 ease-out shadow-sm shadow-amber-500/50"
                           style={{ width: `${importProgress.percent}%` }}
                         />
                       </div>
 
                       <p
-                        className="text-[11px] text-slate-300 truncate"
+                        className="text-[11px] text-graphite-300 truncate"
                         title={importProgress.statusText}
                       >
                         {importProgress.statusText}
@@ -970,18 +970,18 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 mt-3 border-t border-slate-800 shrink-0">
+              <div className="flex items-center justify-end gap-3 pt-3 mt-3 border-t border-graphite-800 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowNewSessionModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-graphite-400 hover:text-white cursor-pointer"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-on-accent font-bold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer"
                 >
                   {isSubmitting
                     ? 'Wird initialisiert...'

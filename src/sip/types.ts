@@ -171,27 +171,27 @@ export const ANTRAG_TYPE_CONFIG: Record<
   HAUPTANTRAG: {
     label: 'Hauptantrag',
     shortLabel: 'Hauptantrag',
-    badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+    badgeColor: 'bg-accent-500/20 text-accent-300 border-accent-500/40',
     description: 'Offizieller Hauptantrag / Beschlussantrag im Plenum',
   },
 
   DIREKTE_FRAGE: {
     label: 'direkte Frage',
     shortLabel: 'DF',
-    badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+    badgeColor: 'bg-accent-500/20 text-accent-300 border-accent-500/40',
     description: 'direkte Frage an den/die Antragssteller/in',
   },
 
   WM: {
     label: 'Wortmeldung',
     shortLabel: 'WM',
-    badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+    badgeColor: 'bg-graphite-700/60 text-graphite-100 border-graphite-500/60',
     description: 'Allgemeine Wortmeldung zur laufenden Debatte',
   },
   AAA: {
     label: 'Abänderungsantrag',
     shortLabel: 'ÄA',
-    badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+    badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
     description: 'Änderung an einer bestimmten Textpassage / Zeile',
   },
   EA: {
@@ -221,7 +221,7 @@ export const ANTRAG_TYPE_CONFIG: Record<
   SONSTIGES: {
     label: 'Sonstiger Antrag / GO-Antrag',
     shortLabel: 'GO / Sonst.',
-    badgeColor: 'bg-slate-700 text-slate-300 border-slate-600',
+    badgeColor: 'bg-graphite-700 text-graphite-300 border-graphite-600',
     description: 'Geschäftsordnungsantrag oder sonstiger Antrag',
   },
 };

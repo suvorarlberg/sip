@@ -18,31 +18,31 @@ export const BlurryMotionModal: React.FC<BlurryMotionModalProps> = ({
 
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="relative w-full max-w-lg bg-slate-900/95 border-2 border-sky-500/60 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-sky-500/20 text-white overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite-950/80 backdrop-blur-xl animate-in fade-in duration-300">
+      <div className="relative w-full max-w-lg bg-graphite-900/95 border-2 border-accent-500/60 rounded-3xl p-6 sm:p-8 shadow-2xl text-white overflow-hidden">
         {/* Glow Effects */}
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -left-24 w-48 h-48 bg-accent-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-accent-500/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center text-center">
           {/* Badge & Icon */}
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-400 mb-4 animate-bounce">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent-500/20 border border-accent-400/40 text-accent-400 mb-4 animate-bounce">
             <AlertCircle className="w-8 h-8" />
           </div>
 
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1">
+          <span className="text-xs font-bold uppercase tracking-wider text-accent-400 mb-1">
             Plenum aufgerufen
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-3">
             Neuer Antrag aufgerufen!
           </h2>
 
-          <p className="text-slate-300 text-sm mb-5">
+          <p className="text-graphite-300 text-sm mb-5">
             Die Strategieführung hat soeben einen neuen Antrag im Plenum zur Behandlung aktiviert:
           </p>
 
           {/* Antrag Preview Box */}
-          <div className="w-full text-left bg-slate-950/70 border border-slate-800 rounded-2xl p-4 mb-6 shadow-inner">
+          <div className="w-full text-left bg-graphite-950/70 border border-graphite-800 rounded-2xl p-4 mb-6 shadow-inner">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <span
                 className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border ${typeConfig.badgeColor}`}
@@ -50,39 +50,39 @@ export const BlurryMotionModal: React.FC<BlurryMotionModalProps> = ({
                 {typeConfig.shortLabel} • {typeConfig.label}
               </span>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-sky-300 bg-sky-950/60 border border-sky-500/30 px-2 py-0.5 rounded-lg">
+                <span className="text-[11px] font-semibold text-accent-300 bg-accent-950/60 border border-accent-500/30 px-2 py-0.5 rounded-lg">
                   Antragsteller:in: <strong className="text-white">{antrag.author}</strong>
                 </span>
                 {antrag.lineOrParagraph && (
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-graphite-800 text-graphite-300 border border-graphite-700">
                     📍 {antrag.lineOrParagraph}
                   </span>
                 )}
               </div>
             </div>
 
-            <h3 className="font-bold text-base text-slate-100 mb-1.5 leading-snug">
+            <h3 className="font-bold text-base text-graphite-100 mb-1.5 leading-snug">
               {antrag.title}
             </h3>
 
             {antrag.forderungspunkte && antrag.forderungspunkte.length > 0 ? (
               <div className="mb-2">
-                <span className="text-[11px] font-bold text-sky-400 block mb-1">
+                <span className="text-[11px] font-bold text-accent-400 block mb-1">
                   🎯 {antrag.forderungspunkte.length} konkrete Forderungspunkte:
                 </span>
-                <p className="text-xs text-slate-300 line-clamp-2">
+                <p className="text-xs text-graphite-300 line-clamp-2">
                   • {antrag.forderungspunkte[0]}
                   {antrag.forderungspunkte.length > 1 ? ` (+ ${antrag.forderungspunkte.length - 1} weitere)` : ''}
                 </p>
               </div>
             ) : (
-              <p className="text-xs text-slate-400 line-clamp-3 italic">
+              <p className="text-xs text-graphite-400 line-clamp-3 italic">
                 "{antrag.content}"
               </p>
             )}
 
             {antrag.claimedBy && (
-              <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+              <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Bereits geclaimed von: <strong>{antrag.claimedBy}</strong></span>
               </div>
@@ -94,7 +94,7 @@ export const BlurryMotionModal: React.FC<BlurryMotionModalProps> = ({
             <button
               type="button"
               onClick={onViewNow}
-              className="flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-slate-950 font-bold shadow-lg shadow-sky-500/30 transition transform hover:-translate-y-0.5 cursor-pointer text-sm sm:text-base"
+              className="flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold transition transform hover:-translate-y-0.5 cursor-pointer text-sm sm:text-base"
             >
               <Eye className="w-4 h-4" />
               <span>Jetzt ansehen</span>
@@ -103,7 +103,7 @@ export const BlurryMotionModal: React.FC<BlurryMotionModalProps> = ({
             <button
               type="button"
               onClick={onDismiss}
-              className="flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-slate-300 hover:text-white font-medium transition cursor-pointer text-sm sm:text-base"
+              className="flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-graphite-800/80 hover:bg-graphite-700/80 border border-graphite-700 text-graphite-300 hover:text-white font-medium transition cursor-pointer text-sm sm:text-base"
             >
               <Clock className="w-4 h-4" />
               <span>Später</span>

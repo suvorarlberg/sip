@@ -23,9 +23,9 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
   primary:
-    'bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500/40 shadow-md shadow-indigo-950/50',
+    'bg-accent-600 hover:bg-accent-500 text-on-accent border border-accent-500/40',
   secondary:
-    'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700',
+    'bg-graphite-800 hover:bg-graphite-700 text-graphite-100 border border-graphite-700',
   success:
     'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500/40 shadow-md shadow-emerald-950/50',
   danger:
@@ -33,9 +33,9 @@ const VARIANT_STYLES: Record<ButtonVariant, string> = {
   warning:
     'bg-amber-600 hover:bg-amber-500 text-white border border-amber-500/40 shadow-md shadow-amber-950/50',
   ghost:
-    'bg-transparent hover:bg-slate-800/70 text-slate-300 hover:text-white border border-transparent',
+    'bg-transparent hover:bg-graphite-800/70 text-graphite-300 hover:text-white border border-transparent',
   outline:
-    'bg-slate-900/60 hover:bg-slate-800/80 text-slate-200 border border-slate-700/80 hover:border-slate-600',
+    'bg-graphite-900/60 hover:bg-graphite-800/80 text-graphite-200 border border-graphite-700/80 hover:border-graphite-600',
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {

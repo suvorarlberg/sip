@@ -123,7 +123,7 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                 ? 'Alle Strategie-Einträge sind eindeutig einem Hauptantrag zugeordnet!'
                 : `${matchingStats.unmatchedCount} Strategie-Einträge benötigen deine manuelle Zuordnung`}
             </h4>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-graphite-400">
               Erkannt: <strong>{hauptantraege.length} Hauptanträge</strong> •{' '}
               <span className="text-emerald-400">{matchingStats.exactCount} exakt</span> •{' '}
               <span className="text-amber-300">{matchingStats.fuzzyCount} Ähnlichkeit</span> •{' '}
@@ -154,16 +154,16 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
       </GlassCard>
 
       {nebenantraege.length > 0 && (
-        <div className="bg-slate-950/80 border border-slate-800 rounded-2xl overflow-hidden">
-          <div className="grid grid-cols-12 gap-3 px-4 py-2.5 bg-slate-900 border-b border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="bg-graphite-950/80 border border-graphite-800 rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-12 gap-3 px-4 py-2.5 bg-graphite-900 border-b border-graphite-800 text-[11px] font-bold uppercase tracking-wider text-graphite-400">
             <div className="col-span-5">Strategie-Eintrag (aus DOCX)</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-5">Zugeordneter Hauptantrag (aus PDF)</div>
           </div>
 
-          <div className="divide-y divide-slate-800/70 max-h-[42vh] overflow-y-auto">
+          <div className="divide-y divide-graphite-800/70 max-h-[42vh] overflow-y-auto">
             {filteredNebenantraege.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-graphite-400">
                 Keine Einträge in diesem Filter. Alle Zuordnungen sind eindeutig geklärt!
               </div>
             ) : (
@@ -194,9 +194,9 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                           </Badge>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 line-clamp-1">{sub.content}</p>
+                      <p className="text-[11px] text-graphite-400 line-clamp-1">{sub.content}</p>
                       {(sub.targetMotionTitle || sub.targetMotionNumber !== undefined) && (
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-[10px] text-graphite-500">
                           Quelle DOCX:{' '}
                           {sub.targetMotionNumber ? `#${sub.targetMotionNumber} ` : ''}
                           {sub.targetMotionTitle || ''}
@@ -213,14 +213,14 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
 
                     <div className="md:col-span-5 flex flex-col gap-1.5">
                       <div className="flex items-center gap-2">
-                        <Link2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <Link2 className="w-3.5 h-3.5 text-graphite-400 shrink-0" />
                         <select
                           value={sub.parentAntragId || ''}
                           onChange={(e) => handleReassignSubMotion(sub.id, e.target.value, false)}
-                          className={`w-full bg-slate-900 border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none ${
+                          className={`w-full bg-graphite-900 border rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none ${
                             !sub.parentAntragId
                               ? 'border-rose-500/70 text-rose-200'
-                              : 'border-slate-700 focus:border-indigo-500'
+                              : 'border-graphite-700 focus:border-accent-500'
                           }`}
                         >
                           <option value="">-- Bitte Hauptantrag wählen --</option>
@@ -239,7 +239,7 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                             onClick={() =>
                               handleReassignSubMotion(sub.id, sub.parentAntragId!, true)
                             }
-                            className="text-[10px] text-indigo-400 hover:text-indigo-300 text-left pl-5 cursor-pointer"
+                            className="text-[10px] text-accent-400 hover:text-accent-300 text-left pl-5 cursor-pointer"
                           >
                             ↳ Auswahl für alle Einträge aus „
                             {sub.targetMotionTitle || `Antrag ${sub.targetMotionNumber}`}“

@@ -1,3 +1,4 @@
+import { openSipDocument, withFileToken } from '../utils/sipDocumentService';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -52,7 +53,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       setCurrentPage(1);
 
       try {
-        const response = await fetch(url);
+        const response = await fetch(await withFileToken(url));
         if (!response.ok) {
           throw new Error(`Download fehlgeschlagen (HTTP ${response.status}: ${response.statusText})`);
         }
@@ -211,10 +212,10 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col rounded-2xl border border-slate-800 bg-slate-900 shadow-xl overflow-hidden ${className}`}
+      className={`flex flex-col rounded-2xl border border-graphite-800 bg-graphite-900 shadow-xl overflow-hidden ${className}`}
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/80 px-4 py-3 backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-graphite-800 bg-graphite-950/80 px-4 py-3 backdrop-blur-md">
         {/* Titel & Status */}
         <div className="flex items-center gap-2 min-w-0">
           <FileText className="h-5 w-5 shrink-0 text-emerald-400" />
@@ -227,18 +228,18 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Seiten-Navigation */}
           {numPages > 0 && (
-            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/80 p-1">
+            <div className="flex items-center gap-1 rounded-xl border border-graphite-800 bg-graphite-900/80 p-1">
               <button
                 type="button"
                 onClick={handlePrevPage}
                 disabled={currentPage <= 1}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
                 title="Vorherige Seite"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
-              <span className="px-2 text-xs font-semibold text-slate-300 whitespace-nowrap">
+              <span className="px-2 text-xs font-semibold text-graphite-300 whitespace-nowrap">
                 Seite <span className="text-emerald-400 font-bold">{currentPage}</span> von{' '}
                 {numPages}
               </span>
@@ -247,7 +248,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 type="button"
                 onClick={handleNextPage}
                 disabled={currentPage >= numPages}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
                 title="Nächste Seite"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -257,12 +258,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
 
           {/* Zoom-Steuerung */}
           {numPages > 0 && (
-            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/80 p-1">
+            <div className="flex items-center gap-1 rounded-xl border border-graphite-800 bg-graphite-900/80 p-1">
               <button
                 type="button"
                 onClick={handleZoomOut}
                 disabled={scale <= 0.5}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-white disabled:opacity-30"
                 title="Verkleinern"
               >
                 <ZoomOut className="h-4 w-4" />
@@ -271,7 +272,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <button
                 type="button"
                 onClick={handleResetZoom}
-                className="px-2 py-1 text-xs font-mono font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg"
+                className="px-2 py-1 text-xs font-mono font-semibold text-graphite-300 hover:text-white hover:bg-graphite-800 rounded-lg"
                 title="100% Zoom"
               >
                 {Math.round(scale * 100)}%
@@ -281,7 +282,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 type="button"
                 onClick={handleZoomIn}
                 disabled={scale >= 3.0}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-30"
+                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-white disabled:opacity-30"
                 title="Vergrößern"
               >
                 <ZoomIn className="h-4 w-4" />
@@ -290,7 +291,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <button
                 type="button"
                 onClick={handleFitWidth}
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-emerald-400"
+                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-emerald-400"
                 title="An Fensterbreite anpassen"
               >
                 <Maximize2 className="h-4 w-4" />
@@ -305,7 +306,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 href={blobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition"
+                className="flex items-center gap-1 rounded-xl border border-graphite-800 bg-graphite-900/80 px-2.5 py-1.5 text-xs font-semibold text-graphite-300 hover:bg-graphite-800 hover:text-white transition"
                 title="In neuem Browser-Tab öffnen"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -317,7 +318,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <a
                 href={blobUrl}
                 download={title.endsWith('.pdf') ? title : `${title}.pdf`}
-                className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition"
+                className="flex items-center gap-1 rounded-xl border border-graphite-800 bg-graphite-900/80 px-2.5 py-1.5 text-xs font-semibold text-graphite-300 hover:bg-graphite-800 hover:text-white transition"
                 title="PDF herunterladen"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -329,12 +330,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       </div>
 
       {/* PDF Viewport Area */}
-      <div className="relative flex-1 min-h-[550px] max-h-[82vh] overflow-auto bg-slate-950 p-4 sm:p-6 flex items-start justify-center">
+      <div className="relative flex-1 min-h-[550px] max-h-[82vh] overflow-auto bg-graphite-950 p-4 sm:p-6 flex items-start justify-center">
         {/* Ladeanzeige */}
         {isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/80 z-10 backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-graphite-950/80 z-10 backdrop-blur-sm">
             <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-            <p className="text-xs sm:text-sm font-medium text-slate-300">
+            <p className="text-xs sm:text-sm font-medium text-graphite-300">
               Geschäftsordnung wird geladen...
             </p>
           </div>
@@ -345,12 +346,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
           <div className="flex flex-col items-center justify-center gap-3 p-8 text-center max-w-md my-auto">
             <AlertCircle className="h-10 w-10 text-rose-400" />
             <h3 className="text-base font-bold text-white">Laden fehlgeschlagen</h3>
-            <p className="text-xs text-slate-400">{error}</p>
+            <p className="text-xs text-graphite-400">{error}</p>
             <div className="flex gap-2 mt-2">
               <button
                 type="button"
                 onClick={() => setScale((s) => s)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-xs font-semibold text-white transition"
               >
                 <RotateCw className="h-3.5 w-3.5" />
                 <span>Erneut versuchen</span>
@@ -358,6 +359,10 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               {url && (
                 <a
                   href={url}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void openSipDocument(url);
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition"
@@ -378,7 +383,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         >
           <canvas
             ref={canvasRef}
-            className="rounded-sm shadow-2xl ring-1 ring-slate-800 bg-white"
+            className="rounded-sm shadow-2xl ring-1 ring-graphite-800 bg-white"
           />
         </div>
       </div>

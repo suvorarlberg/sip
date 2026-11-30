@@ -100,3 +100,38 @@ export async function deleteSipDocument(documentId: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Ergänzt ein kurzlebiges Datei-Token für geschützte Dateien (Option „Protected“ in PocketBase).
+ * Nur für Dateien des eigenen Servers, damit das Token nie an fremde Adressen geht.
+ * Das Ergebnis nie speichern, immer erst beim Öffnen erzeugen.
+ */
+export async function withFileToken(url: string): Promise<string> {
+  const target = new URL(url, window.location.href);
+  if (
+    target.origin !== new URL(POCKETBASE_URL).origin ||
+    !target.pathname.startsWith('/api/files/') ||
+    !pb.authStore.isValid
+  ) {
+    return url;
+  }
+  target.searchParams.set('token', await pb.files.getToken({ requestKey: null }));
+  return target.toString();
+}
+
+/** Öffnet ein Dokument in einem neuen Tab. Der Tab öffnet sofort, sonst blockiert ihn der Browser. */
+export async function openSipDocument(url: string): Promise<void> {
+  // Die Adresse stammt aus gemeinsam bearbeitbaren Daten: kein „javascript:“ o. Ä. zulassen
+  if (!/^https?:$/.test(new URL(url, window.location.href).protocol)) return;
+  const tab = window.open('', '_blank');
+  if (tab) tab.opener = null;
+  try {
+    const target = await withFileToken(url);
+    if (tab) tab.location.replace(target);
+    else window.location.assign(target);
+  } catch (err) {
+    tab?.close();
+    console.error('Dokument konnte nicht geöffnet werden:', err);
+    alert('Das Dokument konnte nicht geöffnet werden. Bitte versuche es erneut.');
+  }
+}

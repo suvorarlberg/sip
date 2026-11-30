@@ -12,14 +12,11 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import suLogo from './assets/su-logo.png';
-import {
-  DEFAULT_ADMIN_PASSWORD_HASH,
-  DEFAULT_DEV_BYPASS_HASH,
-  verifySipPassword,
-} from './utils/passwordHash';
+import { MemberAccount } from './types';
+import { authenticateWithPocketBaseUsers, clearPocketBaseAuth } from './utils/pocketbaseAuth';
 
 interface MaintenanceViewProps {
-  onBypass?: () => void;
+  onBypass: (account: MemberAccount) => void;
   estimatedTime?: string;
 }
 
@@ -29,7 +26,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 }) => {
   const [showAdminBypass, setShowAdminBypass] = useState(false);
   const [bypassKey, setBypassKey] = useState('');
-  const [bypassError, setBypassError] = useState(false);
+  const [bypassUser, setBypassUser] = useState('admin');
+  const [bypassError, setBypassError] = useState<string | null>(null);
+  const [bypassCode, setBypassCode] = useState('');
+  const [needsCode, setNeedsCode] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleManualRefresh = () => {
@@ -39,29 +40,34 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
     }, 600);
   };
 
-  const handleBypassSubmit = (e: React.FormEvent) => {
+  const handleBypassSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Default fallback bypass key for admin testing during maintenance
-    if (
-      verifySipPassword(bypassKey, DEFAULT_DEV_BYPASS_HASH) ||
-      verifySipPassword(bypassKey, DEFAULT_ADMIN_PASSWORD_HASH)
-    ) {
-      if (onBypass) {
-        onBypass();
-      } else {
-        localStorage.setItem('sip_maintenance_bypass', 'true');
-        window.location.reload();
-      }
+    if (isChecking) return;
+    setIsChecking(true);
+    setBypassError(null);
+    const result = await authenticateWithPocketBaseUsers(
+      bypassUser,
+      bypassKey,
+      needsCode ? bypassCode : undefined,
+    );
+    setIsChecking(false);
+    setBypassCode('');
+    if (result.account?.role === 'admin') {
+      onBypass(result.account);
+    } else if (result.account) {
+      clearPocketBaseAuth();
+      setBypassError('Dafür brauchst du ein Admin-Konto.');
     } else {
-      setBypassError(true);
+      setNeedsCode(Boolean(result.needsCode));
+      setBypassError(result.errorReason ?? null);
     }
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between overflow-hidden selection:bg-indigo-500 selection:text-white">
+    <div className="relative min-h-screen bg-graphite-950 text-graphite-100 flex flex-col justify-between overflow-hidden selection:bg-accent-500 selection:text-on-accent">
       {/* Background Glow & Ambient Elements */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-sky-500/15 via-indigo-500/20 to-purple-600/10 rounded-full blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-10 w-[450px] h-[450px] bg-indigo-600/10 rounded-full blur-[100px]" />
+      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-accent-500/15 via-accent-500/20 to-purple-600/10 rounded-full blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-10 w-[450px] h-[450px] bg-accent-600/10 rounded-full blur-[100px]" />
 
       {/* Header Bar */}
       <header className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
@@ -77,7 +83,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
           />
           <div>
             <span className="font-bold tracking-tight text-white text-base">SiP Parlament</span>
-            <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-950/80 border border-indigo-500/30 text-indigo-300">
+            <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-950/80 border border-accent-500/30 text-accent-300">
               System Update
             </span>
           </div>
@@ -86,9 +92,9 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
         <button
           onClick={handleManualRefresh}
           disabled={isRefreshing}
-          className="flex items-center gap-2 text-xs font-medium text-slate-400 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800 rounded-lg px-3 py-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+          className="flex items-center gap-2 text-xs font-medium text-graphite-400 hover:text-white bg-graphite-900/60 hover:bg-graphite-800/80 border border-graphite-800 rounded-lg px-3 py-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-sky-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-accent-400' : ''}`} />
           <span>Status aktualisieren</span>
         </button>
       </header>
@@ -103,38 +109,38 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 
         {/* Central Icon */}
         <div className="relative mb-6">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-sky-500/10 border border-indigo-500/30 flex items-center justify-center shadow-xl shadow-indigo-950/50">
-            <Wrench className="w-10 h-10 text-indigo-400" />
+          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-accent-500/20 to-accent-500/10 border border-accent-500/30 flex items-center justify-center shadow-xl">
+            <Wrench className="w-10 h-10 text-accent-400" />
           </div>
-          <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-slate-900 border border-sky-400/40 flex items-center justify-center shadow">
-            <Sparkles className="w-4 h-4 text-sky-400" />
+          <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-graphite-900 border border-accent-400/40 flex items-center justify-center shadow">
+            <Sparkles className="w-4 h-4 text-accent-400" />
           </div>
         </div>
 
         {/* Heading & Subtitle */}
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
           Das{' '}
-          <span className="bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-accent-400 via-accent-300 to-purple-400 bg-clip-text text-transparent">
             SiP-Portal
           </span>{' '}
           wird umgebaut.
         </h1>
 
         {/* Status Info Box */}
-        <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300">
-          <Clock className="w-4 h-4 text-indigo-400 shrink-0" />
+        <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-graphite-900/80 border border-graphite-800 text-xs text-graphite-300">
+          <Clock className="w-4 h-4 text-accent-400 shrink-0" />
           <span>Voraussichtliche Wiederverfügbarkeit: Bevor Jerry heiratet</span>
         </div>
       </main>
 
       {/* Footer & Admin Bypass Option */}
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-900 text-xs text-slate-500">
+      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-graphite-900 text-xs text-graphite-500">
         <p>© {new Date().getFullYear()} Schüler:innenparlament • Alle Rechte vorbehalten</p>
 
         <div className="flex items-center gap-4">
           <button
             onClick={() => setShowAdminBypass(!showAdminBypass)}
-            className="flex items-center gap-1.5 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-graphite-500 hover:text-graphite-300 transition-colors cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>Admin-Zugang</span>
@@ -145,43 +151,63 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       {/* Admin Bypass Modal */}
       {showAdminBypass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+          <div className="bg-graphite-900 border border-graphite-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
             <h3 className="text-base font-semibold text-white mb-2 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-indigo-400" />
-              Wartung umgehen (Entwickler)
+              <Lock className="w-4 h-4 text-accent-400" />
+              Wartung umgehen (Admin)
             </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Gib das Administrator- oder Entwickler-Passwort ein, um das SiP-System trotz
-              Wartungsmodus zu betreten.
+            <p className="text-xs text-graphite-400 mb-4">
+              Melde dich mit einem Admin-Konto an, um das SiP-System trotz Wartungsmodus zu betreten.
             </p>
             <form onSubmit={handleBypassSubmit} className="space-y-3">
               <input
+                type="text"
+                autoComplete="username"
+                placeholder="Benutzername"
+                value={bypassUser}
+                onChange={(e) => setBypassUser(e.target.value)}
+                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
+              />
+              <input
                 type="password"
+                autoComplete="current-password"
                 placeholder="Passwort eingeben..."
                 value={bypassKey}
                 onChange={(e) => {
                   setBypassKey(e.target.value);
-                  setBypassError(false);
+                  setBypassError(null);
                 }}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
                 autoFocus
               />
-              {bypassError && <p className="text-xs text-rose-400">Ungültiges Passwort.</p>}
+              {needsCode && (
+                <input
+                  type="text"
+                  autoComplete="one-time-code"
+                  placeholder="Code aus der App oder Notfallcode"
+                  value={bypassCode}
+                  onChange={(e) => setBypassCode(e.target.value)}
+                  autoFocus
+                  className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
+                />
+              )}
+              {bypassError && <p className="text-xs text-rose-400">{bypassError}</p>}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => {
                     setShowAdminBypass(false);
-                    setBypassError(false);
+                    setBypassError(null);
                     setBypassKey('');
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-graphite-400 hover:text-white hover:bg-graphite-800 cursor-pointer"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 cursor-pointer shadow-md shadow-indigo-900/30"
+                  disabled={isChecking}
+                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent-600 hover:bg-accent-500 text-on-accent flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Freischalten</span>
                   <ArrowRight className="w-3.5 h-3.5" />

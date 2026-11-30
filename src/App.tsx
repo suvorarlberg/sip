@@ -1,15 +1,12 @@
-import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { ShieldCheck, User, LogOut, Star, Wrench, Loader2 } from 'lucide-react';
 import {
   AppSettings,
   DEFAULT_SIP_SETTINGS,
-  isAccountExpired,
   MemberAccount,
-  normalizeUsernameForComparison,
 } from './types';
 import suLogo from './assets/su-logo.png';
 import { SipLoginView } from './components/SipLoginView';
-import { AdminUnlockModal } from './components/AdminUnlockModal';
 import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
 
@@ -26,601 +23,148 @@ const SipMainView = lazy(() =>
  */
 export const MAINTENANCE_MODE_ACTIVE = true;
 import {
-  verifyAdmin2FACode,
-  querySipRow,
-  upsertSipRow,
-  SIP_CONFIG_ROW_ID,
-  parsePbTimestamp,
-} from './utils/pocketbaseSync';
-import { verifyTotpCode } from './utils/totp';
-import {
-  DEFAULT_ADMIN_PASSWORD_HASH,
-  DEFAULT_STRATEGIE_PASSWORD_HASH,
-  hashSipPassword,
-} from './utils/passwordHash';
-import { clearPocketBaseAuth } from './utils/pocketbaseAuth';
+  clearPocketBaseAuth,
+  listPocketBaseUsers,
+  refreshPocketBaseSession,
+} from './utils/pocketbaseAuth';
 
 const STORAGE_KEYS = {
-  SETTINGS: 'sip_standalone_settings_v3',
-  PENDING_CONFIG_SYNC: 'sip_pending_config_sync_v3',
-  LAST_CONFIG_SERVER_UPDATED: 'sip_config_server_updated_v3',
-  LOGGED_USER: 'sip_logged_in_user_v3',
-  ADMIN_UNLOCKED: 'sip_admin_unlocked_v3',
+  SETTINGS: 'sip_local_settings_v4',
+  // Nur noch lesen, nie überschreiben oder löschen
+  LEGACY_SETTINGS: 'sip_standalone_settings_v3',
+  // Erst nach vollständiger Anmeldung (inkl. 2FA) gesetzt; enthält nur die Konto-ID
+  SESSION_USER_ID: 'sip_session_user_id_v4',
 };
 
-export const App: React.FC = () => {
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.adminPassword === 'admin') {
-          parsed.adminPassword = DEFAULT_ADMIN_PASSWORD_HASH;
-        }
-        return {
-          ...DEFAULT_SIP_SETTINGS,
-          ...parsed,
-          adminPassword: parsed.adminPassword
-            ? hashSipPassword(parsed.adminPassword)
-            : DEFAULT_ADMIN_PASSWORD_HASH,
-          strategiePassword: parsed.strategiePassword
-            ? hashSipPassword(parsed.strategiePassword)
-            : DEFAULT_STRATEGIE_PASSWORD_HASH,
-          totpSecret: parsed.totpSecret || '',
-          totpEnabled: parsed.totpEnabled ?? false,
-          totpBackupCodes: Array.isArray(parsed.totpBackupCodes) ? parsed.totpBackupCodes : [],
-        };
-      }
-    } catch (loadSettingsErr) {}
-    return DEFAULT_SIP_SETTINGS;
-  });
+const SESSION_REFRESH_INTERVAL_MS = 60_000;
 
-  const [currentUser, setCurrentUser] = useState<MemberAccount | null>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEYS.LOGGED_USER);
-      if (saved) {
-        const acc = JSON.parse(saved) as MemberAccount;
-        const normalizedUsername = normalizeUsernameForComparison(acc.username);
-        const isDeleted = (settings.deletedUsernames ?? []).some(
-          (username) => normalizeUsernameForComparison(username) === normalizedUsername,
-        );
+function loadLocalSettings(): AppSettings {
+  try {
+    const raw =
+      localStorage.getItem(STORAGE_KEYS.SETTINGS) ||
+      localStorage.getItem(STORAGE_KEYS.LEGACY_SETTINGS);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return {
+        ...DEFAULT_SIP_SETTINGS,
+        roleTabAccess: saved.roleTabAccess,
+      };
+    }
+  } catch (err) {
+    console.error('Lokale Einstellungen konnten nicht gelesen werden:', err);
+  }
+  return DEFAULT_SIP_SETTINGS;
+}
 
-        if (isDeleted) return null;
-
-        const currentAccount =
-          settings.memberAccounts.find(
-            (item) => normalizeUsernameForComparison(item.username) === normalizedUsername,
-          ) ?? acc;
-
-        if (!currentAccount.isDisabled && !isAccountExpired(currentAccount)) {
-          return currentAccount;
-        }
-      }
-    } catch (loadUserErr) {}
+function getSessionUserId(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.SESSION_USER_ID);
+  } catch {
     return null;
-  });
+  }
+}
 
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState<boolean>(() => {
-    return localStorage.getItem(STORAGE_KEYS.ADMIN_UNLOCKED) === 'true';
-  });
+function setSessionUserId(id: string | null) {
+  try {
+    if (id) localStorage.setItem(STORAGE_KEYS.SESSION_USER_ID, id);
+    else localStorage.removeItem(STORAGE_KEYS.SESSION_USER_ID);
+  } catch {}
+}
 
+export const App: React.FC = () => {
+  const [settings, setSettings] = useState<AppSettings>(loadLocalSettings);
+  const [currentUser, setCurrentUser] = useState<MemberAccount | null>(null);
+  const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [currentView, setCurrentView] = useState<'parliament' | 'admin'>('parliament');
-  const [initial2FAVerified, setInitial2FAVerified] = useState(false);
-  const [showAdminUnlockModal, setShowAdminUnlockModal] = useState(false);
+  const currentUserId = currentUser?.id;
 
-  const settingsRef = useRef<AppSettings>(settings);
-  const lastConfigMutationAtRef = useRef<number>(0);
-  const isSyncingConfigRef = useRef<boolean>(false);
-  const pendingSyncSettingsRef = useRef<AppSettings | null>(null);
-  const lastAppliedServerUpdatedRef = useRef<string>(
-    typeof window !== 'undefined'
-      ? localStorage.getItem(STORAGE_KEYS.LAST_CONFIG_SERVER_UPDATED) || ''
-      : '',
-  );
-  const deletedUsernamesRef = useRef<Set<string>>(
-    new Set((settings.deletedUsernames || []).map(normalizeUsernameForComparison)),
-  );
-  const cachedCloudExtraPayloadRef = useRef<Record<string, any>>({});
-
-  function saveSettingsToLocalStorage(nextSettings: AppSettings, markPendingSync: boolean) {
-    const serialized = JSON.stringify(nextSettings);
-    try {
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, serialized);
-      if (markPendingSync) {
-        localStorage.setItem(STORAGE_KEYS.PENDING_CONFIG_SYNC, serialized);
+  // Anmeldung wiederherstellen: nur mit gültigem Token und abgeschlossener Anmeldung
+  useEffect(() => {
+    let cancelled = false;
+    async function restore() {
+      const sessionUserId = getSessionUserId();
+      const account = sessionUserId ? await refreshPocketBaseSession() : null;
+      if (cancelled) return;
+      if (account && account.id === sessionUserId) {
+        setCurrentUser(account);
+      } else {
+        clearPocketBaseAuth();
+        setSessionUserId(null);
       }
-    } catch (storageErr) {
-      // Falls LocalStorage wegen alter Archiv-Daten voll ist (QuotaExceededError), Archiv-Cache bereinigen
-      try {
-        localStorage.removeItem('sip_archived_sessions_v1');
-        localStorage.setItem(STORAGE_KEYS.SETTINGS, serialized);
-        if (markPendingSync) {
-          localStorage.setItem(STORAGE_KEYS.PENDING_CONFIG_SYNC, serialized);
-        }
-      } catch (retryErr) {
-        console.error('Fehler beim Speichern der Einstellungen im LocalStorage:', retryErr);
-      }
+      setIsRestoringSession(false);
     }
-  }
+    void restore();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  function nextConfigTimestamp(prevUpdatedAt?: string): string {
-    const now = Date.now();
-    const prev = parsePbTimestamp(prevUpdatedAt);
-    const next = prev > 0 && now <= prev ? prev + 1 : now;
-    return new Date(next).toISOString();
-  }
-
-  function applyCloudSettingsPayload(payload: any, recordUpdated?: string, forceOverwrite = false) {
-    if (!payload || typeof payload !== 'object') return;
-
-    // Niemals lokale ungespeicherte Änderungen (während eines laufenden oder nach Reload ausstehenden Syncs) überschreiben!
-    if (
-      isSyncingConfigRef.current ||
-      Boolean(localStorage.getItem(STORAGE_KEYS.PENDING_CONFIG_SYNC))
-    ) {
-      return;
-    }
-
-    if (!forceOverwrite) {
-      if (Date.now() - lastConfigMutationAtRef.current < 2500) {
+  // Rolle, Sperre und Ablaufzeit regelmäßig vom Server übernehmen
+  useEffect(() => {
+    if (!currentUserId) return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      const account = await refreshPocketBaseSession();
+      if (cancelled) {
+        // Während der Anfrage abgemeldet: erneuertes Token nicht behalten
+        if (!getSessionUserId()) clearPocketBaseAuth();
         return;
       }
-      if (recordUpdated) {
-        const incomingServerTime = parsePbTimestamp(recordUpdated);
-        const lastServerTime = parsePbTimestamp(lastAppliedServerUpdatedRef.current);
-        if (incomingServerTime > 0 && lastServerTime > 0 && incomingServerTime <= lastServerTime) {
-          return;
-        }
+      if (account && account.id === currentUserId) {
+        setCurrentUser(account);
       } else {
-        const remoteTime = parsePbTimestamp(payload.updatedAt);
-        const localTime = parsePbTimestamp(settingsRef.current.updatedAt);
-        if (remoteTime > 0 && localTime > 0 && remoteTime <= localTime) {
-          return;
-        }
+        handleLogout();
       }
-    }
-
-    const remoteDeletedSet = new Set<string>(
-      Array.isArray(payload.deletedUsernames)
-        ? payload.deletedUsernames.filter(Boolean).map(normalizeUsernameForComparison)
-        : [],
-    );
-
-    if (Array.isArray(payload.memberAccounts)) {
-      payload.memberAccounts.forEach((acc: MemberAccount) => {
-        if (acc && acc.username) {
-          const norm = normalizeUsernameForComparison(acc.username);
-          if (!remoteDeletedSet.has(norm)) {
-            deletedUsernamesRef.current.delete(norm);
-          }
-        }
-      });
-    }
-
-    remoteDeletedSet.forEach((norm) => {
-      deletedUsernamesRef.current.add(norm);
-    });
-
-    const rawAccounts: MemberAccount[] = Array.isArray(payload.memberAccounts)
-      ? payload.memberAccounts
-      : settingsRef.current.memberAccounts;
-
-    const filteredAccounts = rawAccounts.filter(
-      (acc) => !deletedUsernamesRef.current.has(normalizeUsernameForComparison(acc.username)),
-    );
-
-    if (recordUpdated) {
-      lastAppliedServerUpdatedRef.current = recordUpdated;
-      sipRealtime.markConfigServerUpdated(recordUpdated);
-      try {
-        localStorage.setItem(STORAGE_KEYS.LAST_CONFIG_SERVER_UPDATED, recordUpdated);
-      } catch (e) {}
-    }
-
-    const nextSettings: AppSettings = {
-      ...settingsRef.current,
-      memberAccounts: filteredAccounts,
-      deletedUsernames: Array.from(deletedUsernamesRef.current),
-      adminPassword: payload.adminPassword
-        ? hashSipPassword(payload.adminPassword)
-        : settingsRef.current.adminPassword,
-      strategiePassword: payload.strategiePassword
-        ? hashSipPassword(payload.strategiePassword)
-        : settingsRef.current.strategiePassword,
-      adminEmail:
-        payload.adminEmail !== undefined ? payload.adminEmail : settingsRef.current.adminEmail,
-      totpSecret:
-        payload.totpSecret !== undefined ? payload.totpSecret : settingsRef.current.totpSecret,
-      totpEnabled:
-        payload.totpEnabled !== undefined ? payload.totpEnabled : settingsRef.current.totpEnabled,
-      totpBackupCodes:
-        payload.totpBackupCodes !== undefined
-          ? payload.totpBackupCodes
-          : settingsRef.current.totpBackupCodes,
-      adminDashboardUsernames: Array.isArray(payload.adminDashboardUsernames)
-        ? payload.adminDashboardUsernames
-            .filter((name: unknown): name is string => typeof name === 'string' && !!name.trim())
-            .slice(0, 3)
-        : (settingsRef.current.adminDashboardUsernames ?? []),
-      updatedAt: payload.updatedAt || recordUpdated || settingsRef.current.updatedAt,
-    };
-
-    settingsRef.current = nextSettings;
-    setSettings(nextSettings);
-    saveSettingsToLocalStorage(nextSettings, false);
-  }
-
-  // Automatische Erkennung beim Öffnen über den 2FA-Bestätigungslink aus der E-Mail (wie im Inventurprogramm)
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const has2FAParam =
-      url.searchParams.get('2fa') === 'verify' ||
-      url.hash.includes('access_token') ||
-      Boolean(url.searchParams.get('2fa_code'));
-
-    function grantAdminSession() {
-      setInitial2FAVerified(true);
-      setIsAdminUnlocked(true);
-      localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-      setCurrentView('admin');
-
-      // Falls aktuell noch kein Benutzer eingeloggt ist, erstelle eine verifizierte Admin-Sitzung
-      setCurrentUser((prev) => {
-        if (prev) return prev;
-        const matched = settings.memberAccounts.find(
-          (a) => a.username.toLowerCase() === settings.adminEmail?.toLowerCase(),
-        );
-        const adminUser: MemberAccount = matched || {
-          name: 'Administrator',
-          username: settings.adminEmail || 'admin@schuelerunion.at',
-          password: settings.adminPassword,
-          role: 'admin',
-        };
-        localStorage.setItem(STORAGE_KEYS.LOGGED_USER, JSON.stringify(adminUser));
-        return adminUser;
-      });
-
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-
-    if (has2FAParam && settings.adminEmail) {
-      verifyAdmin2FACode(settings, settings.adminEmail, window.location.href).then((ok) => {
-        if (ok) {
-          grantAdminSession();
-        }
-      });
-    }
-  }, [settings.adminEmail, settings.memberAccounts, settings.adminPassword]);
-
-  // Cloud Sync für Einstellungen & Accounts
-  useEffect(() => {
-    async function initAndFetchUsers() {
-      try {
-        // 1. Prüfe zuerst, ob vor einem Seiten-Reload (F5) noch eine ungespeicherte Änderung ausstand
-        const pendingRaw = localStorage.getItem(STORAGE_KEYS.PENDING_CONFIG_SYNC);
-        if (pendingRaw) {
-          try {
-            const pendingSettings = JSON.parse(pendingRaw) as AppSettings;
-            if (pendingSettings && Array.isArray(pendingSettings.memberAccounts)) {
-              await syncConfigToPocketBase(pendingSettings);
-              return;
-            }
-          } catch (pendingErr) {
-            localStorage.removeItem(STORAGE_KEYS.PENDING_CONFIG_SYNC);
-          }
-        }
-
-        // 2. Kein ausstehender Sync -> lade aktuellen Stand aus PocketBase
-        const res = await querySipRow(SIP_CONFIG_ROW_ID);
-        const data = res ? res.data : null;
-        const error = res ? res.error : null;
-
-        if (error) {
-          console.error('[SiP Config Fetch] Fehler beim Laden der Benutzer-Konfiguration:', error);
-          return;
-        }
-
-        if (data && data.payload) {
-          cachedCloudExtraPayloadRef.current = data.payload;
-          const serverTime = parsePbTimestamp(data.updated);
-          const knownServerTime = parsePbTimestamp(lastAppliedServerUpdatedRef.current);
-          if (knownServerTime > 0 && serverTime > 0 && serverTime < knownServerTime) {
-            // Der Server-Datensatz ist älter als unser zuletzt bestätigter Stand -> lokalen Stand erneut pushen
-            void syncConfigToPocketBase(settingsRef.current);
-          } else {
-            applyCloudSettingsPayload(data.payload, data.updated, true);
-          }
-        }
-      } catch (err) {
-        console.error('[SiP Config Fetch] Unerwarteter Fehler beim Laden der Accounts:', err);
-      }
-    }
-    initAndFetchUsers();
-
-    const unsubConfig = sipRealtime.onConfigUpdate((payload, recordUpdated) => {
-      if (payload && typeof payload === 'object') {
-        cachedCloudExtraPayloadRef.current = {
-          ...cachedCloudExtraPayloadRef.current,
-          ...payload,
-        };
-        applyCloudSettingsPayload(payload, recordUpdated, false);
-      }
-    });
-
-    const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEYS.SETTINGS && event.newValue) {
-        try {
-          const parsed = JSON.parse(event.newValue) as AppSettings;
-          if (parsed && typeof parsed === 'object') {
-            applyCloudSettingsPayload(parsed, undefined, false);
-          }
-        } catch (err) {}
-      }
-    };
-    window.addEventListener('storage', handleStorageChange);
-
+    }, SESSION_REFRESH_INTERVAL_MS);
     return () => {
-      unsubConfig();
-      window.removeEventListener('storage', handleStorageChange);
+      cancelled = true;
+      clearInterval(timer);
     };
+  }, [currentUserId]);
+
+  // Kontenliste laden. Wer alle Konten sehen darf, entscheidet die List-Regel des Servers.
+  const reloadAccounts = useCallback(async () => {
+    const memberAccounts = await listPocketBaseUsers();
+    setSettings((prev) => ({ ...prev, memberAccounts }));
   }, []);
 
-  // Halte aktuellen Benutzer-State (Rolle, Ablaufdatum, Name) synchron mit Änderungen in settings.memberAccounts
   useEffect(() => {
-    if (!currentUser) return;
-    const normCurrent = normalizeUsernameForComparison(currentUser.username);
-    const matched = settings.memberAccounts.find(
-      (a) => normalizeUsernameForComparison(a.username) === normCurrent,
-    );
-    const isDeleted = (settings.deletedUsernames ?? []).some(
-      (username) => normalizeUsernameForComparison(username) === normCurrent,
-    );
-
-    if (isDeleted || matched?.isDisabled) {
-      handleLogout();
+    if (!currentUserId) {
+      setSettings((prev) => ({ ...prev, memberAccounts: [] }));
       return;
     }
-    if (matched) {
-      if (
-        matched.role !== currentUser.role ||
-        matched.name !== currentUser.name ||
-        matched.expiresAt !== currentUser.expiresAt ||
-        matched.password !== currentUser.password ||
-        matched.isExternal !== currentUser.isExternal ||
-        matched.isDisabled !== currentUser.isDisabled
-      ) {
-        setCurrentUser(matched);
-        try {
-          localStorage.setItem(STORAGE_KEYS.LOGGED_USER, JSON.stringify(matched));
-        } catch (e) {}
-      }
-    }
-  }, [settings.memberAccounts, settings.deletedUsernames, currentUser]);
-  // Initialisiere SiP-Realtime sofort beim Start der App (lädt currentsession0 sofort aus PocketBase)
+    reloadAccounts().catch((err) =>
+      console.error('[PocketBase Users] Kontenliste konnte nicht geladen werden:', err),
+    );
+  }, [currentUserId, currentUser?.role, reloadAccounts]);
+
+  // Sitzungsdaten erst nach der Anmeldung laden, damit der Server sie schützen kann
   useEffect(() => {
-    sipRealtime.init(settings);
-  }, []);
+    if (currentUserId) sipRealtime.init(settings);
+  }, [currentUserId]);
 
-  async function persistSettingsToPocketBase(targetSettings: AppSettings): Promise<void> {
-    const newPayload = {
-      ...cachedCloudExtraPayloadRef.current,
-      memberAccounts: targetSettings.memberAccounts,
-      deletedUsernames: targetSettings.deletedUsernames || [],
-      adminPassword: targetSettings.adminPassword,
-      strategiePassword: targetSettings.strategiePassword,
-      adminEmail: targetSettings.adminEmail,
-      totpSecret: targetSettings.totpSecret,
-      totpEnabled: targetSettings.totpEnabled,
-      totpBackupCodes: targetSettings.totpBackupCodes,
-      adminDashboardUsernames: (targetSettings.adminDashboardUsernames ?? []).slice(0, 3),
-      updatedAt: targetSettings.updatedAt,
-    };
-
-    const recordData = {
-      id: SIP_CONFIG_ROW_ID,
-      payload: newPayload,
-    };
-
-    const res = await upsertSipRow(recordData);
-    if (!res.success || res.error) {
-      throw (
-        res.error ||
-        new Error('Datenbank-Update für Benutzer-Konfiguration (sipusersconfig0) fehlgeschlagen')
-      );
-    }
-    if (res.data?.updated) {
-      lastAppliedServerUpdatedRef.current = res.data.updated;
-      sipRealtime.markConfigServerUpdated(res.data.updated);
-      try {
-        localStorage.setItem(STORAGE_KEYS.LAST_CONFIG_SERVER_UPDATED, res.data.updated);
-      } catch (e) {}
-    }
-    if (res.data?.payload) {
-      cachedCloudExtraPayloadRef.current = res.data.payload;
-    }
-    if (
-      !pendingSyncSettingsRef.current &&
-      settingsRef.current.updatedAt === targetSettings.updatedAt
-    ) {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.PENDING_CONFIG_SYNC);
-      } catch (e) {}
-    }
-  }
-
-  async function syncConfigToPocketBase(targetSettings: AppSettings): Promise<void> {
-    lastConfigMutationAtRef.current = Date.now();
-
-    if (isSyncingConfigRef.current) {
-      pendingSyncSettingsRef.current = targetSettings;
-      return;
-    }
-
-    isSyncingConfigRef.current = true;
-    let currentToSync: AppSettings | null = targetSettings;
-    let lastError: any = null;
-
-    try {
-      while (currentToSync) {
-        const snapshotToSave = currentToSync;
-        pendingSyncSettingsRef.current = null;
-        lastConfigMutationAtRef.current = Date.now();
-
-        try {
-          await persistSettingsToPocketBase(snapshotToSave);
-        } catch (err) {
-          lastError = err;
-          console.error('[SiP Settings Sync] Fehler beim Speichern in PocketBase:', err);
-        }
-
-        lastConfigMutationAtRef.current = Date.now();
-        currentToSync = pendingSyncSettingsRef.current;
-      }
-      if (lastError) {
-        throw lastError;
-      }
-    } finally {
-      lastConfigMutationAtRef.current = Date.now();
-      isSyncingConfigRef.current = false;
-    }
-  }
-
-  async function handleDeleteUserAccount(
-    username: string,
-    updatedSettings: AppSettings,
-  ): Promise<void> {
-    const normTarget = normalizeUsernameForComparison(username);
-    lastConfigMutationAtRef.current = Date.now();
-    deletedUsernamesRef.current.add(normTarget);
-
-    const updatedAt = nextConfigTimestamp(settingsRef.current.updatedAt);
-    const filteredAccounts = settingsRef.current.memberAccounts.filter(
-      (acc) =>
-        normalizeUsernameForComparison(acc.username) !== normTarget &&
-        !deletedUsernamesRef.current.has(normalizeUsernameForComparison(acc.username)),
+  /** Speichert nur Einstellungen dieses Browsers. Konten liegen ausschließlich in PocketBase. */
+  function handleSaveLocalSettings(changes: Pick<AppSettings, 'roleTabAccess'>) {
+    localStorage.setItem(
+      STORAGE_KEYS.SETTINGS,
+      JSON.stringify({ roleTabAccess: changes.roleTabAccess }),
     );
-    const adminDashboardUsernames = (
-      updatedSettings.adminDashboardUsernames ??
-      settingsRef.current.adminDashboardUsernames ??
-      []
-    )
-      .filter((name) => normalizeUsernameForComparison(name) !== normTarget)
-      .slice(0, 3);
-
-    const nextSettings: AppSettings = {
-      ...settingsRef.current,
-      memberAccounts: filteredAccounts,
-      adminDashboardUsernames,
-      deletedUsernames: Array.from(deletedUsernamesRef.current),
-      updatedAt,
-    };
-
-    settingsRef.current = nextSettings;
-    setSettings(nextSettings);
-    saveSettingsToLocalStorage(nextSettings, true);
-    sipRealtime.broadcastConfigSync(nextSettings);
-
-    try {
-      await syncConfigToPocketBase(nextSettings);
-    } catch (err) {
-      console.error('[SiP Account Delete] Fehler beim Löschen des Accounts in der Datenbank:', err);
-      throw err;
-    }
+    setSettings((prev) => ({ ...prev, ...changes }));
   }
 
-  async function handleSaveSettings(newSettings: AppSettings): Promise<void> {
-    lastConfigMutationAtRef.current = Date.now();
-
-    const currentNormSet = new Set(
-      settingsRef.current.memberAccounts.map((a) => normalizeUsernameForComparison(a.username)),
-    );
-    newSettings.memberAccounts.forEach((acc) => {
-      const norm = normalizeUsernameForComparison(acc.username);
-      if (!currentNormSet.has(norm)) {
-        deletedUsernamesRef.current.delete(norm);
-      }
-    });
-
-    const updatedAt = nextConfigTimestamp(settingsRef.current.updatedAt);
-    const sanitizedAccounts = newSettings.memberAccounts.filter(
-      (acc) => !deletedUsernamesRef.current.has(normalizeUsernameForComparison(acc.username)),
-    );
-
-    const nextSettings: AppSettings = {
-      ...settingsRef.current,
-      ...newSettings,
-      memberAccounts: sanitizedAccounts,
-      deletedUsernames: Array.from(deletedUsernamesRef.current),
-      updatedAt,
-    };
-
-    // 1. Sofortiges lokales & Cross-Tab UI-Update (0ms Optimistic Update + Pending-Sync-Schutz bei F5)
-    settingsRef.current = nextSettings;
-    setSettings(nextSettings);
-    saveSettingsToLocalStorage(nextSettings, true);
-    sipRealtime.broadcastConfigSync(nextSettings);
-
-    // 2. Asynchrones Persistieren in PocketBase (mit keepalive: true gegen Reload-Abbruch)
-    try {
-      await syncConfigToPocketBase(nextSettings);
-    } catch (err) {
-      console.error(
-        '[SiP Settings Sync] Fehler beim Speichern der Einstellungen in der Datenbank:',
-        err,
-      );
-      throw err;
-    }
-  }
-
-  async function handleConsumeBackupCode(usedCode: string): Promise<boolean> {
-    const currentCodes = settings.totpBackupCodes || [];
-    const normalizedUsed = usedCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    const nextCodes = currentCodes.filter(
-      (c) => c.replace(/[^A-Za-z0-9]/g, '').toUpperCase() !== normalizedUsed,
-    );
-    const newSettings: AppSettings = {
-      ...settings,
-      totpBackupCodes: nextCodes,
-    };
-    await handleSaveSettings(newSettings);
-    return true;
-  }
-
-  function handleLoginSuccess(account: MemberAccount, unlockAdmin?: boolean) {
-    const currentAccount =
-      settings.memberAccounts.find(
-        (item) =>
-          normalizeUsernameForComparison(item.username) ===
-          normalizeUsernameForComparison(account.username),
-      ) ?? account;
-
-    if (currentAccount.isDisabled || isAccountExpired(currentAccount)) return;
-
-    setCurrentUser(currentAccount);
-    localStorage.setItem(STORAGE_KEYS.LOGGED_USER, JSON.stringify(currentAccount));
-
-    if (unlockAdmin || currentAccount.role === 'admin') {
-      setIsAdminUnlocked(true);
-      localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-    }
+  function handleLoginSuccess(account: MemberAccount) {
+    setSessionUserId(account.id);
+    setCurrentUser(account);
   }
 
   function handleLogout() {
+    setSessionUserId(null);
     clearPocketBaseAuth();
     setCurrentUser(null);
-    setIsAdminUnlocked(false);
     setCurrentView('parliament');
-    localStorage.removeItem(STORAGE_KEYS.LOGGED_USER);
-    localStorage.removeItem(STORAGE_KEYS.ADMIN_UNLOCKED);
   }
-  const canAccessAdminDashboard =
-    currentUser?.role === 'admin' ||
-    (!!currentUser &&
-      (settings.adminDashboardUsernames ?? []).some(
-        (username) =>
-          normalizeUsernameForComparison(username) ===
-          normalizeUsernameForComparison(currentUser.username),
-      ));
+
+  const canAccessAdminDashboard = currentUser?.role === 'admin';
 
   function handleAdminButtonClick() {
     if (!canAccessAdminDashboard) return;
@@ -638,27 +182,27 @@ export const App: React.FC = () => {
   if (MAINTENANCE_MODE_ACTIVE && !maintenanceBypassed) {
     return (
       <MaintenanceView
-        onBypass={() => {
+        onBypass={(account) => {
           localStorage.setItem('sip_maintenance_bypass', 'true');
+          handleLoginSuccess(account);
           setMaintenanceBypassed(true);
         }}
       />
     );
   }
 
+  if (isRestoringSession) {
+    return (
+      <div className="min-h-screen bg-graphite-950 flex items-center justify-center">
+        <Loader2 className="w-7 h-7 animate-spin text-accent-500" />
+      </div>
+    );
+  }
+
   // 1. Vorgeschaltetes Login-Fenster wenn nicht angemeldet
   if (!currentUser) {
     return (
-      <SipLoginView
-        memberAccounts={settings.memberAccounts}
-        strategiePassword={settings.strategiePassword}
-        adminPassword={settings.adminPassword}
-        totpEnabled={settings.totpEnabled}
-        totpSecret={settings.totpSecret}
-        totpBackupCodes={settings.totpBackupCodes || []}
-        onConsumeBackupCode={handleConsumeBackupCode}
-        onLoginSuccess={handleLoginSuccess}
-      />
+      <SipLoginView onLoginSuccess={handleLoginSuccess} />
     );
   }
 
@@ -764,18 +308,19 @@ export const App: React.FC = () => {
           }
         >
           {currentView === 'admin' && canAccessAdminDashboard ? (
-            <SipAdminView
-              settings={settings}
-              onUpdateSettings={handleSaveSettings}
-              onDeleteUser={handleDeleteUserAccount}
-              onClose={() => setCurrentView('parliament')}
-              initial2FAVerified={initial2FAVerified}
-            />
+            <div className="max-w-5xl mx-auto px-3 sm:px-6">
+              <SipAdminView
+                settings={settings}
+                onUpdateSettings={handleSaveLocalSettings}
+                onReloadAccounts={reloadAccounts}
+                onLogout={handleLogout}
+              />
+            </div>
           ) : (
             <SipMainView
               settings={settings}
               currentMember={currentUser}
-              isAdminUnlocked={isAdminUnlocked || currentUser.role === 'admin'}
+              isAdminUnlocked={currentUser.role === 'admin'}
             />
           )}
         </Suspense>
@@ -790,22 +335,6 @@ export const App: React.FC = () => {
         <span className="hidden sm:inline text-[#383A40]">•</span>
         <span className="text-[#C6C3BC] font-medium">© Elias Mathis</span>
       </footer>
-
-      {/* Modal zum Entsperren des Admin-Bereichs per Passwort & 2FA / Notfallcode */}
-      <AdminUnlockModal
-        isOpen={showAdminUnlockModal}
-        onClose={() => setShowAdminUnlockModal(false)}
-        adminPassword={settings.adminPassword}
-        totpEnabled={settings.totpEnabled}
-        totpSecret={settings.totpSecret}
-        totpBackupCodes={settings.totpBackupCodes || []}
-        onConsumeBackupCode={handleConsumeBackupCode}
-        onUnlockSuccess={() => {
-          setIsAdminUnlocked(true);
-          localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, 'true');
-          setCurrentView('admin');
-        }}
-      />
     </div>
   );
 };

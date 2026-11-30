@@ -1,11 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * SiP Design-Tokens
+ * Eine Farbwelt für die ganze App: warmes Graphit + SuVo-Gelb.
+ * graphite-* ersetzt das frühere slate-*, accent-* ersetzt sky-* / indigo-*.
+ * Die Hex-Werte entsprechen denen der Sitzungsansicht.
+ */
+@theme {
+  --color-graphite-50: #f4f2ed;
+  --color-graphite-100: #e6e4dd;
+  --color-graphite-200: #d6d3cc;
+  --color-graphite-300: #c6c3bc;
+  --color-graphite-400: #9a9790;
+  --color-graphite-500: #75736d;
+  --color-graphite-600: #55565b;
+  --color-graphite-700: #3e4047;
+  --color-graphite-800: #323438;
+  --color-graphite-900: #2b2c2f;
+  --color-graphite-950: #232426;
+
+  --color-accent-50: #fffbe6;
+  --color-accent-100: #fff4bf;
+  --color-accent-200: #ffea80;
+  --color-accent-300: #ffe04d;
+  --color-accent-400: #ffd51f;
+  --color-accent-500: #feca00;
+  --color-accent-600: #e0b200;
+  --color-accent-700: #b38e00;
+  --color-accent-800: #806500;
+  --color-accent-900: #4d3d00;
+  --color-accent-950: #2e2400;
+
+  /* Text auf Gelb */
+  --color-on-accent: #1e1f22;
+}
+
 @layer base {
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    background-color: #020617;
-    color: #f8fafc;
+    background-color: var(--color-graphite-950);
+    color: var(--color-graphite-50);
+  }
+
+  ::selection {
+    background-color: var(--color-accent-500);
+    color: var(--color-on-accent);
   }
 }
 
@@ -15,14 +55,30 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--color-graphite-900);
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--color-graphite-700);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--color-graphite-600);
+}
+
+/* Ersatz für das fehlende tailwindcss-animate-Plugin (animate-in fade-in …) */
+@keyframes sip-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+}
+.animate-in {
+  animation: sip-enter 160ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
+  }
 }
 
 /* Text Truncation & Ellipsis (...) */

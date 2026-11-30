@@ -46,25 +46,25 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
       <div
-        className={`relative w-full ${MAX_WIDTH_CLASSES[maxWidth]} bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden`}
+        className={`relative w-full ${MAX_WIDTH_CLASSES[maxWidth]} bg-graphite-900 border border-graphite-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || icon) && (
-          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-800/80 bg-slate-950/50">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-graphite-800/80 bg-graphite-950/50">
             <div className="flex items-center gap-3 min-w-0">
               {icon && (
-                <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-accent-500/15 border border-accent-500/30 flex items-center justify-center text-accent-400 shrink-0">
                   {icon}
                 </div>
               )}
               <div className="min-w-0">
                 {title && <h3 className="text-base font-bold text-white truncate">{title}</h3>}
-                {subtitle && <p className="text-xs text-slate-400 truncate">{subtitle}</p>}
+                {subtitle && <p className="text-xs text-graphite-400 truncate">{subtitle}</p>}
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-graphite-400 hover:text-white hover:bg-graphite-800 transition-colors cursor-pointer"
               aria-label="Schließen"
             >
               <X className="w-5 h-5" />
@@ -75,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="px-5 py-3.5 border-t border-slate-800/80 bg-slate-950/60 flex items-center justify-end gap-2.5">
+          <div className="px-5 py-3.5 border-t border-graphite-800/80 bg-graphite-950/60 flex items-center justify-end gap-2.5">
             {footer}
           </div>
         )}

@@ -1,5 +1,5 @@
 import PocketBase from 'pocketbase';
-import { AppSettings, SipStateRecord } from '../types';
+import { SipStateRecord } from '../types';
 
 export const POCKETBASE_URL = 'https://api.sip.schuelerunion-vorarlberg.at';
 export const pb = new PocketBase(POCKETBASE_URL);
@@ -8,7 +8,6 @@ pb.autoCancellation(false);
 
 export const SIP_DB_ROW_ID = 'currentsession0';
 export const SIP_LIVE_ROW_ID = 'siplivestate000';
-export const SIP_CONFIG_ROW_ID = 'sipusersconfig0';
 export const SIP_ARCHIVE_ROW_ID = 'siparchives0000';
 
 /**
@@ -20,12 +19,6 @@ export function parsePbTimestamp(ts?: string | null): number {
   const normalized = ts.trim().replace(' ', 'T');
   const time = new Date(normalized).getTime();
   return isNaN(time) ? 0 : time;
-}
-
-export interface CloudTwoFactorToken {
-  code: string;
-  email: string;
-  expiresAt: string;
 }
 
 /**
@@ -136,9 +129,13 @@ export async function upsertSipRow(
     bodyStr = '';
   }
 
-  // Für kleine bis mittlere Payloads (< 60 KB, z.B. sipusersconfig0 oder siplivestate000)
+  // Für kleine bis mittlere Payloads (< 60 KB, z.B. siplivestate000)
   // nutzen wir fetch mit keepalive: true, damit ein Seiten-Reload (F5) laufende Speicher-Requests NIEMALS abbricht!
   if (bodyStr && bodyStr.length < 60000 && typeof fetch === 'function') {
+    // Token mitschicken, damit API-Regeln für angemeldete Konten auch hier greifen
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (pb.authStore.isValid) headers.Authorization = pb.authStore.token;
+
     let keepaliveRes: Response | null = null;
     let keepaliveErr: any = null;
 
@@ -147,7 +144,7 @@ export async function upsertSipRow(
         `${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records/${encodeURIComponent(rowId)}`,
         {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: bodyStr,
           keepalive: true,
         }
@@ -169,7 +166,7 @@ export async function upsertSipRow(
           `${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: bodyStr,
             keepalive: true,
           }
@@ -233,120 +230,4 @@ export async function upsertSipRow(
   }
 
   return { success: false, error: updateError, tableUsed: SIP_DATABASE_TABLE };
-}
-
-/**
- * Generiert einen 2FA-Bestätigungscode und speichert ihn im Cloud-Token-Feld in PocketBase (sipusersconfig0).
- */
-export async function sendAdmin2FAEmail(
-  _settings: AppSettings,
-  targetEmail: string
-): Promise<{ rateLimited: boolean; backupCode?: string }> {
-  const cleanEmail = targetEmail.trim();
-  if (!cleanEmail || !cleanEmail.includes('@')) {
-    throw new Error('Bitte eine gültige E-Mail-Adresse eingeben.');
-  }
-
-  const backupCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-
-  const res = await querySipRow(SIP_CONFIG_ROW_ID);
-  const currentRecord = res ? res.data : null;
-  const payload = currentRecord && currentRecord.payload ? currentRecord.payload : {};
-
-  const twoFactorToken = {
-    code: backupCode,
-    email: cleanEmail.toLowerCase(),
-    expiresAt: expiresAt,
-  };
-
-  const tokenPayload = {
-    ...payload,
-    twoFactorToken: twoFactorToken,
-  };
-
-  const recordData = {
-    id: SIP_CONFIG_ROW_ID,
-    payload: tokenPayload,
-  };
-
-  await upsertSipRow(recordData);
-
-  return { rateLimited: false, backupCode: backupCode };
-}
-
-/**
- * Prüft den eingegebenen 2FA-Code (6-8-stelliger Zahlencode) oder Bestätigungs-Link
- * gegen den in PocketBase hinterlegten Cloud-Token.
- */
-export async function verifyAdmin2FACode(
-  _settings: AppSettings,
-  email: string,
-  tokenOrLink: string
-): Promise<boolean> {
-  const cleanEmail = email.trim().toLowerCase();
-  const rawInput = tokenOrLink.trim();
-  if (!rawInput) return false;
-
-  async function checkCloudTwoFactorToken(candidateCode: string): Promise<boolean> {
-    const cleanCandidate = candidateCode.trim();
-    if (!cleanCandidate) return false;
-
-    const res = await querySipRow(SIP_CONFIG_ROW_ID);
-    const data = res ? res.data : null;
-    const payload = data ? data.payload : null;
-    const t = payload ? (payload.twoFactorToken as unknown as CloudTwoFactorToken | undefined) : undefined;
-    if (
-      t &&
-      t.code === cleanCandidate &&
-      t.email.toLowerCase() === cleanEmail &&
-      new Date(t.expiresAt).getTime() > Date.now()
-    ) {
-      return true;
-    }
-    return false;
-  }
-
-  // 1. Falls eine URL eingefügt wurde
-  if (
-    rawInput.startsWith('http://') ||
-    rawInput.startsWith('https://') ||
-    rawInput.startsWith('localhost') ||
-    rawInput.includes('access_token=') ||
-    rawInput.includes('token=') ||
-    rawInput.includes('2fa_code=') ||
-    rawInput.includes('code=')
-  ) {
-    let directCode: string | null = null;
-    try {
-      const normalizedUrlStr = rawInput.startsWith('localhost')
-        ? `http://${rawInput}`
-        : rawInput.startsWith('http')
-        ? rawInput
-        : `https://dummy.local/?${rawInput.replace(/^#/, '')}`;
-      const parsedUrl = new URL(normalizedUrlStr);
-
-      directCode =
-        parsedUrl.searchParams.get('2fa_code') ||
-        parsedUrl.searchParams.get('code') ||
-        parsedUrl.searchParams.get('token');
-    } catch (err: any) {
-      const errorMessage = err ? err.message : 'URL parse error';
-      void errorMessage;
-    }
-
-    if (directCode) {
-      const isMatch = await checkCloudTwoFactorToken(directCode);
-      if (isMatch) return true;
-    }
-  }
-
-  // 2. Prüfung gegen 6-stelligen Cloud-Token
-  const cleanToken = rawInput.replace(/\s+/g, '');
-  const isValid = await checkCloudTwoFactorToken(cleanToken);
-  if (isValid) {
-    return true;
-  }
-
-  return false;
 }

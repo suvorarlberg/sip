@@ -7,9 +7,9 @@ export interface GlassCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const GLOW_STYLES = {
-  none: 'border-slate-800/80',
-  indigo: 'border-indigo-500/40 shadow-lg shadow-indigo-950/30',
-  sky: 'border-sky-500/40 shadow-lg shadow-sky-950/30',
+  none: 'border-graphite-800/80',
+  indigo: 'border-accent-500/40',
+  sky: 'border-accent-500/40',
   emerald: 'border-emerald-500/40 shadow-lg shadow-emerald-950/30',
   amber: 'border-amber-500/40 shadow-lg shadow-amber-950/30',
   rose: 'border-rose-500/40 shadow-lg shadow-rose-950/30',
@@ -32,8 +32,8 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-slate-900/70 backdrop-blur-xl border rounded-2xl transition-all duration-200 ${GLOW_STYLES[glow]} ${PADDING_STYLES[padding]} ${
-        interactive ? 'hover:border-slate-700 hover:bg-slate-900/90 cursor-pointer' : ''
+      className={`bg-graphite-900/70 backdrop-blur-xl border rounded-2xl transition-all duration-200 ${GLOW_STYLES[glow]} ${PADDING_STYLES[padding]} ${
+        interactive ? 'hover:border-graphite-700 hover:bg-graphite-900/90 cursor-pointer' : ''
       } ${className}`}
       {...props}
     >
@@ -61,13 +61,13 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
     <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${className}`}>
       <div className="flex items-center gap-3">
         {icon && (
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-accent-500/10 border border-accent-500/30 flex items-center justify-center text-accent-400 shrink-0">
             {icon}
           </div>
         )}
         <div>
           <h2 className="text-lg font-bold text-white tracking-tight">{title}</h2>
-          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+          {subtitle && <p className="text-xs text-graphite-400">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
