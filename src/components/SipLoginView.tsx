@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Lock,
-  User,
-  LogIn,
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Smartphone,
-  KeyRound,
-  ArrowLeft,
-  ShieldCheck,
-} from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Button } from './ui/Button';
+import { Field, fieldClass, Notice } from './ui/Field';
 import { MemberAccount } from '../types';
 import suLogo from '../assets/su-logo.png';
 import { PasswordChangeForm } from './PasswordChangeForm';
@@ -94,167 +85,140 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-graphite-950 flex flex-col justify-center items-center p-4 relative overflow-hidden selection:bg-accent-500 selection:text-graphite-950">
-      {/* Background Glows */}
-      <div className="absolute top-1/4 -left-32 w-80 h-80 bg-raised rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-80 h-80 bg-raised rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative w-full max-w-md bg-graphite-900 border border-graphite-800 rounded-lg p-6 sm:p-8 text-fg">
-        {/* Header Icon & Title */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-20 h-20 rounded-lg bg-white p-2 flex items-center justify-center mb-3">
-            <img
-              src={suLogo}
-              alt="Schülerunion Vorarlberg Logo"
-              className="w-full h-full object-contain"
-            />
+    <div className="flex min-h-screen items-center justify-center bg-page p-4 text-fg">
+      <main className="flex w-full max-w-md flex-col gap-5 rounded-lg border border-line bg-panel p-5 sm:p-7">
+        <div className="flex items-center gap-3">
+          <img src={suLogo} alt="" className="h-12 w-12 rounded-md bg-white object-contain p-1" />
+          <div>
+            <h1 className="text-[21px] leading-tight font-bold">Schüler:innenparlament</h1>
+            <p className="text-[15px] text-muted">Anmeldung</p>
           </div>
-          <span className="text-sm font-bold uppercase tracking-wider text-fg mb-1">
-            Schüler:innenparlament
-          </span>
-          <h1 className="text-2xl font-bold text-fg">SiP Live-Tool Login</h1>
-          <p className="text-sm text-graphite-400 mt-1">Melde dich mit deinen Zugangsdaten an</p>
         </div>
 
-        {errorMsg && (
-          <div className="mb-4 p-3.5 rounded-lg bg-no/10 border border-no flex items-start gap-2.5 text-sm text-no animate-in fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{errorMsg}</span>
-          </div>
-        )}
+        {errorMsg && <Notice tone="no">{errorMsg}</Notice>}
 
-        {/* STUFE 1: Reguläres Login-Formular */}
         {stage === 'credentials' && (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Username Input */}
-            <div className="relative">
-              <label className="block text-sm font-semibold text-graphite-300 mb-1">
-                Benutzername
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <Field label="Benutzername">
+              <input
+                type="text"
+                required
+                autoComplete="username"
+                autoCapitalize="none"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                className={fieldClass}
+              />
+            </Field>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="login-password" className="text-[15px] text-muted">
+                Passwort
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-graphite-400">
-                  <User className="w-4 h-4" />
-                </div>
+              <div className="flex gap-2">
                 <input
-                  type="text"
-                  required
-                  autoComplete="username"
-                  value={usernameInput}
-                  onChange={(e) => setUsernameInput(e.target.value)}
-                  placeholder="Benutzername"
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-                />
-              </div>
-
-            </div>
-
-            {/* Password Input */}
-            <div>
-              <label className="block text-sm font-semibold text-graphite-300 mb-1">Passwort</label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-graphite-400">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Passwort"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500 font-mono"
+                  className={`${fieldClass} min-w-0`}
                 />
-                <button
-                  type="button"
+                <Button
+                  aria-label={showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-graphite-400 hover:text-fg cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </Button>
               </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={isVerifying}
-              className="disabled:opacity-50 w-full mt-2 flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Im SiP anmelden</span>
-            </button>
+            <Button type="submit" variant="primary" fullWidth isLoading={isVerifying}>
+              Anmelden
+            </Button>
           </form>
         )}
 
-        {/* STUFE 2: 2FA Handycode für Admin */}
         {stage === 'admin_totp' && (
-          <form onSubmit={handleTotpSubmit} className="space-y-4 animate-in fade-in">
-            <div className="p-4 rounded-lg bg-raised border border-control text-center space-y-1.5">
-              <div className="w-10 h-10 mx-auto rounded-lg bg-raised text-fg flex items-center justify-center">
-                <Smartphone className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-bold text-fg">Zwei-Faktor-Authentifizierung (2FA)</h3>
-              <p className="text-sm text-graphite-300 leading-relaxed">
-                Gib den aktuellen 6-stelligen Bestätigungscode aus deiner{' '}
-                <strong>Authenticator-App</strong> ein:
-              </p>
-            </div>
-
-            <div>
+          <form onSubmit={handleTotpSubmit} className="flex flex-col gap-4">
+            <Field label="6-stelliger Code aus deiner Authenticator-App">
               <input
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
                 autoFocus
                 maxLength={6}
                 value={totpCodeInput}
                 onChange={(e) => setTotpCodeInput(e.target.value.replace(/\D/g, ''))}
-                placeholder="123456"
-                className="w-full py-3 px-4 rounded-lg bg-graphite-950 border border-graphite-700 text-fg font-mono text-center tracking-[0.5em] text-2xl font-bold focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+                className={`${fieldClass} text-center font-mono tracking-[0.3em]`}
               />
-            </div>
-
-            <button
+            </Field>
+            <Button
               type="submit"
-              disabled={isVerifying || totpCodeInput.length !== 6}
-              className="w-full py-3 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-50 text-on-accent font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2"
+              variant="primary"
+              fullWidth
+              isLoading={isVerifying}
+              disabled={totpCodeInput.length !== 6}
             >
-              <ShieldCheck className="w-4 h-4" />
-              <span>{isVerifying ? 'Überprüfe Code...' : 'Code bestätigen & anmelden'}</span>
-            </button>
+              Code bestätigen
+            </Button>
+            <Button
+              onClick={() => {
+                setStage('admin_backup_code');
+                setErrorMsg(null);
+              }}
+            >
+              Notfallcode verwenden
+            </Button>
+            <Button variant="quiet" onClick={backToCredentials}>
+              Zurück
+            </Button>
+          </form>
+        )}
 
-            <div className="pt-2 flex flex-col items-center gap-2 text-sm border-t border-graphite-800/60">
-              <button
-                type="button"
-                onClick={() => {
-                  setStage('admin_backup_code');
-                  setErrorMsg(null);
-                }}
-                className="text-fg hover:underline cursor-pointer"
-              >
-                Kein Zugriff auf das Smartphone? Notfallcode verwenden
-              </button>
-              <button
-                type="button"
-                onClick={backToCredentials}
-                className="text-graphite-400 hover:text-fg flex items-center gap-1 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Zurück zur Passworteingabe</span>
-              </button>
-            </div>
+        {stage === 'admin_backup_code' && (
+          <form onSubmit={handleBackupCodeSubmit} className="flex flex-col gap-4">
+            <Field label="Notfallcode" hint="Jeder Code gilt nur einmal.">
+              <input
+                type="text"
+                required
+                autoFocus
+                autoComplete="off"
+                value={backupCodeInput}
+                onChange={(e) => setBackupCodeInput(e.target.value.toUpperCase())}
+                placeholder="XXXX-XXXX"
+                className={`${fieldClass} text-center font-mono tracking-widest uppercase`}
+              />
+            </Field>
+            <Button
+              type="submit"
+              variant="primary"
+              fullWidth
+              isLoading={isVerifying}
+              disabled={!backupCodeInput.trim()}
+            >
+              Mit Notfallcode anmelden
+            </Button>
+            <Button variant="quiet" onClick={backToCredentials}>
+              Zurück
+            </Button>
           </form>
         )}
 
         {setupAllowed && (stage === 'admin_totp' || stage === 'admin_backup_code') && (
-          <button
-            type="button"
+          <Button
             onClick={() => {
               setErrorMsg(null);
               setStage('recovery');
             }}
-            className="mb-4 w-full min-h-11 rounded-lg border border-graphite-700 px-4 py-2 text-sm font-semibold hover:bg-graphite-800 cursor-pointer"
           >
             Kein Gerät und keine Notfallcodes mehr? 2FA neu einrichten
-          </button>
+          </Button>
         )}
 
         {stage === 'change_password' && (
@@ -277,67 +241,11 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
           />
         )}
 
-        {/* NOTFALLSTUFE: Ersatzcode für Admin */}
-        {stage === 'admin_backup_code' && (
-          <form onSubmit={handleBackupCodeSubmit} className="space-y-4 animate-in fade-in">
-            <div className="p-4 rounded-lg bg-raised border border-control space-y-1.5">
-              <div className="flex items-center gap-2 text-fg font-bold text-sm">
-                <KeyRound className="w-4 h-4" />
-                <span>Admin-Notfallzugang</span>
-              </div>
-              <p className="text-sm text-graphite-300 leading-relaxed">
-                Gib einen deiner 10 Notfallcodes ein. Jeder Code kann genau einmal genutzt werden,
-                falls du dein Handy verloren hast.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-graphite-300 mb-1">
-                Ersatzcode eingeben (z. B. XXXX-XXXX)
-              </label>
-              <input
-                type="text"
-                required
-                autoFocus
-                value={backupCodeInput}
-                onChange={(e) => setBackupCodeInput(e.target.value.toUpperCase())}
-                placeholder="XXXX-XXXX"
-                className="w-full py-2.5 px-3.5 rounded-lg bg-graphite-950 border border-graphite-700 text-fg font-mono text-center tracking-widest text-base font-bold focus:outline-none focus:border-control uppercase"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isVerifying || !backupCodeInput.trim()}
-              className="w-full py-3 px-4 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-50 text-on-accent font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              <KeyRound className="w-4 h-4" />
-              <span>
-                {isVerifying ? 'Prüfe Notfallcode...' : 'Mit Notfallcode als Admin anmelden'}
-              </span>
-            </button>
-
-            <div className="pt-2 text-center border-t border-graphite-800/60">
-              <button
-                type="button"
-                onClick={backToCredentials}
-                className="text-sm text-graphite-400 hover:text-fg flex items-center justify-center gap-1 mx-auto cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Zurück zur regulären Anmeldung</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        <div className="mt-6 pt-4 border-t border-graphite-800/80 text-center space-y-2">
-          <p className="text-sm text-graphite-400 leading-relaxed">
-            Zugangsdaten vergessen oder externer Gast? Wende dich an die{' '}
-            <strong>Strategieführung</strong> im Plenum.
-          </p>
-          <p className="text-sm text-graphite-500 font-medium">© Elias Mathis</p>
+        <div className="flex flex-col gap-1 border-t border-line pt-4 text-[15px] text-muted">
+          <p>Zugangsdaten vergessen? Wende dich an die Strategieführung.</p>
+          <p>© Elias Mathis</p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
