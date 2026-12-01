@@ -88,8 +88,8 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
           // Wenn Container-Breite vorhanden ist, optimalen Start-Scale berechnen
           if (containerRef.current) {
             const containerW = containerRef.current.clientWidth - 48;
-            if (containerW > 300 && vp.width > 0) {
-              const optimalScale = Math.min(1.8, Math.max(0.7, containerW / vp.width));
+            if (containerW > 100 && vp.width > 0) {
+              const optimalScale = Math.min(1.8, Math.max(0.3, containerW / vp.width));
               setScale(Number(optimalScale.toFixed(2)));
             }
           }
@@ -184,7 +184,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
   }
 
   function handleZoomOut() {
-    setScale((prev) => Math.max(0.5, Number((prev - 0.15).toFixed(2))));
+    setScale((prev) => Math.max(0.3, Number((prev - 0.15).toFixed(2))));
   }
 
   function handleResetZoom() {
@@ -196,7 +196,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
     const containerW = containerRef.current.clientWidth - 48;
     const pageW = basePageSizeRef.current.width;
     if (pageW > 0) {
-      const optimal = Math.max(0.6, Math.min(2.5, containerW / pageW));
+      const optimal = Math.max(0.3, Math.min(2.5, containerW / pageW));
       setScale(Number(optimal.toFixed(2)));
     }
   }
@@ -338,7 +338,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       </div>
 
       {/* PDF Viewport Area */}
-      <div className="relative flex-1 min-h-[60vh] max-h-[82vh] overflow-auto bg-graphite-950 p-4 sm:p-6 flex items-start justify-center">
+      <div className="relative flex-1 min-h-[60vh] max-h-[82vh] overflow-auto bg-graphite-950 p-4 sm:p-6 flex items-start">
         {/* Ladeanzeige */}
         {isLoading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-graphite-950/80 z-10">
@@ -351,7 +351,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
 
         {/* Fehleranzeige */}
         {error && !isLoading && (
-          <div className="flex flex-col items-center justify-center gap-3 p-8 text-center max-w-md my-auto">
+          <div className="flex flex-col items-center justify-center gap-3 p-8 text-center max-w-md m-auto">
             <AlertCircle className="h-10 w-10 text-no" />
             <h3 className="text-base font-bold text-fg">Laden fehlgeschlagen</h3>
             <p className="text-sm text-graphite-400">{error}</p>
@@ -385,7 +385,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
 
         {/* Canvas für aktuelle Seite */}
         <div
-          className={`flex items-center justify-center transition-opacity duration-200 ${
+          className={`mx-auto shrink-0 transition-opacity duration-200 ${
             isLoading || error ? 'opacity-0' : 'opacity-100'
           }`}
         >

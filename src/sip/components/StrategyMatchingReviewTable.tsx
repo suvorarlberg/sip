@@ -228,7 +228,9 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                           <option value="">Bitte auswählen</option>
                           {hauptantraege.map((h, hIdx) => (
                             <option key={h.id} value={h.id}>
-                              Antrag {h.targetMotionNumber ?? hIdx + 1}: {h.title}
+                              {/^Antrag\s+\d+/i.test(h.title)
+                                ? h.title
+                                : `Antrag ${h.targetMotionNumber ?? hIdx + 1}: ${h.title}`}
                             </option>
                           ))}
                         </select>

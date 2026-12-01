@@ -17,7 +17,7 @@ import {
   executeAutoSiPImport,
   mergeHauptAndNebenantraege,
 } from '../utils/sipAutoImporter';
-import { Modal, Button, Badge, GlassCard, Tabs } from '../../components/ui';
+import { Modal, Button, Badge, GlassCard, Notice, Tabs } from '../../components/ui';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
 
 interface MotionParserModalProps {
@@ -130,7 +130,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
             <div className="flex items-center gap-2.5">
               {unmatchedCount > 0 && (
                 <span className="text-sm text-no font-medium hidden sm:inline">
-                  Hinweis: {unmatchedCount} Einträge sind noch keinem Hauptantrag zugeordnet.
+                  Noch ohne Hauptantrag: {unmatchedCount}
                 </span>
               )}
               <Button
@@ -198,7 +198,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg bg-accent-500 hover:bg-accent-400 text-on-accent text-sm font-semibold cursor-pointer transition-all">
+                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg border border-control text-fg hover:bg-raised text-sm font-semibold cursor-pointer transition-all">
                   <Upload className="w-4 h-4" />
                   <span>Dateien auswählen</span>
                   <input
@@ -329,6 +329,13 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
               </Button>
             </div>
           </div>
+        )}
+
+        {activeMode === 'local_files' && hasAnalyzed && hauptantraege.length > 0 && (
+          <Notice tone="no">
+            Der Import ersetzt alle bisherigen Anträge dieser Sitzung. Auch ihre Claims und Ergebnisse
+            werden gelöscht.
+          </Notice>
         )}
 
         {activeMode === 'local_files' && hasAnalyzed && (
