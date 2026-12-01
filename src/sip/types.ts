@@ -1,4 +1,3 @@
-import { REAL_SIP_ANTRAEGE, REAL_SIP_STRATEGY_NOTES } from './realSipData';
 
 export type AntragType =
   | 'HAUPTANTRAG' // Hauptantrag (Beschlussantrag im Plenum)
@@ -226,12 +225,15 @@ export const ANTRAG_TYPE_CONFIG: Record<
   },
 };
 
+/**
+ * Leerer Startzustand. Hier nie echte Anträge, Notizen oder Links eintragen: Alles im Code und in
+ * `public/` ist öffentlich. Echte Daten kommen erst nach der Anmeldung vom Server.
+ */
 export const DEFAULT_SIP_SESSION: SipSession = {
   id: 'currentsession0',
-  title: '2. Schüler:innenparlament (SiP) 2024/25',
-  driveFolderUrl:
-    'https://drive.google.com/drive/folders/1srawS_1c9GZCqDCDuUUPhU_02FPttxi-?usp=share_link',
-  strategyNotes: REAL_SIP_STRATEGY_NOTES,
+  title: 'Schüler:innenparlament (SiP)',
+  driveFolderUrl: '',
+  strategyNotes: '',
   activeAntragId: null,
   voteRecommendation: {
     type: 'KEINE',
@@ -240,7 +242,7 @@ export const DEFAULT_SIP_SESSION: SipSession = {
     updatedBy: 'Strategieführung',
     isPublished: false,
   },
-  antraege: REAL_SIP_ANTRAEGE,
+  antraege: [],
   uploadedDocuments: [],
   memes: [],
   directMessages: [],

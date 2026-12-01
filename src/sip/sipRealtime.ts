@@ -21,7 +21,6 @@ import {
 } from '../utils/pocketbaseSync';
 import { archiveCurrentSession } from './utils/archiveService';
 import { fetchSipDocuments } from './utils/sipDocumentService';
-import { loadInitialSipData } from './realSipData';
 import {
   LostClaim,
   mergeActivityLogs,
@@ -810,21 +809,6 @@ class SipRealtimeService {
   }
 
   private async flushPendingAndFetchInitial(settings?: AppSettings): Promise<void> {
-    try {
-      await loadInitialSipData();
-      if (
-        this.currentSession.id === DEFAULT_SIP_SESSION.id &&
-        this.currentSession.antraege.length === 0 &&
-        DEFAULT_SIP_SESSION.antraege.length > 0
-      ) {
-        this.currentSession = {
-          ...this.currentSession,
-          antraege: [...DEFAULT_SIP_SESSION.antraege],
-        };
-        this.notify();
-      }
-    } catch (_err) {}
-
     try {
       if (typeof window !== 'undefined') {
         const pendingRaw = localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY);
@@ -2723,7 +2707,9 @@ class SipRealtimeService {
       const remote = serverRec.payload as SipLiveStateOverlay;
       if (remote.sessionId && localOverlay.sessionId && remote.sessionId !== localOverlay.sessionId) {
         const base = this.syncedBaseOverlay;
-        if (base && base.sessionId === localOverlay.sessionId) {
+        // Klick, bevor die Sitzung geladen war: Der leere Startzustand darf sie nie überschreiben.
+        const isEmptyStartState = localOverlay.sessionId === DEFAULT_SIP_SESSION.id;
+        if (isEmptyStartState || (base && base.sessionId === localOverlay.sessionId)) {
           // Auf einem anderen Gerät wurde inzwischen eine neue Sitzung gestartet:
           // Unser veralteter Stand darf sie nicht überschreiben.
           return {
