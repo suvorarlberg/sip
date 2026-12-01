@@ -1,17 +1,9 @@
 import React from 'react';
-import {
-  HardDriveUpload,
-  FileText,
-  Upload,
-  ExternalLink,
-  CheckCircle2,
-  Sparkles,
-  BookOpen,
-} from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
 import { SipUploadedDocument } from '../../types';
-import { GlassCard, SectionHeader, Button, Badge } from '../../../components/ui';
-import { SipPdfViewer } from '../SipPdfViewer';
 import { openSipDocument } from '../../utils/sipDocumentService';
+import { SipPdfViewer } from '../SipPdfViewer';
 
 export interface LocalDocumentsTabProps {
   uploadedDocuments: SipUploadedDocument[];
@@ -19,136 +11,70 @@ export interface LocalDocumentsTabProps {
   onOpenParser: () => void;
 }
 
+const DocumentGroup: React.FC<{
+  title: string;
+  documents: SipUploadedDocument[];
+  empty: string;
+}> = ({ title, documents, empty }) => (
+  <section className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
+    <h2 className="text-[17px] font-semibold">{title}</h2>
+    {documents.length === 0 && <p className="text-muted">{empty}</p>}
+    {documents.map((doc) => (
+      <Button
+        key={doc.id}
+        className="justify-between text-left"
+        disabled={!doc.url}
+        onClick={() => void openSipDocument(doc.url)}
+      >
+        <span className="min-w-0 wrap-anywhere">{doc.title}</span>
+        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </Button>
+    ))}
+  </section>
+);
+
 export const LocalDocumentsTab: React.FC<LocalDocumentsTabProps> = ({
   uploadedDocuments = [],
   isStrictAdmin,
   onOpenParser,
 }) => {
-  const antragsmappeDoc = uploadedDocuments.find((d) => d.doc_type === 'antragsmappe');
-  const strategieDocs = uploadedDocuments.filter((d) => d.doc_type === 'strategie');
-  const goDoc = uploadedDocuments.find((d) => d.doc_type === 'go');
+  const byType = (type: SipUploadedDocument['doc_type']) =>
+    uploadedDocuments.filter((doc) => doc.doc_type === type);
+  const antragsmappe = byType('antragsmappe');
+  const preview = antragsmappe[0];
 
   return (
-    <div className="space-y-5">
-      <GlassCard padding="md" glow="indigo">
-        <SectionHeader
-          icon={<HardDriveUpload className="w-5 h-5" />}
-          title="SiP-Unterlagen & Lokaler Dokumenten-Importer"
-          subtitle="Direkte lokale Verarbeitung von Antragsmappe (PDF) & Strategie-Dokumenten (DOCX)"
-          actions={
-            isStrictAdmin ? (
-              <Button
-                variant="primary"
-                leftIcon={<Upload className="w-4 h-4" />}
-                onClick={onOpenParser}
-              >
-                Lokalen Importer & Zuordnungs-Vorschau öffnen
-              </Button>
-            ) : undefined
-          }
-        />
-      </GlassCard>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <GlassCard padding="md" glow={antragsmappeDoc ? 'emerald' : 'none'}>
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-graphite-400">
-              Antragsmappe (PDF)
-            </span>
-            {antragsmappeDoc ? (
-              <Badge variant="emerald">Hinterlegt</Badge>
-            ) : (
-              <Badge variant="default">Via Importer</Badge>
-            )}
-          </div>
-          {antragsmappeDoc ? (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-fg truncate">{antragsmappeDoc.title}</p>
-              <a
-                href={antragsmappeDoc.url}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void openSipDocument(antragsmappeDoc.url);
-                }}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-fg hover:underline"
-              >
-                <span>PDF öffnen</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-graphite-400">
-              Über den Button „Lokalen Importer öffnen“ kannst du jederzeit die aktuelle
-              PDF-Antragsmappe direkt vom Computer einlesen.
-            </p>
-          )}
-        </GlassCard>
-
-        <GlassCard padding="md" glow={strategieDocs.length > 0 ? 'indigo' : 'none'}>
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-graphite-400">
-              Strategie-Dateien (DOCX)
-            </span>
-            <Badge variant="indigo">{strategieDocs.length} Dateien</Badge>
-          </div>
-          {strategieDocs.length > 0 ? (
-            <ul className="space-y-1.5 max-h-28 overflow-y-auto text-sm text-graphite-300">
-              {strategieDocs.map((doc) => (
-                <li key={doc.id} className="flex items-center gap-2 truncate">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-fg shrink-0" />
-                  <span className="truncate">{doc.title}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-graphite-400">
-              Strategie-Word-Dateien (.docx) werden lokal mit der Antragsmappe verknüpft.
-            </p>
-          )}
-        </GlassCard>
-
-        <GlassCard padding="md" glow={goDoc ? 'sky' : 'none'}>
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-sm font-bold uppercase tracking-wider text-graphite-400">
-              Geschäftsordnung (GO)
-            </span>
-            {goDoc ? <Badge variant="sky">Aktiv</Badge> : <Badge variant="default">Optional</Badge>}
-          </div>
-          {goDoc ? (
-            <div className="space-y-2">
-              <p className="text-sm font-semibold text-fg truncate">{goDoc.title}</p>
-              <a
-                href={goDoc.url}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void openSipDocument(goDoc.url);
-                }}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-fg hover:underline"
-              >
-                <span>GO öffnen</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-graphite-400">
-              Die Geschäftsordnung kann beim Anlegen einer neuen Sitzung als PDF hinterlegt werden.
-            </p>
-          )}
-        </GlassCard>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[21px] font-bold">Unterlagen</h1>
+        {isStrictAdmin && (
+          <Button variant="primary" onClick={onOpenParser}>
+            Unterlagen importieren
+          </Button>
+        )}
       </div>
-
-      {antragsmappeDoc?.url && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-graphite-200 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-fg" />
-            <span>Vorschau: {antragsmappeDoc.title}</span>
-          </h3>
-          <SipPdfViewer url={antragsmappeDoc.url} title={antragsmappeDoc.title} />
-        </div>
+      <div className="grid items-start gap-4 md:grid-cols-3">
+        <DocumentGroup
+          title="Antragsmappe"
+          documents={antragsmappe}
+          empty="Noch keine Antragsmappe."
+        />
+        <DocumentGroup
+          title="Strategie"
+          documents={byType('strategie')}
+          empty="Noch keine Strategie-Dateien."
+        />
+        <DocumentGroup
+          title="Geschäftsordnung"
+          documents={byType('go')}
+          empty="Noch keine Geschäftsordnung."
+        />
+      </div>
+      {preview?.url && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-[19px] font-bold wrap-anywhere">Vorschau: {preview.title}</h2>
+          <SipPdfViewer url={preview.url} title={preview.title} />
+        </section>
       )}
     </div>
   );

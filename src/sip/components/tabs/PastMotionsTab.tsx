@@ -1,23 +1,55 @@
 import React, { useState } from 'react';
-import {
-  Check,
-  X,
-  Target,
-  ChevronUp,
-  ChevronDown,
-  Mic,
-  Copy,
-  Sparkles,
-  History,
-} from 'lucide-react';
-import { ANTRAG_TYPE_CONFIG, SipAntrag } from '../../types';
+import { Check, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
+import { SipAntrag } from '../../types';
 import { cleanSubMotionTitle } from '../../utils/sipAutoImporter';
+import { matchesSearch } from '../../utils/subMotions';
+import { MotionText } from '../AntragCard';
+import { MotionTypeTag } from '../MotionTypeTag';
+
+type Result = 'ANGENOMMEN' | 'ABGELEHNT';
+
+const ResultLabel: React.FC<{ result?: Result | null; notCalled?: boolean }> = ({
+  result,
+  notCalled,
+}) => {
+  if (!result) return notCalled ? <strong className="text-muted">Nicht aufgerufen</strong> : null;
+  const isAccepted = result === 'ANGENOMMEN';
+  const Icon = isAccepted ? Check : X;
+  return (
+    <strong
+      className={`inline-flex items-center gap-1 ${isAccepted ? 'text-ok' : 'text-no'}`}
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+      {isAccepted ? 'Angenommen' : 'Abgelehnt'}
+    </strong>
+  );
+};
+
+/** Ergebnis nachträglich ändern. Das aktuelle Ergebnis lässt sich nicht noch einmal wählen. */
+const ResultButtons: React.FC<{
+  current?: Result | null;
+  onSet: (result: Result) => void;
+}> = ({ current, onSet }) => (
+  <>
+    {current !== 'ANGENOMMEN' && (
+      <Button variant="ok" onClick={() => onSet('ANGENOMMEN')}>
+        Auf „Angenommen“ ändern
+      </Button>
+    )}
+    {current !== 'ABGELEHNT' && (
+      <Button variant="no" onClick={() => onSet('ABGELEHNT')}>
+        Auf „Abgelehnt“ ändern
+      </Button>
+    )}
+  </>
+);
 
 export interface PastAntragCardProps {
   hauptAntrag: SipAntrag;
   subAntraege: SipAntrag[];
   canEditResults: boolean;
-  onSetResult: (antragId: string, result: 'ANGENOMMEN' | 'ABGELEHNT') => void;
+  onSetResult: (antragId: string, result: Result) => void;
   onRestore: (antragId: string) => void;
 }
 
@@ -28,311 +60,109 @@ export const PastAntragCard: React.FC<PastAntragCardProps> = ({
   onSetResult,
   onRestore,
 }) => {
-  const [showForderungen, setShowForderungen] = useState(false);
-  const [showText, setShowText] = useState(false);
-  const [showSubAntraege, setShowSubAntraege] = useState(false);
-  const [hasCopiedRede, setHasCopiedRede] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const detailsId = `past-${hauptAntrag.id}`;
 
   return (
-    <div
-      className={`rounded-lg border-2 p-4 sm:p-5 space-y-3 transition-all ${
-        hauptAntrag.plenumResult === 'ANGENOMMEN'
-          ? 'bg-graphite-900/90 border-ok'
-          : 'bg-graphite-900/90 border-no'
-      }`}
-    >
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-graphite-800/80">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-sm font-bold uppercase tracking-wider border ${
-                hauptAntrag.plenumResult === 'ANGENOMMEN'
-                  ? 'bg-ok/10 text-ok border-ok'
-                  : 'bg-no/10 text-no border-no'
-              }`}
-            >
-              {hauptAntrag.plenumResult === 'ANGENOMMEN' ? (
-                <>
-                  <Check className="w-4 h-4 text-ok stroke-[3]" />
-                  <span>ANGENOMMEN</span>
-                </>
-              ) : (
-                <>
-                  <X className="w-4 h-4 text-no stroke-[3]" />
-                  <span>ABGELEHNT</span>
-                </>
-              )}
-            </span>
-
-            {canEditResults && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-pressed={hauptAntrag.plenumResult === 'ANGENOMMEN'}
-                  onClick={() => onSetResult(hauptAntrag.id, 'ANGENOMMEN')}
-                  className="rounded-lg border border-ok px-2 py-1 text-sm font-bold text-ok hover:bg-ok/10 cursor-pointer"
-                >
-                  Angenommen
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={hauptAntrag.plenumResult === 'ABGELEHNT'}
-                  onClick={() => onSetResult(hauptAntrag.id, 'ABGELEHNT')}
-                  className="rounded-lg border border-no px-2 py-1 text-sm font-bold text-no hover:bg-no/10 cursor-pointer"
-                >
-                  Abgelehnt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRestore(hauptAntrag.id)}
-                  className="rounded-lg border border-control px-2 py-1 text-sm font-bold text-fg hover:bg-raised cursor-pointer"
-                >
-                  Zurück zu offenen Anträgen
-                </button>
-              </div>
-            )}
-
-            <span className="text-sm font-mono px-2.5 py-1 rounded-lg bg-graphite-950 border border-graphite-800 text-graphite-300">
-              {ANTRAG_TYPE_CONFIG[hauptAntrag.type]?.shortLabel}
-            </span>
-
-            {hauptAntrag.lineOrParagraph && (
-              <span className="text-sm font-mono px-2.5 py-1 rounded-lg bg-graphite-950 border border-graphite-800 text-graphite-300">
-                📍 {hauptAntrag.lineOrParagraph}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-graphite-400">
-            <span>
-              Antragsteller:in: <strong className="text-fg">{hauptAntrag.author}</strong>
-            </span>
-            {hauptAntrag.plenumResultAt && (
-              <span className="text-sm text-graphite-500">
-                •{' '}
-                {new Date(hauptAntrag.plenumResultAt).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}{' '}
-                Uhr
-              </span>
-            )}
+    <article className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-72">
+          <h3 className="text-[19px] leading-snug font-semibold wrap-anywhere">
+            {hauptAntrag.title}
+          </h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+            <ResultLabel result={hauptAntrag.plenumResult} />
+            <span>Von {hauptAntrag.author}</span>
+            <span>Nebenanträge: {subAntraege.length}</span>
           </div>
         </div>
-
-        <h3 className="text-base sm:text-lg font-bold text-fg leading-snug">
-          {hauptAntrag.title}
-        </h3>
+        <Button
+          aria-expanded={isExpanded}
+          aria-controls={detailsId}
+          onClick={() => setIsExpanded(!isExpanded)}
+        >
+          {isExpanded ? 'Weniger anzeigen' : 'Details anzeigen'}
+          {isExpanded ? (
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          )}
+        </Button>
       </div>
 
-      <div className="space-y-2 pt-1">
-        {hauptAntrag.forderungspunkte && hauptAntrag.forderungspunkte.length > 0 && (
-          <div className="rounded-lg border border-graphite-800 bg-graphite-950/70 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowForderungen(!showForderungen)}
-              className="w-full flex items-center justify-between p-3 text-left text-sm font-bold text-fg hover:bg-graphite-900/60 transition cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <Target className="w-4 h-4 text-fg" />
-                <span>
-                  Daher fordert das Vorarlberger Schüler:innenparlament (
-                  {hauptAntrag.forderungspunkte.length})
-                </span>
-              </div>
-              <div className="flex items-center gap-1 text-graphite-400">
-                <span className="text-sm font-normal">
-                  {showForderungen ? 'Einklappen' : 'Aufklappen'}
-                </span>
-                {showForderungen ? (
-                  <ChevronUp className="w-4 h-4" />
-                ) : (
-                  <ChevronDown className="w-4 h-4" />
-                )}
-              </div>
-            </button>
-
-            {showForderungen && (
-              <div className="p-3.5 pt-0 border-t border-graphite-800/80 mt-1 animate-in fade-in">
-                <ul className="space-y-2 text-sm text-graphite-200 mt-2">
-                  {hauptAntrag.forderungspunkte.map((fp, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-raised text-fg font-bold text-sm shrink-0 mt-0.5 border border-control">
-                        {idx + 1}
-                      </span>
-                      <span className="leading-relaxed font-medium">{fp}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
-
-        {(hauptAntrag.rede || hauptAntrag.content) && (
-          <div className="rounded-lg border border-graphite-800 bg-graphite-950/70 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowText(!showText)}
-              className="w-full flex items-center justify-between p-3 text-left text-sm font-bold text-fg hover:bg-graphite-900/60 transition cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <Mic className="w-4 h-4 text-fg" />
-                <span>
-                  {hauptAntrag.rede ? `Antragstext (${hauptAntrag.author})` : 'Antragstext'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1 text-graphite-400">
-                <span className="text-sm font-normal">
-                  {showText ? 'Einklappen' : 'Aufklappen'}
-                </span>
-                {showText ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </div>
-            </button>
-
-            {showText && (
-              <div className="p-3.5 pt-0 border-t border-graphite-800/80 mt-1 animate-in fade-in space-y-2">
-                <div className="text-sm text-graphite-200 whitespace-pre-wrap leading-relaxed mt-2">
-                  {hauptAntrag.rede || hauptAntrag.content}
-                </div>
-                {hauptAntrag.rede && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(hauptAntrag.rede || '');
-                      setHasCopiedRede(true);
-                      setTimeout(() => setHasCopiedRede(false), 2000);
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-sm font-semibold cursor-pointer"
-                  >
-                    {hasCopiedRede ? (
-                      <Check className="w-3.5 h-3.5 text-ok" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                    <span>{hasCopiedRede ? 'Kopiert!' : 'Text kopieren'}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="rounded-lg border border-graphite-800 bg-graphite-950/70 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowSubAntraege(!showSubAntraege)}
-            className="w-full flex items-center justify-between p-3 text-left text-sm font-bold text-fg hover:bg-graphite-900/60 transition cursor-pointer"
-          >
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-fg" />
-              <span>Dazugehörige Nebenanträge ({subAntraege.length})</span>
-            </div>
-            <div className="flex items-center gap-1 text-graphite-400">
-              <span className="text-sm font-normal">
-                {showSubAntraege ? 'Einklappen' : 'Aufklappen'}
-              </span>
-              {showSubAntraege ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </div>
-          </button>
-
-          {showSubAntraege && (
-            <div className="p-3.5 pt-0 border-t border-graphite-800/80 mt-1 animate-in fade-in">
-              {subAntraege.length === 0 ? (
-                <p className="text-sm text-graphite-500 italic mt-2">
-                  Zu diesem Hauptantrag wurden keine Nebenanträge eingereicht.
-                </p>
-              ) : (
-                <div className="space-y-2 mt-2">
-                  {subAntraege.map((sub) => (
-                    <div
-                      key={sub.id}
-                      className="p-3 rounded-lg bg-graphite-900/80 border border-graphite-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm"
-                    >
-                      <div className="space-y-1 min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`px-2 py-0.5 rounded text-sm font-bold border ${
-                              ANTRAG_TYPE_CONFIG[sub.type]?.badgeColor || 'bg-graphite-800'
-                            }`}
-                          >
-                            {ANTRAG_TYPE_CONFIG[sub.type]?.shortLabel}
-                          </span>
-                          {sub.lineOrParagraph && (
-                            <span className="text-graphite-400 font-mono text-sm">
-                              📍 {sub.lineOrParagraph}
-                            </span>
-                          )}
-                          <span className="font-semibold text-graphite-200">
-                            {cleanSubMotionTitle(sub.title)}
-                          </span>
-                        </div>
-                        <p className="text-graphite-400 text-sm line-clamp-2">{sub.content}</p>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0 self-start sm:self-center flex-wrap">
-                        {sub.claimedBy ? (
-                          <span className="px-2.5 py-1 rounded-lg bg-raised text-fg border border-control text-sm font-bold">
-                            🎙️ {sub.claimedBy}
-                          </span>
-                        ) : (
-                          <span className="text-graphite-500 text-sm italic">Nicht geclaimed</span>
-                        )}
-
-                        {sub.plenumResult && (
-                          <span
-                            className={`rounded-lg border px-2 py-1 text-sm font-bold ${
-                              sub.plenumResult === 'ANGENOMMEN'
-                                ? 'border-ok bg-ok/10 text-ok'
-                                : 'border-no bg-no/10 text-no'
-                            }`}
-                          >
-                            {sub.plenumResult}
-                          </span>
-                        )}
-
-                        {canEditResults && sub.type !== 'WM' && (
-                          <>
-                            <button
-                              type="button"
-                              aria-pressed={sub.plenumResult === 'ANGENOMMEN'}
-                              onClick={() => onSetResult(sub.id, 'ANGENOMMEN')}
-                              className="rounded-lg border border-ok px-2 py-1 text-sm font-bold text-ok hover:bg-ok/10 cursor-pointer"
-                            >
-                              Angenommen
-                            </button>
-                            <button
-                              type="button"
-                              aria-pressed={sub.plenumResult === 'ABGELEHNT'}
-                              onClick={() => onSetResult(sub.id, 'ABGELEHNT')}
-                              className="rounded-lg border border-no px-2 py-1 text-sm font-bold text-no hover:bg-no/10 cursor-pointer"
-                            >
-                              Abgelehnt
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+      {isExpanded && (
+        <div id={detailsId} className="flex flex-col gap-5 border-t border-line pt-4">
+          {canEditResults && (
+            <div className="flex flex-wrap gap-2">
+              <ResultButtons
+                current={hauptAntrag.plenumResult}
+                onSet={(result) => onSetResult(hauptAntrag.id, result)}
+              />
+              <Button onClick={() => onRestore(hauptAntrag.id)}>Zurück zu den offenen</Button>
             </div>
           )}
+
+          <MotionText
+            text={hauptAntrag.rede || hauptAntrag.text || hauptAntrag.content}
+            points={hauptAntrag.forderungspunkte}
+          />
+
+          <section className="flex flex-col gap-2">
+            <h4 className="text-[17px] font-semibold">Nebenanträge ({subAntraege.length})</h4>
+            {subAntraege.length === 0 && (
+              <p className="text-muted">Zu diesem Hauptantrag gab es keine Nebenanträge.</p>
+            )}
+            {subAntraege.map((sub) => (
+              <PastSubMotion
+                key={sub.id}
+                motion={sub}
+                canEdit={canEditResults}
+                onSetResult={onSetResult}
+              />
+            ))}
+          </section>
         </div>
-      </div>
-    </div>
+      )}
+    </article>
   );
 };
+
+const PastSubMotion: React.FC<{
+  motion: SipAntrag;
+  canEdit: boolean;
+  onSetResult: (antragId: string, result: Result) => void;
+}> = ({ motion, canEdit, onSetResult }) => (
+  <details className="rounded-lg border border-line bg-page">
+    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 p-3">
+      <MotionTypeTag type={motion.type} />
+      <span className="min-w-0 flex-1 basis-56 font-semibold wrap-anywhere">
+        {cleanSubMotionTitle(motion.title)}
+      </span>
+      <span className="flex flex-wrap items-center gap-x-3 text-[15px] text-muted">
+        {motion.claimedBy && <span>{motion.claimedBy}</span>}
+        <ResultLabel result={motion.plenumResult} notCalled={motion.notCalled} />
+      </span>
+    </summary>
+    <div className="flex flex-col gap-3 border-t border-line p-3">
+      {motion.lineOrParagraph && <p className="text-muted">{motion.lineOrParagraph}</p>}
+      <MotionText text={motion.text || motion.content} points={motion.forderungspunkte} />
+      {canEdit && motion.type !== 'WM' && (
+        <div className="flex flex-wrap gap-2">
+          <ResultButtons
+            current={motion.plenumResult}
+            onSet={(result) => onSetResult(motion.id, result)}
+          />
+        </div>
+      )}
+    </div>
+  </details>
+);
 
 export interface PastMotionsTabProps {
   pastHauptAntraege: SipAntrag[];
   allAntraege: SipAntrag[];
   canEditResults: boolean;
-  onSetResult: (antragId: string, result: 'ANGENOMMEN' | 'ABGELEHNT') => void;
+  onSetResult: (antragId: string, result: Result) => void;
   onRestore: (antragId: string) => void;
 }
 
@@ -343,69 +173,42 @@ export const PastMotionsTab: React.FC<PastMotionsTabProps> = ({
   onSetResult,
   onRestore,
 }) => {
+  const [query, setQuery] = useState('');
+  const visible = pastHauptAntraege.filter((motion) => matchesSearch(motion, query));
+
   return (
-    <div className="space-y-4">
-      <div className="bg-graphite-900/90 border border-graphite-800 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-raised text-fg border border-control">
-            <History className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-fg">
-              Vergangene Anträge des Plenums
-            </h2>
-            <p className="text-sm text-graphite-400">
-              Bereits abgestimmte Hauptanträge inklusive aller dazugehörigen Nebenanträge
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ok/10 border border-ok text-ok text-sm font-bold">
-            <Check className="w-3.5 h-3.5 text-ok stroke-[3]" />
-            <span>
-              {pastHauptAntraege.filter((a) => a.plenumResult === 'ANGENOMMEN').length} Angenommen
-            </span>
-          </span>
-          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-no/10 border border-no text-no text-sm font-bold">
-            <X className="w-3.5 h-3.5 text-no stroke-[3]" />
-            <span>
-              {pastHauptAntraege.filter((a) => a.plenumResult === 'ABGELEHNT').length} Abgelehnt
-            </span>
-          </span>
-        </div>
-      </div>
-
-      {pastHauptAntraege.length === 0 ? (
-        <div className="bg-graphite-900/50 border border-graphite-800 rounded-lg p-8 sm:p-12 text-center text-graphite-400">
-          <History className="w-10 h-10 mx-auto text-graphite-600 mb-2" />
-          <h3 className="text-base font-bold text-graphite-300 mb-1">
-            Noch keine vergangenen Anträge
-          </h3>
-          <p className="text-sm text-graphite-500 max-w-md mx-auto mb-6 leading-relaxed">
-            Sobald im Plenum ein Antrag als ANGENOMMEN oder ABGELEHNT markiert wird und ausfadet,
-            erscheint er hier dauerhaft mit allen dazugehörigen Nebenanträgen.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {pastHauptAntraege.map((hauptAntrag) => {
-            const subAntraege = allAntraege.filter(
-              (a) => a.parentAntragId === hauptAntrag.id && a.type !== 'HAUPTANTRAG',
-            );
-
-            return (
-              <PastAntragCard
-                key={hauptAntrag.id}
-                hauptAntrag={hauptAntrag}
-                subAntraege={subAntraege}
-                canEditResults={canEditResults}
-                onSetResult={onSetResult}
-                onRestore={onRestore}
-              />
-            );
-          })}
-        </div>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-[21px] font-bold">Vergangene Anträge ({pastHauptAntraege.length})</h1>
+      {pastHauptAntraege.length > 0 && (
+        <label className="flex flex-col gap-1 text-[15px] text-muted">
+          Suchen
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Titel, Text oder Antragsteller:in"
+            className="min-h-12 w-full rounded-lg border border-control bg-panel px-3.5 py-2.5 text-fg placeholder:text-muted"
+          />
+        </label>
+      )}
+      {visible.map((hauptAntrag) => (
+        <PastAntragCard
+          key={hauptAntrag.id}
+          hauptAntrag={hauptAntrag}
+          subAntraege={allAntraege.filter(
+            (a) => a.parentAntragId === hauptAntrag.id && a.type !== 'HAUPTANTRAG',
+          )}
+          canEditResults={canEditResults}
+          onSetResult={onSetResult}
+          onRestore={onRestore}
+        />
+      ))}
+      {visible.length === 0 && (
+        <p className="text-muted">
+          {pastHauptAntraege.length === 0
+            ? 'Hier stehen die Hauptanträge, sobald sie abgestimmt und geschlossen sind.'
+            : 'Dazu gibt es keinen Antrag. Ändere die Suche.'}
+        </p>
       )}
     </div>
   );

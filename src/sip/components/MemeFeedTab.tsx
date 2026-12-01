@@ -1,16 +1,6 @@
 import React, { useState, useRef } from 'react';
-import {
-  Image as ImageIcon,
-  Send,
-  Upload,
-  Smile,
-  Heart,
-  Flame,
-  MessageSquare,
-  Sparkles,
-  Link2,
-  Trash2,
-} from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Field, fieldClass, Notice } from '../../components/ui/Field';
 import { SipMeme } from '../types';
 
 interface MemeFeedTabProps {
@@ -111,218 +101,129 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Upload Box */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-6 text-fg">
-        <div className="flex items-center gap-2.5 mb-3">
-          <div className="p-2 rounded-lg bg-raised text-fg border border-control">
-            <Smile className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold">SiP Meme-Chat & Lockerung</h3>
-            <p className="text-sm text-graphite-400">
-              Lade ein Meme hoch – sichtbar für alle Mitglieder & die Strategieführung!
-            </p>
-          </div>
-        </div>
+    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+      <section className="flex flex-col gap-4 rounded-lg border border-line bg-panel p-4 sm:p-5">
+        <h1 className="text-[21px] font-bold">Meme hochladen</h1>
+        <form onSubmit={handlePostMeme} className="flex flex-col gap-4">
+          {postError && <Notice tone="no">{postError}</Notice>}
 
-        <form onSubmit={handlePostMeme} className="space-y-3">
-          {postError && (
-            <p role="alert" className="text-sm text-no">
-              {postError}
-            </p>
-          )}
-          <div>
-            <input
-              type="text"
-              value={caption}
-              onChange={(e) => setCaption(e.target.value)}
-              placeholder="Spruch / Caption zum Meme eingeben..."
-              className="w-full px-4 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-control"
-            />
-          </div>
-
-          {/* Image Preview if selected */}
           {selectedFilePreview && (
-            <div className="relative inline-block rounded-lg overflow-hidden border border-graphite-700 max-h-48">
+            <div className="flex flex-col items-start gap-2">
               <img
                 src={selectedFilePreview}
-                alt="Meme Vorschau"
-                className="max-h-48 object-cover rounded-lg"
+                alt="Vorschau deines Memes"
+                className="max-h-60 max-w-full rounded-lg"
               />
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   setSelectedFilePreview(null);
                   setImageUrl('');
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="absolute top-2 right-2 px-2 py-1 bg-black/70 hover:bg-black rounded-lg text-sm text-white"
               >
-                Entfernen
-              </button>
+                Bild entfernen
+              </Button>
             </div>
           )}
-
-          {/* URL Input if opened */}
           {showUrlInput && !selectedFilePreview && (
-            <div>
+            <Field label="Link zum Bild">
               <input
                 type="url"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://... (Bild-URL)"
-                className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-control"
+                placeholder="https://…"
+                className={fieldClass}
               />
-            </div>
+            </Field>
           )}
+          <Field label="Text zum Meme (freiwillig)">
+            <input
+              type="text"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              className={fieldClass}
+            />
+          </Field>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-graphite-800/80">
-            <div className="flex items-center gap-2">
-              <input
-                type="file"
-                ref={fileInputRef}
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-sm font-medium text-graphite-300 hover:text-fg transition cursor-pointer"
-              >
-                <Upload className="w-3.5 h-3.5 text-fg" />
-                <span>Bild hochladen</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowUrlInput(!showUrlInput)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-sm font-medium text-graphite-300 hover:text-fg transition cursor-pointer"
-              >
-                <Link2 className="w-3.5 h-3.5 text-fg" />
-                <span>Bild-URL</span>
-              </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            onChange={handleFileSelect}
+            aria-label="Bild auswählen"
+            className="hidden"
+          />
+          <div className="flex flex-wrap justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => fileInputRef.current?.click()}>Bild auswählen</Button>
+              {!selectedFilePreview && (
+                <Button aria-expanded={showUrlInput} onClick={() => setShowUrlInput(!showUrlInput)}>
+                  Link verwenden
+                </Button>
+              )}
             </div>
-
-            <button
+            <Button
               type="submit"
-              disabled={isPosting || (!selectedFilePreview && !imageUrl.trim())}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-60 text-on-accent font-bold text-sm transition cursor-pointer"
+              variant="primary"
+              isLoading={isPosting}
+              disabled={!selectedFilePreview && !imageUrl.trim()}
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>Meme posten</span>
-            </button>
+              Hochladen
+            </Button>
           </div>
         </form>
-      </div>
+      </section>
 
-      {/* Meme Feed */}
-      <div className="space-y-4">
-        {memes.length === 0 ? (
-          <div className="p-8 text-center bg-graphite-900/50 rounded-lg border border-graphite-800 text-graphite-400">
-            <Smile className="w-10 h-10 mx-auto text-graphite-600 mb-2" />
-            <p className="text-sm font-medium">Noch keine Memes geteilt.</p>
-            <p className="text-sm text-graphite-500 mt-1">
-              Sei die erste Person und lockere das Parlament auf! 😄
+      {memes.length === 0 && <p className="text-muted">Es gibt noch keine Memes.</p>}
+      {memes.map((meme) => (
+        <article key={meme.id} className="overflow-hidden rounded-lg border border-line bg-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+            <p className="text-[15px] text-muted">
+              <strong className="font-semibold text-fg">{meme.author}</strong>,{' '}
+              {new Date(meme.createdAt).toLocaleTimeString('de-AT', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}{' '}
+              Uhr
             </p>
+            {isStrategieLeader && onDeleteMeme && (
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  if (window.confirm('Dieses Meme wirklich löschen?')) onDeleteMeme(meme.id);
+                }}
+              >
+                Löschen
+              </Button>
+            )}
           </div>
-        ) : (
-          memes.map((meme) => (
-            <div
-              key={meme.id}
-              className="bg-graphite-900 border border-graphite-800 rounded-lg overflow-hidden text-fg"
-            >
-              {/* Header */}
-              <div className="p-4 flex items-center justify-between border-b border-graphite-800/80">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-raised flex items-center justify-center font-bold text-sm text-fg">
-                    {meme.author.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <span className="font-bold text-sm text-graphite-200">
-                      {meme.author}
-                    </span>
-                    <span className="text-sm text-graphite-500 block">
-                      {new Date(meme.createdAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}{' '}
-                      Uhr
-                    </span>
-                  </div>
-                </div>
-
-                {isStrategieLeader && onDeleteMeme && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm('Möchtest du dieses Meme wirklich aus dem Feed löschen?')) {
-                        onDeleteMeme(meme.id);
-                      }
-                    }}
-                    className="p-1.5 rounded-lg bg-graphite-800 hover:bg-no/10 text-graphite-400 hover:text-no border border-graphite-700/60 hover:border-no transition cursor-pointer"
-                    title="Meme aus dem Feed löschen (Strategieführung)"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              {/* Meme Image */}
-              <div className="relative bg-black flex items-center justify-center max-h-[500px] overflow-hidden">
-                <img
-                  src={meme.imageUrl}
-                  alt={meme.caption}
-                  className="max-h-[500px] w-full object-contain"
-                  loading="lazy"
-                />
-              </div>
-
-              {/* Caption */}
-              {meme.caption && (
-                <div className="p-4 border-b border-graphite-800/80">
-                  <p className="text-sm text-graphite-100 font-medium leading-relaxed">
-                    {meme.caption}
-                  </p>
-                </div>
-              )}
-
-              {/* Reactions Bar */}
-              <div className="p-3 bg-graphite-950/60 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {POPULAR_EMOJIS.map((emoji) => {
-                    const userList = meme.reactions?.[emoji] || [];
-                    const hasReacted = userList.includes(currentUserName);
-                    return (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => onReactMeme(meme.id, emoji)}
-                        title={
-                          userList.length > 0
-                            ? `Reagiert von: ${userList.join(', ')}`
-                            : 'Reagieren'
-                        }
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold transition cursor-pointer border ${
-                          hasReacted
-                            ? 'bg-raised border-control text-fg'
-                            : 'bg-graphite-800/60 border-graphite-700/60 hover:bg-graphite-700/60 text-graphite-300'
-                        }`}
-                      >
-                        <span>{emoji}</span>
-                        {userList.length > 0 && (
-                          <span className="text-sm opacity-90">{userList.length}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+          <img
+            src={meme.imageUrl}
+            alt={meme.caption || `Meme von ${meme.author}`}
+            className="max-h-[70vh] w-full bg-page object-contain"
+            loading="lazy"
+          />
+          {meme.caption && <p className="px-4 pt-3 wrap-anywhere">{meme.caption}</p>}
+          <div className="flex flex-wrap gap-2 p-4">
+            {POPULAR_EMOJIS.map((emoji) => {
+              const users = meme.reactions?.[emoji] || [];
+              const hasReacted = users.includes(currentUserName);
+              return (
+                <Button
+                  key={emoji}
+                  aria-pressed={hasReacted}
+                  aria-label={`${emoji}, ${users.length}`}
+                  title={users.length > 0 ? users.join(', ') : undefined}
+                  onClick={() => onReactMeme(meme.id, emoji)}
+                  className={hasReacted ? 'border-fg bg-raised ring-1 ring-fg' : ''}
+                >
+                  {emoji} {users.length > 0 && users.length}
+                </Button>
+              );
+            })}
+          </div>
+        </article>
+      ))}
     </div>
   );
 };
