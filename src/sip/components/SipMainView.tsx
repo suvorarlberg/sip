@@ -777,7 +777,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         {/* Toast Notification for Claims / Recommendations / Submissions */}
         {activeToast && (
           <div
-            className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-panel border border-line text-fg rounded-lg p-3.5"
+            className="fixed inset-x-4 bottom-4 z-50 sm:left-auto sm:w-96 bg-panel border border-line text-fg rounded-lg p-3.5"
           >
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-md shrink-0 bg-raised text-muted">

@@ -28,7 +28,7 @@ export const SipTabNav: React.FC<SipTabNavProps> = ({ current, canSeeTab, onSele
   return (
     <nav
       aria-label="Bereiche"
-      className="flex gap-1 overflow-x-auto border-b border-line px-2 sm:px-3"
+      className="flex gap-1 overflow-x-auto border-b border-line px-2 [scrollbar-width:none] sm:px-3 [&::-webkit-scrollbar]:hidden"
     >
       {TABS.filter(([tab]) => canSeeTab(tab)).map(([tab, label]) => {
         const isCurrent = tab === current;

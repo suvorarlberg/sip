@@ -281,10 +281,13 @@ export const App: React.FC = () => {
         <button
           type="button"
           onClick={() => setCurrentView('parliament')}
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+          aria-label="Schüler:innenparlament, zur Sitzung"
+          className="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 text-left"
         >
           <img src={suLogo} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1" />
-          <span className="text-[17px] leading-tight font-semibold">Schüler:innenparlament</span>
+          <span className="hidden text-[17px] leading-tight font-semibold sm:inline">
+            Schüler:innenparlament
+          </span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
