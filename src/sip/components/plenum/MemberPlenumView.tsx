@@ -222,7 +222,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
               <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
               <h3 className="text-xs font-medium text-[#9A9790]">
                 {activeAntrag.rede
-                  ? `Vorbereitete Rede für das Plenum (${activeAntrag.author})`
+                  ? `Antragstext (${activeAntrag.author})`
                   : 'Antragstext'}
               </h3>
             </div>
@@ -236,7 +236,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
                   setTimeout(() => setHasCopiedHeroRede(false), 2000);
                 }}
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] text-xs font-medium transition-colors cursor-pointer"
-                title="Redetext in Zwischenablage kopieren"
+                title="Antragstext kopieren"
               >
                 {hasCopiedHeroRede ? (
                   <>
@@ -246,7 +246,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Rede kopieren</span>
+                    <span>Text kopieren</span>
                   </>
                 )}
               </button>

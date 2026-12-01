@@ -72,7 +72,7 @@ export function generateSipProtocolText(session: SipSession): string {
     }
 
     if (ha.rede) {
-      lines.push(`\nVorbereitete Rede:\n${ha.rede.trim()}`);
+      lines.push(`\nAntragstext:\n${ha.rede.trim()}`);
     } else if (ha.content) {
       lines.push(`\nInhalt:\n${ha.content.trim()}`);
     }

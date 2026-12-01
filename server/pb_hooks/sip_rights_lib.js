@@ -11,7 +11,7 @@ const SUB_TYPES = ["AAA", "EA", "SA", "WM", "DIREKTE_FRAGE", "ENDE_DEBATTE", "EN
 const MAX_PENDING = 30;
 const MAX_IMAGE = 500000;
 
-// NICHT enthalten: rede, strategyNotes, strategyVoteType, adminNotes, matchConfidence, target…
+// NICHT enthalten: rede (der Antragstext steht in content und text), strategyNotes, strategyVoteType, adminNotes, matchConfidence, target…
 const MOTION_FIELDS = [
   "id", "type", "title", "content", "text", "begruendung", "orderIndex", "forderungspunkte",
   "lineOrParagraph", "author", "isPreFab", "isEditedByAdmin", "parentAntragId", "createdAt",
@@ -168,6 +168,8 @@ function applyAction(full, live, user, action, newId) {
       : null;
     const claimedBy = old ? old.claimedBy || null : null;
     if (type === "claim") {
+      // Hauptanträge gehören niemandem. Verteilt werden nur Nebenanträge und Wortmeldungen.
+      if (found.motion.type === "HAUPTANTRAG") return { result: "forbidden" };
       if (claimedBy === user.name) return { result: "ok", unchanged: true };
       if (claimedBy) return { result: "taken" };
       if (old && (old.plenumResult || old.notCalled)) return { result: "closed" };
@@ -208,6 +210,7 @@ function applyAction(full, live, user, action, newId) {
       (m) => m.motion.id === input.parentAntragId && m.motion.type === "HAUPTANTRAG" && has(VISIBLE_STATUS, m.status),
     )[0];
     const id = "antrag_custom_" + newId();
+    const isMain = kind === "HAUPTANTRAG";
     const motion = {
       id: id,
       type: kind,
@@ -218,15 +221,15 @@ function applyAction(full, live, user, action, newId) {
       authorId: user.id,
       isPreFab: false,
       status: "pending_approval",
-      claimedBy: user.name,
-      claimedAt: now,
+      claimedBy: isMain ? null : user.name,
+      claimedAt: isMain ? null : now,
       createdAt: now,
     };
-    if (parent && kind !== "HAUPTANTRAG") motion.parentAntragId = parent.motion.id;
+    if (parent && !isMain) motion.parentAntragId = parent.motion.id;
     live.customAntraege = [motion].concat(list(live.customAntraege));
     live.motionPatches = Object.assign({}, live.motionPatches || {});
     live.motionPatches[id] = {
-      status: "pending_approval", claimedBy: user.name, claimedAt: now,
+      status: "pending_approval", claimedBy: motion.claimedBy, claimedAt: motion.claimedAt,
       isActive: false, plenumResult: null, plenumResultAt: null,
     };
     addLog(live, {

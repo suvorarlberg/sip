@@ -1830,7 +1830,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: target.title,
       performedBy: memberName,
-      details: `${memberName} hat Rede geclaimed: "${target.title}"`,
+      details: `${memberName} hat geclaimed: "${target.title}"`,
     });
 
     const claimedAt = this.nextTimestamp();

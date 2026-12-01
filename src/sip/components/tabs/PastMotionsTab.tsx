@@ -179,7 +179,7 @@ export const PastAntragCard: React.FC<PastAntragCardProps> = ({
               <div className="flex items-center gap-2">
                 <Mic className="w-4 h-4 text-accent-400" />
                 <span>
-                  {hauptAntrag.rede ? `Vorbereitete Rede (${hauptAntrag.author})` : 'Antragstext'}
+                  {hauptAntrag.rede ? `Antragstext (${hauptAntrag.author})` : 'Antragstext'}
                 </span>
               </div>
               <div className="flex items-center gap-1 text-graphite-400">
@@ -210,7 +210,7 @@ export const PastAntragCard: React.FC<PastAntragCardProps> = ({
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
-                    <span>{hasCopiedRede ? 'Kopiert!' : 'Rede kopieren'}</span>
+                    <span>{hasCopiedRede ? 'Kopiert!' : 'Text kopieren'}</span>
                   </button>
                 )}
               </div>

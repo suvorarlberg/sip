@@ -201,7 +201,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-[#9A9790]">
                     <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
-                    <span>Vorbereitete Rede ({antrag.author})</span>
+                    <span>Antragstext ({antrag.author})</span>
                   </div>
                   {isExpanded && (
                     <button
@@ -213,7 +213,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                         setTimeout(() => setHasCopiedRede(false), 2000);
                       }}
                       className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] text-[11px] font-medium transition-colors cursor-pointer"
-                      title="Redetext kopieren"
+                      title="Antragstext kopieren"
                     >
                       {hasCopiedRede ? (
                         <>
@@ -223,7 +223,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                       ) : (
                         <>
                           <Copy className="w-3 h-3" />
-                          <span>Rede kopieren</span>
+                          <span>Text kopieren</span>
                         </>
                       )}
                     </button>

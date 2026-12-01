@@ -97,6 +97,14 @@ describe('Was Mitglieder und Gäste ändern dürfen', () => {
     assert.equal(live.motionPatches.n1.claimedBy, null);
   });
 
+  it('lässt Hauptanträge nicht claimen, auch nicht beim Einreichen', () => {
+    for (const user of [mia, gustav]) assert.equal(act(user, { type: 'claim', antragId: 'h1' }).result, 'forbidden');
+    act(mia, { type: 'submit', antrag: { type: 'HAUPTANTRAG', title: 'Neu', parentAntragId: 'h1' } });
+    const saved = live.customAntraege[0];
+    assert.deepEqual([saved.claimedBy, saved.claimedAt, saved.parentAntragId], [null, null, undefined]);
+    assert.equal(live.motionPatches[saved.id].claimedBy, null);
+  });
+
   it('ändert beim Claimen nichts anderes und nimmt den Namen nie aus der Anfrage', () => {
     live.motionPatches.n1 = { status: 'approved', orderIndex: 1005, title: 'bearbeitet' };
     act(mia, { type: 'claim', antragId: 'n1', claimedBy: 'Chefin', status: 'rejected', plenumResult: 'ANGENOMMEN' });
