@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 import { pb } from '../src/utils/pocketbaseSync';
 import { sipRealtime } from '../src/sip/sipRealtime';
+import { DEFAULT_SIP_SESSION } from '../src/sip/types';
 
 const LIVE = 'siplivestate000';
 const PENDING = 'sip_pending_session_sync_v1';
@@ -78,7 +79,7 @@ describe('Live-Synchronisation', () => {
       liveSyncFailures: 0, nextLiveSyncRetryAt: 0, fullChangeCount: 0, savedFullChangeCount: 0,
     });
     service.deletedAntragIds.clear();
-    localStorage.setItem('sip_data_owner_v1', 'u1:strategie');
+    localStorage.setItem('sip_data_owner_v1', 'v2:u1:strategie');
     service.user = { id: 'u1', role: 'strategie' };
     service.access = 'leader';
     startServer();
@@ -144,6 +145,66 @@ describe('Live-Synchronisation', () => {
     const saved = live().customAntraege.find((m: any) => m.id === own.id);
     assert.equal(saved.title, 'Neu');
     assert.equal(saved.authorId, 'mia');
+  });
+
+  describe('Gerät ohne gespeicherte Sitzungsdaten', () => {
+    const claim = (claimedBy: string) => ({
+      status: 'approved', claimedBy, claimedAt: START, isActive: false, plenumResult: null, plenumResultAt: null,
+    });
+    const find = (id: string) => sipRealtime.getSession().antraege.find((m) => m.id === id);
+
+    beforeEach(() => {
+      rows[LIVE].payload.motionPatches = {
+        n1: claim('Mia'),
+        a2: { ...claim(''), claimedBy: null, plenumResult: 'ANGENOMMEN', plenumResultAt: START },
+      };
+      Object.assign(service, {
+        currentSession: DEFAULT_SIP_SESSION, latestLiveOverlay: null, syncedBaseOverlay: null,
+        lastKnownLiveServerUpdated: '', lastKnownSessionServerUpdated: '', hasLoadedCloudSession: false,
+      });
+    });
+
+    it('zeigt nach dem Laden alle Claims und Ergebnisse', async () => {
+      await sipRealtime.fetchFromPocketBase();
+      assert.equal(find('n1')?.claimedBy, 'Mia');
+      assert.equal(find('a2')?.plenumResult, 'ANGENOMMEN');
+    });
+
+    it('löscht sie auch mit der ersten eigenen Änderung nicht', async () => {
+      await sipRealtime.fetchFromPocketBase();
+      await sipRealtime.decideAntrag('a1', 'ABGELEHNT');
+      assert.equal(live().motionPatches.a1.plenumResult, 'ABGELEHNT');
+      assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+      assert.equal(live().motionPatches.a2.plenumResult, 'ANGENOMMEN');
+    });
+
+    it('löscht sie nicht, wenn man etwas ändert, bevor die Anträge geladen sind', async () => {
+      service.applyLiveOverlay(structuredClone(live()), rows[LIVE].updated, true);
+      assert.equal(sipRealtime.getSession().antraege.length, 0);
+      await sipRealtime.setVoteRecommendation({ type: 'JA', note: 'x', isPublished: true, updatedBy: 'x' } as any);
+      assert.equal(live().voteRecommendation.type, 'JA');
+      assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+      assert.equal(live().motionPatches.a2.plenumResult, 'ANGENOMMEN');
+    });
+  });
+
+  it('behält Claims zu Anträgen, die ein anderes Gerät gerade erst importiert hat', async () => {
+    rows[LIVE].payload.motionPatches.neu = { status: 'approved', claimedBy: 'Max', claimedAt: START, isActive: false };
+    rows[LIVE].updated = nextUpdated();
+    service.applyLiveOverlay(structuredClone(live()), rows[LIVE].updated, true);
+    await sipRealtime.claimAntrag('n1', 'Mia');
+    assert.equal(live().motionPatches.neu.claimedBy, 'Max');
+    assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+  });
+
+  it('entfernt gelöschte Anträge und ersetzt bei einem eigenen Import alle alten Einträge', async () => {
+    await sipRealtime.claimAntrag('n1', 'Mia');
+    await sipRealtime.deleteAntrag('n1');
+    assert.equal(live().motionPatches.n1, undefined);
+    await sipRealtime.claimAntrag('a2', 'Max');
+    await sipRealtime.importCombinedAntraegeAndStrategy([motion('b1'), motion('b2')] as any);
+    assert.equal(live().motionPatches.a2, undefined);
+    assert.deepEqual(sipRealtime.getSession().antraege.map((m) => m.id), ['b1', 'b2']);
   });
 
   it('schließt automatisch nur den erwarteten Antrag', async () => {
