@@ -113,8 +113,8 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
       onClose={onClose}
       maxWidth="6xl"
       icon={<Upload className="w-5 h-5" />}
-      title="Lokaler Antrags- & Strategie-Importer"
-      subtitle="100% lokale Verarbeitung im Browser mit interaktiver Zuordnungs-Garantie"
+      title="Unterlagen importieren"
+      subtitle="Die Dateien werden in deinem Browser eingelesen. Du prüfst die Zuordnung vor dem Import."
       footer={
         activeMode === 'local_files' && hasAnalyzed ? (
           <div className="flex items-center justify-between w-full gap-3">
@@ -138,7 +138,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                 leftIcon={<CheckCircle2 className="w-4 h-4" />}
                 onClick={handleConfirmImport}
               >
-                Verknüpfung bestätigen & {hauptantraege.length + nebenantraege.length} Einträge importieren
+                {hauptantraege.length + nebenantraege.length} Einträge importieren
               </Button>
             </div>
           </div>
@@ -153,19 +153,16 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
             options={[
               {
                 id: 'local_files',
-                label: 'Lokaler Datei-Upload (PDF + DOCX)',
+                label: 'Dateien',
                 icon: <FolderOpen className="w-4 h-4" />,
               },
               {
                 id: 'raw_text',
-                label: 'Freitext-Scanner',
+                label: 'Text einfügen',
                 icon: <FileText className="w-4 h-4" />,
               },
             ]}
           />
-          <Badge variant="emerald" dot>
-            Offline-First • Kein Google-Drive-Proxy nötig
-          </Badge>
         </div>
 
         {activeMode === 'local_files' && !hasAnalyzed && (
@@ -193,35 +190,35 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                 <Upload className="w-7 h-7" />
               </div>
               <h4 className="text-base font-bold text-fg mb-1">
-                Antragsmappe (PDF) & Strategie-Dateien (DOCX) hier hineinziehen
+                Antragsmappe und Strategie-Dateien hier hineinziehen
               </h4>
               <p className="text-sm text-graphite-400 max-w-lg mx-auto mb-5">
-                Du kannst die PDF-Antragsmappe und alle Strategie-Word-Dateien gleichzeitig auswählen
-                oder als kompletten Ordner hochladen.
+                Die Antragsmappe ist ein PDF, die Strategie sind Word-Dateien. Du kannst alles
+                zusammen oder einen ganzen Ordner auswählen.
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-sm font-semibold cursor-pointer transition-all">
+                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg bg-accent-500 hover:bg-accent-400 text-on-accent text-sm font-semibold cursor-pointer transition-all">
                   <Upload className="w-4 h-4" />
-                  <span>Dateien auswählen (PDF / DOCX)</span>
+                  <span>Dateien auswählen</span>
                   <input
                     type="file"
                     multiple
                     accept=".pdf,.docx,.doc,.txt,.md"
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => e.target.files && handleFilesAdded(e.target.files)}
                   />
                 </label>
 
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-200 border border-graphite-700 text-sm font-semibold cursor-pointer transition-all">
+                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg bg-graphite-800 hover:bg-graphite-700 text-graphite-200 border border-graphite-700 text-sm font-semibold cursor-pointer transition-all">
                   <FolderOpen className="w-4 h-4 text-fg" />
-                  <span>Ganzen SiP-Ordner wählen</span>
+                  <span>Ordner auswählen</span>
                   <input
                     type="file"
                     multiple
                     // @ts-expect-error webkitdirectory is standard
                     webkitdirectory="true"
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => e.target.files && handleFilesAdded(e.target.files)}
                   />
                 </label>
@@ -231,8 +228,8 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <GlassCard padding="sm" glow={antragsmappeFile ? 'emerald' : 'none'}>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold uppercase tracking-wider text-graphite-400">
-                    1. Hauptanträge (PDF-Antragsmappe)
+                  <span className="text-[17px] font-semibold text-fg">
+                    Antragsmappe
                   </span>
                   {antragsmappeFile ? (
                     <Badge variant="emerald">Bereit</Badge>
@@ -249,6 +246,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                       </span>
                     </div>
                     <button
+                      aria-label="Antragsmappe entfernen"
                       onClick={() => setAntragsmappeFile(null)}
                       className="text-graphite-500 hover:text-no p-1 cursor-pointer"
                     >
@@ -257,15 +255,15 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                   </div>
                 ) : (
                   <p className="text-sm text-graphite-500 py-2">
-                    Noch keine PDF-Antragsmappe ausgewählt.
+                    Nichts ausgewählt.
                   </p>
                 )}
               </GlassCard>
 
               <GlassCard padding="sm" glow={strategieFiles.length > 0 ? 'indigo' : 'none'}>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold uppercase tracking-wider text-graphite-400">
-                    2. Strategie-Dokumente ({strategieFiles.length} DOCX/TXT)
+                  <span className="text-[17px] font-semibold text-fg">
+                    Strategie ({strategieFiles.length})
                   </span>
                   {strategieFiles.length > 0 && (
                     <button
@@ -285,6 +283,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                       >
                         <span className="truncate text-graphite-200">{file.name}</span>
                         <button
+                          aria-label={`${file.name} entfernen`}
                           onClick={() =>
                             setStrategieFiles((prev) => prev.filter((_, i) => i !== idx))
                           }
@@ -297,7 +296,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                   </div>
                 ) : (
                   <p className="text-sm text-graphite-500 py-2">
-                    Noch keine Strategie-Dateien (.docx) ausgewählt.
+                    Nichts ausgewählt.
                   </p>
                 )}
               </GlassCard>
@@ -326,7 +325,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 onClick={handleRunLocalAnalysis}
               >
-                Dokumente analysieren & Zuordnungs-Vorschau öffnen
+                Einlesen und prüfen
               </Button>
             </div>
           </div>
@@ -349,7 +348,8 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               rows={8}
-              placeholder="Antragstext oder Strategie-Text hier einfügen..."
+              aria-label="Text"
+              placeholder="Antragstext oder Strategie-Text hier einfügen"
               className="w-full bg-graphite-950 border border-graphite-800 rounded-lg p-3.5 text-sm text-fg placeholder-graphite-500 focus:outline-none focus:border-accent-500"
             />
             <div className="flex justify-between items-center">
@@ -358,7 +358,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
                 leftIcon={<Sparkles className="w-4 h-4" />}
                 onClick={handleScanRawText}
               >
-                Text scannen
+                Text einlesen
               </Button>
               {hasScanned && parsedItems.length > 0 && (
                 <Button

@@ -384,9 +384,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   const tabKeys: SipSubTab[] = ['antraege', 'past_antraege', 'drive', 'memes', 'archive', 'go'];
 
   const tabLabels: Record<SipSubTab, string> = {
-    antraege: 'Anträge',
+    antraege: 'Sitzung',
     past_antraege: 'Vergangene Anträge',
-    drive: 'Drive',
+    drive: 'Unterlagen',
     memes: 'Memes',
     archive: 'Archiv',
     go: 'Geschäftsordnung',

@@ -12,13 +12,13 @@ export interface StrategyMatchingReviewTableProps {
 
 const CONFIDENCE_META: Record<
   StrategyMatchConfidence,
-  { label: string; variant: 'emerald' | 'amber' | 'rose' | 'sky'; icon: string }
+  { label: string; variant: 'emerald' | 'amber' | 'rose' | 'sky' }
 > = {
-  EXACT_NUMBER: { label: '100% Nummer-Match', variant: 'emerald', icon: '🟢' },
-  EXACT_TITLE: { label: '100% Titel-Match', variant: 'emerald', icon: '🟢' },
-  MANUAL: { label: 'Manuell verknüpft', variant: 'sky', icon: '🔵' },
-  HIGH_SIMILARITY: { label: 'Ähnlichkeits-Match (bitte prüfen)', variant: 'amber', icon: '🟡' },
-  UNMATCHED: { label: 'Nicht zugeordnet!', variant: 'rose', icon: '🔴' },
+  EXACT_NUMBER: { label: 'Nummer passt', variant: 'emerald' },
+  EXACT_TITLE: { label: 'Titel passt', variant: 'emerald' },
+  MANUAL: { label: 'Von dir zugeordnet', variant: 'sky' },
+  HIGH_SIMILARITY: { label: 'Bitte prüfen', variant: 'amber' },
+  UNMATCHED: { label: 'Nicht zugeordnet', variant: 'rose' },
 };
 
 export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTableProps> = ({
@@ -120,49 +120,53 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
           <div>
             <h4 className="text-sm font-bold text-fg">
               {matchingStats.unmatchedCount === 0
-                ? 'Alle Strategie-Einträge sind eindeutig einem Hauptantrag zugeordnet!'
-                : `${matchingStats.unmatchedCount} Strategie-Einträge benötigen deine manuelle Zuordnung`}
+                ? 'Alle Einträge sind einem Hauptantrag zugeordnet.'
+                : `Noch nicht zugeordnet: ${matchingStats.unmatchedCount}`}
             </h4>
             <p className="text-sm text-graphite-400">
               Erkannt: <strong>{hauptantraege.length} Hauptanträge</strong> •{' '}
-              <span className="text-ok">{matchingStats.exactCount} exakt</span> •{' '}
-              <span className="text-fg">{matchingStats.fuzzyCount} Ähnlichkeit</span> •{' '}
+              <span className="text-ok">{matchingStats.exactCount} sicher</span> •{' '}
+              <span className="text-fg">{matchingStats.fuzzyCount} bitte prüfen</span> •{' '}
               <span className="text-no">{matchingStats.unmatchedCount} offen</span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            type="button"
-            variant={reviewFilter === 'ALL' ? 'primary' : 'secondary'}
+            aria-pressed={reviewFilter === 'ALL'}
+            className={
+              reviewFilter === 'ALL' ? 'border-fg bg-raised font-semibold ring-1 ring-fg' : ''
+            }
             onClick={() => setReviewFilter('ALL')}
           >
             Alle ({nebenantraege.length})
           </Button>
           <Button
-            type="button"
-            variant={reviewFilter === 'NEEDS_ATTENTION' ? 'primary' : 'secondary'}
+            aria-pressed={reviewFilter === 'NEEDS_ATTENTION'}
+            className={
+              reviewFilter === 'NEEDS_ATTENTION' ? 'border-fg bg-raised font-semibold ring-1 ring-fg' : ''
+            }
             leftIcon={<Filter className="w-3.5 h-3.5" />}
             onClick={() => setReviewFilter('NEEDS_ATTENTION')}
           >
-            Prüfung nötig ({matchingStats.fuzzyCount + matchingStats.unmatchedCount})
+            Bitte prüfen ({matchingStats.fuzzyCount + matchingStats.unmatchedCount})
           </Button>
         </div>
       </GlassCard>
 
       {nebenantraege.length > 0 && (
         <div className="bg-graphite-950/80 border border-graphite-800 rounded-lg overflow-hidden">
-          <div className="grid grid-cols-12 gap-3 px-4 py-2.5 bg-graphite-900 border-b border-graphite-800 text-sm font-bold uppercase tracking-wider text-graphite-400">
-            <div className="col-span-5">Strategie-Eintrag (aus DOCX)</div>
+          <div className="hidden grid-cols-12 gap-3 border-b border-line bg-panel px-4 py-2.5 text-[15px] font-semibold text-muted md:grid">
+            <div className="col-span-5">Eintrag</div>
             <div className="col-span-2">Status</div>
-            <div className="col-span-5">Zugeordneter Hauptantrag (aus PDF)</div>
+            <div className="col-span-5">Hauptantrag</div>
           </div>
 
-          <div className="divide-y divide-graphite-800/70 max-h-[42vh] overflow-y-auto">
+          <div className="divide-y divide-graphite-800/70 md:max-h-[42vh] md:overflow-y-auto">
             {filteredNebenantraege.length === 0 ? (
               <div className="p-6 text-center text-sm text-graphite-400">
-                Keine Einträge in diesem Filter. Alle Zuordnungen sind eindeutig geklärt!
+                Hier ist nichts mehr zu prüfen.
               </div>
             ) : (
               filteredNebenantraege.map((sub) => {
@@ -185,17 +189,17 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                     <div className="md:col-span-5 space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge antragType={sub.type} size="xs" />
-                        <span className="font-bold text-fg truncate">{sub.title}</span>
+                        <span className="min-w-0 break-words font-bold text-fg">{sub.title}</span>
                         {sub.claimedBy && (
                           <Badge variant="indigo" size="xs">
-                            👤 {sub.claimedBy}
+                            {sub.claimedBy}
                           </Badge>
                         )}
                       </div>
                       <p className="text-sm text-graphite-400 line-clamp-1">{sub.content}</p>
                       {(sub.targetMotionTitle || sub.targetMotionNumber !== undefined) && (
                         <p className="text-sm text-graphite-500">
-                          Quelle DOCX:{' '}
+                          Aus der Datei:{' '}
                           {sub.targetMotionNumber ? `#${sub.targetMotionNumber} ` : ''}
                           {sub.targetMotionTitle || ''}
                         </p>
@@ -204,7 +208,6 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
 
                     <div className="md:col-span-2">
                       <Badge variant={meta.variant} size="xs">
-                        <span>{meta.icon}</span>
                         <span>{meta.label}</span>
                       </Badge>
                     </div>
@@ -213,6 +216,7 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                       <div className="flex items-center gap-2">
                         <Link2 className="w-3.5 h-3.5 text-graphite-400 shrink-0" />
                         <select
+                          aria-label={`Hauptantrag für ${sub.title}`}
                           value={sub.parentAntragId || ''}
                           onChange={(e) => handleReassignSubMotion(sub.id, e.target.value, false)}
                           className={`w-full bg-graphite-900 border rounded-lg px-2.5 py-1.5 text-sm text-fg focus:outline-none ${
@@ -221,7 +225,7 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                               : 'border-graphite-700 focus:border-accent-500'
                           }`}
                         >
-                          <option value="">-- Bitte Hauptantrag wählen --</option>
+                          <option value="">Bitte auswählen</option>
                           {hauptantraege.map((h, hIdx) => (
                             <option key={h.id} value={h.id}>
                               Antrag {h.targetMotionNumber ?? hIdx + 1}: {h.title}
@@ -237,9 +241,9 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                             onClick={() =>
                               handleReassignSubMotion(sub.id, sub.parentAntragId!, true)
                             }
-                            className="text-sm text-fg hover:text-fg text-left pl-5 cursor-pointer"
+                            className="min-h-11 text-left text-sm text-fg underline underline-offset-4 cursor-pointer"
                           >
-                            ↳ Auswahl für alle Einträge aus „
+                            Auswahl für alle Einträge aus „
                             {sub.targetMotionTitle || `Antrag ${sub.targetMotionNumber}`}“
                             übernehmen
                           </button>
