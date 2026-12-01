@@ -31,6 +31,7 @@ import {
   PUBLIC_MEMES_ID,
 } from './utils/participantSync';
 import { fetchSipDocuments } from './utils/sipDocumentService';
+import { isUnassignedSubMotion } from './utils/subMotions';
 import {
   LostClaim,
   mergeActivityLogs,
@@ -135,17 +136,6 @@ export type SipRealtimeMessage =
       activeDirectMessage: SipDirectMessage | null;
       updatedAt?: string;
     };
-
-function isOrphanedSubAntrag(a: SipAntrag): boolean {
-  return (
-    a.type !== 'HAUPTANTRAG' &&
-    !a.isPreFab &&
-    a.id.startsWith('antrag_custom_') &&
-    !a.parentAntragId &&
-    !a.plenumResult &&
-    (a.status === 'pending_approval' || a.status === 'approved')
-  );
-}
 
 function isManualOrder(orderIndex: number | undefined): orderIndex is number {
   return typeof orderIndex === 'number' && orderIndex >= 1000;
@@ -1823,12 +1813,12 @@ class SipRealtimeService {
             isActive: false,
             claimedBy: null,
             claimedAt: null,
-            ...(isOrphanedSubAntrag(a) ? { parentAntragId: antragId } : {}),
+            ...(isUnassignedSubMotion(a) ? { parentAntragId: antragId } : {}),
           };
         }
         // In der Pause vorbereitete Nebenanträge/Wortmeldungen dem jetzt aufgerufenen Antrag zuordnen,
         // sonst erscheinen sie nach der Freigabe nirgends in der Debatte.
-        if (isOrphanedSubAntrag(a)) {
+        if (isUnassignedSubMotion(a)) {
           return {
             ...a,
             parentAntragId: antragId,
@@ -2205,7 +2195,7 @@ class SipRealtimeService {
             updates.parentAntragId === undefined &&
             activeId &&
             activeId !== a.id &&
-            isOrphanedSubAntrag(a)
+            isUnassignedSubMotion(a)
           ) {
             updates = { ...updates, parentAntragId: activeId };
           }

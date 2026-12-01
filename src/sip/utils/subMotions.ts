@@ -71,3 +71,18 @@ export function nextOpenMotion(motions: SipAntrag[], currentId: string | null): 
   const start = motions.findIndex((motion) => motion.id === currentId) + 1;
   return [...motions.slice(start), ...motions.slice(0, start)].find(needsDecision) ?? null;
 }
+
+/**
+ * Nebenantrag oder Wortmeldung, die eingereicht wurde, während kein Hauptantrag aufgerufen war.
+ * Beim Freigeben wird sie dem gerade aufgerufenen Hauptantrag zugeordnet.
+ */
+export function isUnassignedSubMotion(motion: SipAntrag): boolean {
+  return (
+    motion.type !== 'HAUPTANTRAG' &&
+    !motion.isPreFab &&
+    motion.id.startsWith('antrag_custom_') &&
+    !motion.parentAntragId &&
+    !motion.plenumResult &&
+    (motion.status === 'pending_approval' || motion.status === 'approved')
+  );
+}

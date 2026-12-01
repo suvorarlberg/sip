@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import { ShieldCheck, User, LogOut, Star, Wrench, Loader2 } from 'lucide-react';
+import { LogOut, Wrench, Loader2, Moon, Sun } from 'lucide-react';
 import {
   AppSettings,
   DEFAULT_SIP_SETTINGS,
   MemberAccount,
 } from './types';
 import suLogo from './assets/su-logo.png';
+import { Button } from './components/ui/Button';
+import { RoleBadge } from './components/ui/RoleBadge';
+import { useTheme } from './utils/theme';
 import { SipLoginView } from './components/SipLoginView';
 import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
@@ -84,6 +87,7 @@ function prepareDataFor(account: MemberAccount): boolean {
 }
 
 export const App: React.FC = () => {
+  const [theme, toggleTheme] = useTheme();
   const [settings, setSettings] = useState<AppSettings>(loadLocalSettings);
   const [currentUser, setCurrentUser] = useState<MemberAccount | null>(null);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
@@ -273,100 +277,65 @@ export const App: React.FC = () => {
   // 2. Angemeldeter Bereich
   return (
     <div className="min-h-screen bg-page text-fg flex flex-col font-sans selection:bg-accent-500 selection:text-on-accent">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 bg-panel text-fg border-b border-line">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          <div
-            onClick={() => setCurrentView('parliament')}
-            className="flex items-center gap-2.5 cursor-pointer group"
-          >
-            <div className="w-8 h-8 rounded bg-white p-1 flex items-center justify-center shrink-0">
-              <img
-                src={suLogo}
-                alt="Schülerunion Vorarlberg"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>
-              <span className="text-sm font-semibold uppercase tracking-wider text-muted group-hover:text-fg block leading-tight transition-colors">
-                Schüler:innenparlament
-              </span>
-            </div>
-          </div>
+      <header className="sticky top-0 z-40 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-panel px-4 py-2 sm:px-5">
+        <button
+          type="button"
+          onClick={() => setCurrentView('parliament')}
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+        >
+          <img src={suLogo} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1" />
+          <span className="text-[17px] leading-tight font-semibold">Schüler:innenparlament</span>
+        </button>
 
-          <div className="flex items-center gap-2">
-            {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && isAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  localStorage.removeItem('sip_maintenance_bypass');
-                  setMaintenanceBypassed(false);
-                }}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm font-medium text-muted hover:text-fg hover:bg-raised transition-colors cursor-pointer"
-                title="Zurück zum Wartungsbildschirm"
-              >
-                <Wrench className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Wartungsansicht</span>
-              </button>
-            )}
-
-            {/* View Switch: Parlament vs. Admin-Bereich */}
-            {canAccessAdminDashboard && (
-              <button
-                type="button"
-                onClick={handleAdminButtonClick}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm transition-colors cursor-pointer ${
-                  currentView === 'admin'
-                    ? 'bg-accent-500 text-on-accent font-semibold'
-                    : 'border border-control bg-transparent hover:bg-raised text-muted hover:text-fg font-medium'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{currentView === 'admin' ? 'Zum Plenum' : 'Admin & Konten'}</span>
-              </button>
-            )}
-
-            {/* User info (inline, without extra box) */}
-            <div className="hidden sm:flex items-center gap-1.5 pl-2 ml-1 border-l border-line text-sm text-muted">
-              <User className="w-3.5 h-3.5 text-muted" />
-              <span className="font-medium text-fg">{currentUser.name}</span>
-              {currentUser.role === 'strategie' && (
-                <span className="text-sm text-muted font-normal">
-                  (Strategie)
-                </span>
-              )}
-              {currentUser.role === 'admin' && (
-                <span className="text-sm text-muted font-normal">
-                  (Admin)
-                </span>
-              )}
-              {currentUser.isExternal && (
-                <span className="text-sm text-muted font-normal">
-                  (Gast)
-                </span>
-              )}
-            </div>
-
-            {/* Logout button */}
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-muted hover:text-fg hover:bg-raised text-sm font-medium transition-colors cursor-pointer"
-              title="Abmelden"
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="hidden text-[15px] md:inline">{currentUser.name}</span>
+            <RoleBadge role={currentUser.role} />
+          </span>
+          {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && isAdmin && (
+            <Button
+              variant="quiet"
+              title="Zurück zum Wartungsbildschirm"
+              aria-label="Wartungsansicht"
+              onClick={() => {
+                localStorage.removeItem('sip_maintenance_bypass');
+                setMaintenanceBypassed(false);
+              }}
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Abmelden</span>
-            </button>
-          </div>
+              <Wrench className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline">Wartungsansicht</span>
+            </Button>
+          )}
+          {canAccessAdminDashboard && (
+            <Button onClick={handleAdminButtonClick}>
+              {currentView === 'admin' ? 'Zur Sitzung' : 'Admin & Konten'}
+            </Button>
+          )}
+          <Button
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Dunkel anzeigen' : 'Hell anzeigen'}
+            title={theme === 'light' ? 'Dunkel anzeigen' : 'Hell anzeigen'}
+          >
+            {theme === 'light' ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
+            <span className="hidden lg:inline">{theme === 'light' ? 'Dunkel' : 'Hell'}</span>
+          </Button>
+          <Button onClick={handleLogout} aria-label="Abmelden">
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Abmelden</span>
+          </Button>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 py-5">
+      <main className="flex-1">
         {backupCodesLeft !== null && backupCodesLeft <= LOW_BACKUP_CODES && (
           <div
             role="alert"
-            className="max-w-5xl mx-auto mb-4 px-3 sm:px-6 text-sm flex flex-wrap items-center gap-3"
+            className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-5"
           >
             <span>
               {backupCodesLeft === 0
@@ -392,7 +361,7 @@ export const App: React.FC = () => {
           }
         >
           {currentView === 'admin' && canAccessAdminDashboard ? (
-            <div className="max-w-5xl mx-auto px-3 sm:px-6">
+            <div className="space-y-5 px-4 py-5 sm:px-5">
               <SipAdminView
                 settings={settings}
                 onUpdateSettings={handleSaveLocalSettings}

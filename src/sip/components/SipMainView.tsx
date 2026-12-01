@@ -1,44 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import {
-  Gavel,
-  Target,
-  FolderOpen,
-  Smile,
-  Plus,
-  Sparkles,
-  ShieldAlert,
-  ShieldCheck,
-  CheckCircle2,
-  AlertCircle,
-  Radio,
-  User,
-  Play,
-  UserCheck,
-  X,
-  Check,
-  Copy,
-  Mic,
-  MicOff,
-  Archive,
-  Download,
-  ChevronDown,
-  ChevronUp,
-  ChevronLeft,
-  ChevronRight,
-  History,
-  Search,
-  Megaphone,
-  Bookmark,
-  Send,
-  Edit3,
-  Trash2,
-  EyeOff,
-  BookOpen,
-  HelpCircle,
-  MinusCircle,
-  Square,
-  MessageSquare,
-} from 'lucide-react';
+import { CheckCircle2, AlertCircle, Radio, User, Play, UserCheck, X, Mic, Megaphone } from 'lucide-react';
 import {
   AppSettings,
   MemberAccount,
@@ -57,8 +18,10 @@ import {
   VoteType,
 } from '../types';
 import { sipRealtime } from '../sipRealtime';
-import { VoteRecommendationBanner } from './VoteRecommendationBanner';
-import { AntragCard } from './AntragCard';
+import { Button } from '../../components/ui/Button';
+import { VoteRecommendationPanel } from './VoteRecommendationPanel';
+import { AntragCard, LeaderActions } from './AntragCard';
+import { MotionTypeTag } from './MotionTypeTag';
 import { BlurryMotionModal } from './BlurryMotionModal';
 import { DirectMessageOverlayModal, DirectMessageComposerModal } from './DirectMessageModal';
 import { NewAntragModal } from './NewAntragModal';
@@ -69,9 +32,12 @@ import { SipArchiveView } from './SipArchiveView';
 import { PastMotionsTab, PastAntragCard } from './tabs/PastMotionsTab';
 import { LocalDocumentsTab } from './tabs/LocalDocumentsTab';
 import { GeschaeftsordnungTab } from './tabs/GeschaeftsordnungTab';
-import { SipSidebarNav } from './navigation/SipSidebarNav';
-import { SipTopControlBar } from './navigation/SipTopControlBar';
-import { MemberPlenumView } from './plenum/MemberPlenumView';
+import { SipTabNav } from './navigation/SipTabNav';
+import { SipSessionBar, ViewMode } from './navigation/SipSessionBar';
+import { ActiveMotionPanel } from './plenum/ActiveMotionPanel';
+import { MainMotionSection } from './plenum/MainMotionSection';
+import { SubMotionSection } from './plenum/SubMotionSection';
+import { isUnassignedSubMotion, needsDecision } from '../utils/subMotions';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
 import suLogo from '../../assets/su-logo.png';
@@ -93,8 +59,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 }) => {
   const [session, setSession] = useState<SipSession>(() => sipRealtime.getSession());
   const [currentSubTab, setCurrentSubTab] = useState<SipSubTab>('antraege');
-  const [viewMode, setViewMode] = useState<'strategy' | 'member' | 'guest'>('strategy');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('strategy');
   const isStrategieLeader =
     isAdminUnlocked || currentMember?.role === 'strategie' || currentMember?.role === 'admin';
   // Nur der echte Administrator (nicht Strategieführung, nicht Mitglieder, nicht Gäste)
@@ -154,16 +119,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     }
   }, [draftSubAntragOrder]);
   const [showParserModal, setShowParserModal] = useState(false);
-  const [hasCopiedHeroRede, setHasCopiedHeroRede] = useState(false);
-  const [isHeroTextExpanded, setIsHeroTextExpanded] = useState(false);
-
-  // Filter
-  const [subAntragTypeFilter, setSubAntragTypeFilter] = useState<AntragType | 'ALL' | 'UNCLAIMED'>(
-    'ALL',
-  );
-  const [claimFilter, setClaimFilter] = useState<'ALL' | 'FREE' | 'MINE' | 'CLAIMED'>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-
   // Live Toast Notifications
   const [activeToast, setActiveToast] = useState<SipNotification | null>(null);
 
@@ -273,33 +228,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     };
   }, [settings]);
 
-  // Anträge filtern - Alle Mitglieder sehen alle Anträge und deren aktuellen Prüfstatus
-  const filteredAntraege = useMemo(() => {
-    return session.antraege.filter((item) => {
-      if (claimFilter === 'FREE' && item.claimedBy) {
-        return false;
-      }
-      if (claimFilter === 'MINE' && item.claimedBy !== currentUserName) {
-        return false;
-      }
-      if (claimFilter === 'CLAIMED' && !item.claimedBy) {
-        return false;
-      }
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = item.title.toLowerCase().includes(q);
-        const matchesContent = item.content.toLowerCase().includes(q);
-        const matchesAuthor = item.author.toLowerCase().includes(q);
-        const matchesClaimed = (item.claimedBy || '').toLowerCase().includes(q);
-        const matchesLine = (item.lineOrParagraph || '').toLowerCase().includes(q);
-        return matchesTitle || matchesContent || matchesAuthor || matchesClaimed || matchesLine;
-      }
-
-      return true;
-    });
-  }, [session.antraege, claimFilter, searchQuery, currentUserName]);
-
   // Aktuell im Plenum aufgerufener Antrag
   const activeAntrag = useMemo(() => {
     if (session.activeAntragId) {
@@ -339,9 +267,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     0,
     Math.ceil((DECISION_FADE_DURATION_MS - decisionElapsedMs) / 1000),
   );
-  // Linearer Übergang von 1 auf 0 über 3 Sekunden
-  const decisionOpacity = 1;
-
   // Nach bestätigtem Timerstart den Hauptantrag nach 3 Sekunden schließen. Das übernimmt das Gerät,
   // das den Timer gestartet hat. Andere Leitungsgeräte springen erst 5 Sekunden später ein (z. B.
   // wenn es offline ist), damit nicht mehrere Geräte gleichzeitig speichern.
@@ -408,8 +333,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   const canSubmitAntrag = activeRole === 'gast' || canEditTab('antraege');
   const canSubmitMainMotion = activeRole !== 'gast';
 
-  const canViewPastAntraege = canSeeTab('past_antraege');
-  const canViewMemes = canSeeTab('memes');
 
   useEffect(() => {
     if (canSeeTab(currentSubTab)) return;
@@ -433,7 +356,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   // 1. Hauptanträge im Plenum (nur Typ HAUPTANTRAG, die noch nicht entschieden/ausgefadet sind)
   // Strikte parlamentarische Reihung nach orderIndex
   const hauptAntraege = useMemo(() => {
-    return filteredAntraege
+    return session.antraege
       .filter((item) => {
         if (item.type !== 'HAUPTANTRAG') return false;
         // In der Normalansicht sind ausgefadete/entschiedene Anträge nicht mehr sichtbar
@@ -441,7 +364,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         return true;
       })
       .sort((a, b) => (a.orderIndex ?? 0) - (b.orderIndex ?? 0));
-  }, [filteredAntraege]);
+  }, [session.antraege]);
 
   // Vergangene Hauptanträge (vom Plenum entschieden & ausgefadet)
   const pastHauptAntraege = useMemo(() => {
@@ -460,34 +383,20 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       });
   }, [session.antraege, activeAntrag?.id, isDecisionExpired]);
 
-  // Anträge zur Prüfung für Strategieführung (während der Pause keine Nebenanträge zu vergangenen Hauptanträgen)
-  const pendingAntraege = useMemo(() => {
-    return session.antraege.filter((a) => {
-      if (a.status !== 'pending_approval') return false;
-      // Während der Pause (kein aktiver Antrag) sollen Nebenanträge zu vergangenen Hauptanträgen nicht aufscheinen
-      if (!activeAntrag && (a.parentAntragId || a.type !== 'HAUPTANTRAG')) {
-        return false;
-      }
-      // Wenn ein Hauptantrag aktiv ist, keine Nebenanträge zu anderen (vergangenen) Hauptanträgen
-      if (activeAntrag && a.parentAntragId && a.parentAntragId !== activeAntrag.id) {
-        return false;
-      }
-      return true;
-    });
-  }, [session.antraege, activeAntrag]);
-
-  // Zähler für Anträge zur Prüfung
-  const pendingCount = pendingAntraege.length;
-
-  // Im Warteraum während der Pause: Nebenanträge zu vergangenen Hauptanträgen nicht aufscheinen lassen
-  const warteraumAntraege = useMemo(() => {
-    return session.antraege.filter((a) => {
-      if (a.isPreFab || !a.id.startsWith('antrag_custom_')) return false;
-      // Nebenanträge zu vergangenen Hauptanträgen während der Pause ausblenden:
-      if (a.parentAntragId || a.type !== 'HAUPTANTRAG') return false;
-      return true;
-    });
-  }, [session.antraege]);
+  // Während kein Hauptantrag aufgerufen ist: eingereichte Hauptanträge und Einreichungen ohne Hauptantrag
+  const unassignedAntraege = useMemo(
+    () => session.antraege.filter(isUnassignedSubMotion),
+    [session.antraege],
+  );
+  const warteraumAntraege = useMemo(
+    () => [
+      ...session.antraege.filter(
+        (a) => !a.isPreFab && a.id.startsWith('antrag_custom_') && a.type === 'HAUPTANTRAG',
+      ),
+      ...unassignedAntraege,
+    ],
+    [session.antraege, unassignedAntraege],
+  );
 
   const SUB_ANTRAG_CATEGORY_ORDER: AntragType[] = [
     'AAA',
@@ -559,25 +468,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     });
   }, [activeAntrag, session.antraege, isStrategieLeader, currentUserName, decisionNow]);
 
-  const unfinishedSubAntraege = activeSubAntraege.filter(
-    (antrag) =>
-      antrag.type !== 'WM' &&
-      antrag.status === 'approved' &&
-      !antrag.plenumResult &&
-      !antrag.notCalled,
-  );
-
-  const visibleSubAntraege = useMemo(() => {
-    if (subAntragTypeFilter === 'ALL') {
-      return activeSubAntraege;
-    }
-
-    if (subAntragTypeFilter === 'UNCLAIMED') {
-      return activeSubAntraege.filter((antrag) => !antrag.claimedBy?.trim());
-    }
-
-    return activeSubAntraege.filter((antrag) => antrag.type === subAntragTypeFilter);
-  }, [activeSubAntraege, subAntragTypeFilter]);
+  const unfinishedSubAntraege = activeSubAntraege.filter(needsDecision);
 
   // Live Counters für Header: Angenommene und Abgelehnte Anträge
   const acceptedCount = useMemo(
@@ -812,6 +703,39 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     await sipRealtime.clearActiveDirectMessage(settings);
   }
 
+  function openNewAntrag(defaultType: AntragType, parentAntrag?: SipAntrag) {
+    setNewAntragPreset({ defaultType, parentAntrag });
+    setShowNewAntragModal(true);
+  }
+
+  /** Sekunden bis zum Ausblenden, sobald „Schließen“ bestätigt ist */
+  function getClosesIn(antrag: SipAntrag): number | null {
+    if (!antrag.plenumResult || !antrag.plenumResultAt) return null;
+    const elapsed = decisionNow - new Date(antrag.plenumResultAt).getTime();
+    return Math.max(0, Math.ceil((DECISION_FADE_DURATION_MS - elapsed) / 1000));
+  }
+
+  const leaderActions: LeaderActions | undefined = isStrategyView
+    ? {
+        accounts: settings.memberAccounts,
+        assignees: getManageableAccounts(settings.memberAccounts),
+        onAssign: handleClaimAntrag,
+        onActivate: setConfirmActivateAntrag,
+        onEdit: setEditingAntrag,
+        onDelete: handleDeleteAntrag,
+        onApprove: handleApproveAntrag,
+        onReject: handleRejectAntrag,
+        onDecide: handleDecideAntrag,
+        onUndo: handleUndoDecision,
+        onSetNotCalled: (antragId, notCalled) =>
+          void sipRealtime.updateOrApproveAntrag(antragId, { notCalled }, settings),
+        onClose: (antragId) => {
+          setCloseConfirmationAntragId(antragId);
+          setShowCloseConfirmation(true);
+        },
+      }
+    : undefined;
+
   async function handleRestoreHauptAntrag(antragId: string) {
     const subAntraege = session.antraege.filter(
       (antrag) => antrag.parentAntragId === antragId && antrag.type !== 'HAUPTANTRAG',
@@ -849,7 +773,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   }
   return (
     <div className="w-full min-h-full bg-page text-fg">
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 space-y-6">
+      <div>
         {/* Toast Notification for Claims / Recommendations / Submissions */}
         {activeToast && (
           <div
@@ -1024,13 +948,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         {showNewAntragModal && (
           <NewAntragModal
             currentUserName={currentUserName}
-            assigneeOptions={[
-              ...new Set(
-                getManageableAccounts(settings.memberAccounts ?? [])
-                  .map((member) => member.name.trim())
-                  .filter(Boolean),
-              ),
-            ].sort(comparePeopleByLastName)}
+            assignees={getManageableAccounts(settings.memberAccounts ?? [])}
             isStrategieLeader={isStrategieLeader}
             canSubmitMainMotion={canSubmitMainMotion}
             parentAntrag={newAntragPreset?.parentAntrag}
@@ -1087,14 +1005,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               className="w-full max-w-xl rounded-lg border border-line bg-panel p-5 text-fg"
             >
               <h2 id="subantrag-order-title" className="mb-1 text-base font-semibold text-fg">
-                Nebenanträge verschieben
+                Nebenanträge sortieren
               </h2>
               <p className="mb-4 text-sm text-muted">
-                Ziehe die Überschriften in die gewünschte Reihenfolge.
+                Ziehen oder die Pfeile benutzen. Die neue Reihenfolge gilt erst nach dem Speichern.
               </p>
 
               <div className="max-h-[60vh] space-y-1.5 overflow-y-auto">
-                {draftSubAntragOrder.map((antragId) => {
+                {draftSubAntragOrder.map((antragId, index) => {
                   const antrag = activeSubAntraege.find((item) => item.id === antragId);
                   if (!antrag) return null;
 
@@ -1134,7 +1052,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                         setDraggedSubAntragId(null);
                         setDropTarget(null);
                       }}
-                      className={`relative cursor-grab rounded-md bg-page px-3.5 py-2.5 text-sm font-medium text-fg hover:bg-raised transition-colors active:cursor-grabbing ${
+                      className={`relative flex cursor-grab items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2 text-fg active:cursor-grabbing ${
                         draggedSubAntragId === antrag.id ? 'opacity-40' : ''
                       } ${
                         dropTarget?.id === antrag.id
@@ -1144,622 +1062,196 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                           : ''
                       }`}
                     >
-                      {cleanSubMotionTitle(antrag.title)}
+                      <MotionTypeTag type={antrag.type} />
+                      <span className="min-w-0 flex-1 wrap-anywhere">
+                        {cleanSubMotionTitle(antrag.title)}
+                      </span>
+                      {([-1, 1] as const).map((step) => {
+                        const neighbour = draftSubAntragOrder[index + step];
+                        return (
+                          <Button
+                            key={step}
+                            className="w-11 shrink-0 px-0"
+                            disabled={!neighbour}
+                            aria-label={`${cleanSubMotionTitle(antrag.title)} nach ${step < 0 ? 'oben' : 'unten'}`}
+                            onClick={() => moveSubAntragInDraft(antrag.id, neighbour, step > 0)}
+                          >
+                            {step < 0 ? '↑' : '↓'}
+                          </Button>
+                        );
+                      })}
                     </div>
                   );
                 })}
               </div>
 
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsSubAntragOrderModalOpen(false)}
-                  className="rounded-md px-3.5 py-2 text-sm font-medium border border-control bg-transparent hover:bg-raised text-muted hover:text-fg transition-colors cursor-pointer"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void saveSubAntragOrder()}
-                  className="rounded-md bg-accent-500 hover:bg-accent-400 px-3.5 py-2 text-sm font-semibold text-on-accent transition-colors cursor-pointer"
-                >
-                  Speichern
-                </button>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button onClick={() => setIsSubAntragOrderModalOpen(false)}>Abbrechen</Button>
+                <Button variant="primary" onClick={() => void saveSubAntragOrder()}>
+                  Reihenfolge speichern
+                </Button>
               </div>
             </section>
           </div>
         )}
 
-        {/* Top Banner / SiP Control Bar */}
-        <SipTopControlBar
-          sessionTitle={session.title}
+        <SipTabNav
+          current={currentSubTab}
+          canSeeTab={canSeeTab}
+          onSelect={setCurrentSubTab}
+          counts={{ past_antraege: pastHauptAntraege.length, memes: session.memes.length }}
+        />
+        <SipSessionBar
+          title={session.title}
           acceptedCount={acceptedCount}
           rejectedCount={rejectedCount}
-          currentUserName={currentUserName}
-          isStrategyView={isStrategyView}
-          isStrategieLeader={isStrategieLeader}
-          viewMode={viewMode}
-          onSelectViewMode={(mode) => {
-            setViewMode(mode);
-            setCurrentSubTab('antraege');
-          }}
-          onExportProtocol={() => downloadSipProtocol(session)}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          leader={
+            isStrategieLeader
+              ? {
+                  viewMode,
+                  onSelectViewMode: (mode) => {
+                    setViewMode(mode);
+                    setCurrentSubTab('antraege');
+                  },
+                  onExport: () => downloadSipProtocol(session),
+                }
+              : undefined
+          }
         />
 
-        {/* Prominent Vote Recommendation Banner (Always visible in Plenum) */}
-        <VoteRecommendationBanner
-          recommendation={effectiveRecommendation}
-          isStrategieLeader={isStrategyView}
-          onUpdateRecommendation={handleVoteRecommendationUpdate}
-        />
-
-        {isStrategyView && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {canEditTab('antraege') && isStrategyView && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewAntragPreset(null);
-                    setShowNewAntragModal(true);
-                  }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Neuen Antrag schreiben</span>
-                </button>
-              )}
-
-              {canEditTab('antraege') && isStrategyView && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingDirectMessageDraft(null);
-                    setShowDirectMessageModal(true);
-                  }}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-control bg-transparent hover:bg-panel text-muted hover:text-fg font-medium text-sm transition-colors cursor-pointer"
-                >
-                  <Megaphone className="w-4 h-4 text-muted" />
-                  <span>Direktnachricht schreiben</span>
-                </button>
-              )}
-
-              {activeAntrag && activeSubAntraege.length > 1 && canEditTab('antraege') && (
-                <button
-                  type="button"
-                  onClick={openSubAntragOrderModal}
-                  className="flex items-center gap-1.5 rounded-md border border-control bg-transparent hover:bg-panel px-3.5 py-2 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-                >
-                  <Edit3 className="h-4 w-4 text-muted" />
-                  <span>Verschieben</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Main Content Area with Collapsible Left Sidebar */}
-        <div className="flex flex-col md:flex-row items-start gap-6">
-          <SipSidebarNav
-            currentSubTab={currentSubTab}
-            onSelectTab={setCurrentSubTab}
-            isSidebarCollapsed={isSidebarCollapsed}
-            onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            canSeeTab={canSeeTab}
-            pastMotionsCount={pastHauptAntraege.length}
-            memesCount={session.memes.length}
-          />
-
-          {/* Right Main Content Pane */}
-          <main className="flex-1 min-w-0 w-full space-y-6">
-            {/* Subtab 1: Anträge & Wortmeldungen */}
+        <div className="px-4 py-5 sm:px-5">
             {currentSubTab === 'antraege' && canSeeTab('antraege') && (
-              <div className="space-y-6">
-                {/* ========================================================================= */}
-                {/* A: STRATEGIEFÜHRUNGS-VIEW (Alle Anträge untereinander sichtbar & aufrufbar) */}
-                {/* ========================================================================= */}
-                {isStrategyView ? (
-                  <div className="space-y-6">
-                    {/* Active Plenum Banner & Sub-Motions for Leadership */}
-                    {activeAntrag && (
-                      <div
-                        style={{
-                          opacity: decisionOpacity,
-                          transition: 'opacity 0.1s linear',
-                        }}
-                        className="space-y-6"
-                      >
-                        <div
-                          className={`border rounded-lg p-4 sm:p-5 bg-panel flex flex-col gap-3 transition-colors duration-150 ${
-                            activeAntrag.plenumResult === 'ANGENOMMEN'
-                              ? 'border-ok/40'
-                              : activeAntrag.plenumResult === 'ABGELEHNT'
-                                ? 'border-no/40'
-                                : 'border-line'
-                          }`}
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="flex items-start sm:items-center gap-3">
-                              <span className="relative flex h-4 w-4 shrink-0 items-center justify-center mt-0.5 sm:mt-0">
-                                {activeAntrag.plenumResult === 'ANGENOMMEN' ? (
-                                  <Check className="w-4 h-4 text-ok stroke-[2.5]" />
-                                ) : activeAntrag.plenumResult === 'ABGELEHNT' ? (
-                                  <X className="w-4 h-4 text-no stroke-[2.5]" />
-                                ) : (
-                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
-                                )}
-                              </span>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className={`text-sm font-semibold uppercase tracking-wider ${
-                                      activeAntrag.plenumResult === 'ANGENOMMEN'
-                                        ? 'text-ok'
-                                        : activeAntrag.plenumResult === 'ABGELEHNT'
-                                          ? 'text-no'
-                                          : 'text-muted'
-                                    }`}
-                                  >
-                                    {activeAntrag.plenumResult === 'ANGENOMMEN'
-                                      ? 'Antrag vom Plenum ANGENOMMEN'
-                                      : activeAntrag.plenumResult === 'ABGELEHNT'
-                                        ? 'Antrag vom Plenum ABGELEHNT'
-                                        : 'Aktuell auf allen Geräten im Plenum aktiv'}
-                                  </span>
-                                </div>
-                                <h3 className="text-base sm:text-lg font-semibold text-fg mt-0.5">
-                                  {activeAntrag.title}
-                                </h3>
-                                {activeAntrag.claimedBy && (
-                                  <p className="inline-flex items-center gap-1.5 text-sm text-muted font-medium mt-1">
-                                    <Mic className="w-3.5 h-3.5 text-muted" />
-                                    <span>Redner:in: {activeAntrag.claimedBy}</span>
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Action Buttons: ANGENOMMEN & ABGELEHNT oder Countdown */}
-                            <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-                              {!activeAntrag.plenumResult ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDecideAntrag(activeAntrag.id, 'ANGENOMMEN')}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-ok/15 hover:bg-ok/25 text-ok border border-ok/35 font-semibold text-sm transition-colors cursor-pointer"
-                                  >
-                                    <Check className="w-3.5 h-3.5 text-ok stroke-[2.5]" />
-                                    <span>ANGENOMMEN</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDecideAntrag(activeAntrag.id, 'ABGELEHNT')}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-no/12 hover:bg-no/20 text-no border border-no/35 font-semibold text-sm transition-colors cursor-pointer"
-                                  >
-                                    <X className="w-3.5 h-3.5 text-no stroke-[2.5]" />
-                                    <span>ABGELEHNT</span>
-                                  </button>
-                                </>
-                              ) : !activeAntrag.plenumResultAt ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleUndoDecision(activeAntrag.id)}
-                                    title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
-                                    className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-                                  >
-                                    Rückgängig
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={handleClearActiveAntrag}
-                                    className="rounded-md border border-control bg-transparent hover:bg-raised px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors cursor-pointer"
-                                  >
-                                    Schließen
-                                  </button>
-                                </>
-                              ) : (
-                                <span className="rounded-md bg-page px-3 py-1.5 text-sm font-medium text-muted">
-                                  Schließt in {decisionRemainingSeconds}s...
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Nebenanträge zu diesem aktiven Hauptantrag (ohne zusätzlichen äußeren Kasten) */}
-                        <div className="space-y-4 pt-2">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-line">
-                            <div>
-                              <h3 className="text-base font-semibold text-fg flex items-center gap-2">
-                                <span>Nebenanträge zur laufenden Debatte</span>
-                                <span className="px-2 py-0.5 rounded bg-panel border border-line text-muted text-sm font-medium">
-                                  {visibleSubAntraege.length}
-                                </span>
-                              </h3>
-                              <p className="text-sm text-muted mt-0.5">
-                                Zusatzanträge & Wortmeldungen zu {activeAntrag.title} (ÄA, EA, SA,
-                                WM)
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Option, eigene Nebenanträge zu erstellen (ohne verschachtelte graue Box) */}
-                          {canEditTab('antraege') && !isGuestPreview && (
-                            <div className="space-y-2">
-                              <h4 className="text-sm font-semibold uppercase tracking-wider text-muted">
-                                Eigenen Nebenantrag oder Wortmeldung erstellen
-                              </h4>
-
-                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'AAA',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <Edit3 className="w-3.5 h-3.5 text-muted" />
-                                    <span>ÄA</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Abänderungsantrag
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'DIREKTE_FRAGE',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <HelpCircle className="w-3.5 h-3.5 text-muted" />
-                                    <span>Direkte Frage</span>
-                                  </span>
-                                  <span className="mt-0.5 text-sm text-muted">
-                                    Frage zum Hauptantrag
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'EA',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <Plus className="w-3.5 h-3.5 text-muted" />
-                                    <span>EA</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Erweiterungsantrag
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'SA',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <MinusCircle className="w-3.5 h-3.5 text-muted" />
-                                    <span>SA</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Streichungsantrag
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'ENDE_DEBATTE',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <Square className="w-3.5 h-3.5 text-muted" />
-                                    <span>Ende der Debatte</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Debatte beenden
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'ENDE_REDNER',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <MicOff className="w-3.5 h-3.5 text-muted" />
-                                    <span>Ende Redner:innenliste</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Redeliste schließen
-                                  </span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setNewAntragPreset({
-                                      defaultType: 'WM',
-                                      parentAntrag: activeAntrag,
-                                    });
-                                    setShowNewAntragModal(true);
-                                  }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
-                                >
-                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <MessageSquare className="w-3.5 h-3.5 text-muted" />
-                                    <span>WM</span>
-                                  </span>
-                                  <span className="text-sm text-muted mt-0.5">
-                                    Wortmeldung
-                                  </span>
-                                </button>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Filterleiste ohne zusätzlichen Kasten */}
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            <span className="mr-1.5 text-sm font-medium text-muted">
-                              Nebenanträge filtern:
-                            </span>
-
-                            {(
-                              [
-                                'ALL',
-                                'AAA',
-                                'EA',
-                                'SA',
-                                'ENDE_DEBATTE',
-                                'ENDE_REDNER',
-                                'WM',
-                                'UNCLAIMED',
-                              ] as const
-                            ).map((type) => {
-                              const active = subAntragTypeFilter === type;
-
-                              const colors = active
-                                ? 'bg-raised text-fg border-control font-semibold'
-                                : 'bg-transparent text-muted border-transparent hover:bg-panel hover:text-fg font-medium';
-
-                              return (
-                                <button
-                                  key={type}
-                                  type="button"
-                                  onClick={() => setSubAntragTypeFilter(type)}
-                                  aria-pressed={active}
-                                  className={`rounded-md border px-2.5 py-1 text-sm transition-colors cursor-pointer ${colors}`}
-                                >
-                                  {type === 'ALL'
-                                    ? 'Alle Typen'
-                                    : type === 'UNCLAIMED'
-                                      ? 'Ungeclaimt'
-                                      : ANTRAG_TYPE_CONFIG[type]?.shortLabel || type}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          {/* Liste der Nebenanträge */}
-                          {visibleSubAntraege.length === 0 ? (
-                            <div className="py-6 text-center text-muted text-sm border-t border-line">
-                              Keine Nebenanträge dieses Typs vorhanden
-                            </div>
-                          ) : (
-                            <div className="space-y-3">
-                              {visibleSubAntraege.map((antrag) => (
-                                <div key={antrag.id}>
-                                  <AntragCard
-                                    antrag={antrag}
-                                    currentUserName={currentUserName}
-                                    isStrategieLeader
-                                    onClaim={handleClaimAntrag}
-                                    onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
-                                    onUnclaim={handleUnclaimAntrag}
-                                    onActivate={() => {}}
-                                    onEdit={(a) => setEditingAntrag(a)}
-                                    onDelete={handleDeleteAntrag}
-                                    onApprove={handleApproveAntrag}
-                                    onReject={handleRejectAntrag}
-                                  />
-
-                                  {isStrategyView &&
-                                    antrag.status === 'approved' &&
-                                    antrag.type !== 'WM' && (
-                                      <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                                        {!antrag.plenumResult && !antrag.notCalled ? (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                handleDecideAntrag(antrag.id, 'ANGENOMMEN')
-                                              }
-                                              className="rounded-md bg-ok/15 hover:bg-ok/25 border border-ok/30 px-3 py-1.5 text-sm font-semibold text-ok transition-colors cursor-pointer"
-                                            >
-                                              Angenommen
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                handleDecideAntrag(antrag.id, 'ABGELEHNT')
-                                              }
-                                              className="rounded-md bg-no/12 hover:bg-no/20 border border-no/30 px-3 py-1.5 text-sm font-medium text-no transition-colors cursor-pointer"
-                                            >
-                                              Abgelehnt
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                void sipRealtime.updateOrApproveAntrag(
-                                                  antrag.id,
-                                                  { notCalled: true },
-                                                  settings,
-                                                )
-                                              }
-                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-                                            >
-                                              Nicht aufgerufen
-                                            </button>
-                                          </>
-                                        ) : antrag.notCalled ? (
-                                          <>
-                                            <span className="px-2.5 py-1 text-sm font-medium text-muted">
-                                              Nicht aufgerufen
-                                            </span>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                void sipRealtime.updateOrApproveAntrag(
-                                                  antrag.id,
-                                                  { notCalled: false },
-                                                  settings,
-                                                )
-                                              }
-                                              title="Markierung „Nicht aufgerufen“ zurücknehmen"
-                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-                                            >
-                                              Rückgängig
-                                            </button>
-                                          </>
-                                        ) : !antrag.plenumResultAt ? (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleUndoDecision(antrag.id)}
-                                              title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
-                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
-                                            >
-                                              Rückgängig
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setCloseConfirmationAntragId(antrag.id);
-                                                setShowCloseConfirmation(true);
-                                              }}
-                                              className="rounded-md border border-control bg-transparent hover:bg-raised px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors cursor-pointer"
-                                            >
-                                              Schließen
-                                            </button>
-                                          </>
-                                        ) : (
-                                          <span className="text-sm font-medium text-muted">
-                                            Schließt in{' '}
-                                            {Math.max(
-                                              0,
-                                              Math.ceil(
-                                                (DECISION_FADE_DURATION_MS -
-                                                  (decisionNow -
-                                                    new Date(antrag.plenumResultAt).getTime())) /
-                                                  1000,
-                                              ),
-                                            )}
-                                            s…
-                                          </span>
-                                        )}
-                                      </div>
-                                    )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length > 0 ? (
-                      <div className="space-y-3 pt-2">
-                        <div className="pb-2 border-b border-line">
-                          <h3 className="text-sm font-semibold text-fg">
-                            Weitere Hauptanträge ({hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length})
-                          </h3>
-                        </div>
-                        {hauptAntraege
-                          .filter((antrag) => antrag.id !== activeAntrag?.id)
-                          .map((antrag) => (
-                            <AntragCard
-                              key={antrag.id}
-                              antrag={antrag}
-                              currentUserName={currentUserName}
-                              isStrategieLeader={true}
-                              onClaim={handleClaimAntrag}
-                              onAssignClaim={(id, name) => handleClaimAntrag(id, name)}
-                              onUnclaim={handleUnclaimAntrag}
-                              onActivate={() => setConfirmActivateAntrag(antrag)}
-                              onEdit={(item) => setEditingAntrag(item)}
-                              onDelete={handleDeleteAntrag}
-                              onApprove={handleApproveAntrag}
-                              onReject={handleRejectAntrag}
-                            />
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="py-6 text-center text-sm text-muted border-t border-line">
-                        Keine weiteren offenen Hauptanträge.
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <MemberPlenumView
-                    activeAntrag={activeAntrag}
-                    decisionOpacity={decisionOpacity}
-                    visibleSubAntraege={visibleSubAntraege}
-                    warteraumAntraege={warteraumAntraege}
-                    canSubmitAntrag={canSubmitAntrag}
-                    currentUserName={currentUserName}
-                    subAntragTypeFilter={subAntragTypeFilter}
-                    onChangeSubAntragTypeFilter={setSubAntragTypeFilter}
-                    onOpenNewAntragWithPreset={(preset) => {
-                      setNewAntragPreset(preset);
-                      setShowNewAntragModal(true);
-                    }}
-                    onClaimAntrag={handleClaimAntrag}
-                    onUnclaimAntrag={handleUnclaimAntrag}
-                    onEditAntrag={(a) => setEditingAntrag(a)}
-                    onDeleteAntrag={handleDeleteAntrag}
-                    onApproveAntrag={handleApproveAntrag}
-                    onRejectAntrag={handleRejectAntrag}
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
+                <div className="flex min-w-0 flex-col gap-4">
+                  <VoteRecommendationPanel
+                    recommendation={effectiveRecommendation}
+                    canEdit={isStrategyView}
+                    onUpdate={handleVoteRecommendationUpdate}
                   />
-                )}
+                  {activeAntrag ? (
+                    <ActiveMotionPanel
+                      key={activeAntrag.id}
+                      motion={activeAntrag}
+                      closesIn={getClosesIn(activeAntrag)}
+                      leader={
+                        isStrategyView
+                          ? {
+                              openCount: unfinishedSubAntraege.length,
+                              onDecide: handleDecideAntrag,
+                              onUndo: handleUndoDecision,
+                              onClose: handleClearActiveAntrag,
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <section className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-4 sm:p-[18px]">
+                      <h1 className="text-[21px] font-bold">Gerade ist kein Antrag aufgerufen</h1>
+                      <p className="text-muted">
+                        {isStrategyView
+                          ? 'Ruf den nächsten Hauptantrag aus der Liste auf.'
+                          : 'Sobald die Strategieführung einen Antrag aufruft, erscheint er hier.'}
+                      </p>
+                    </section>
+                  )}
+                  {isStrategyView && canEditTab('antraege') && (
+                    <Button
+                      className="min-h-12"
+                      onClick={() => {
+                        setEditingDirectMessageDraft(null);
+                        setShowDirectMessageModal(true);
+                      }}
+                    >
+                      <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex min-w-0 flex-col gap-8">
+                  {activeAntrag ? (
+                    <SubMotionSection
+                      key={`${activeAntrag.id}-${viewMode}`}
+                      motions={activeSubAntraege}
+                      currentUserName={currentUserName}
+                      leader={leaderActions}
+                      canSubmit={canSubmitAntrag}
+                      onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
+                      onSort={
+                        isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
+                          ? openSubAntragOrderModal
+                          : undefined
+                      }
+                      onClaim={handleClaimAntrag}
+                      onUnclaim={handleUnclaimAntrag}
+                      getClosesIn={getClosesIn}
+                    />
+                  ) : (
+                    !isStrategyView && (
+                      <section className="flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="text-[21px] font-bold">Eingereichte Anträge</h2>
+                          {canSubmitAntrag && (
+                            <Button variant="primary" onClick={() => openNewAntrag('AAA')}>
+                              Antrag oder WM einreichen
+                            </Button>
+                          )}
+                        </div>
+                        {warteraumAntraege.length === 0 && (
+                          <p className="text-muted">Noch nichts eingereicht.</p>
+                        )}
+                        {warteraumAntraege.map((antrag) => (
+                          <AntragCard
+                            key={antrag.id}
+                            antrag={antrag}
+                            currentUserName={currentUserName}
+                            onClaim={handleClaimAntrag}
+                            onUnclaim={handleUnclaimAntrag}
+                          />
+                        ))}
+                      </section>
+                    )
+                  )}
+
+                  {leaderActions && unassignedAntraege.length > 0 && (
+                    <section className="flex flex-col gap-3" aria-labelledby="unassigned-title">
+                      <h2 id="unassigned-title" className="text-[21px] font-bold">
+                        Ohne Hauptantrag ({unassignedAntraege.length})
+                      </h2>
+                      <p className="text-muted">
+                        {activeAntrag
+                          ? 'Beim Freigeben kommen sie zum gerade aufgerufenen Hauptantrag.'
+                          : 'Ruf zuerst den passenden Hauptantrag auf. Danach kannst du sie freigeben.'}
+                      </p>
+                      {unassignedAntraege.map((antrag) => (
+                        <AntragCard
+                          key={antrag.id}
+                          antrag={antrag}
+                          currentUserName={currentUserName}
+                          leader={{
+                            ...leaderActions,
+                            onApprove: activeAntrag ? leaderActions.onApprove : undefined,
+                          }}
+                          onClaim={handleClaimAntrag}
+                          onUnclaim={handleUnclaimAntrag}
+                        />
+                      ))}
+                    </section>
+                  )}
+
+                  {isStrategyView && (
+                    <MainMotionSection
+                      motions={hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id)}
+                      hasActiveMotion={Boolean(activeAntrag)}
+                      currentUserName={currentUserName}
+                      leader={leaderActions}
+                      onNewMotion={
+                        canEditTab('antraege') ? () => openNewAntrag('HAUPTANTRAG') : undefined
+                      }
+                      onClaim={handleClaimAntrag}
+                      onUnclaim={handleUnclaimAntrag}
+                    />
+                  )}
+                </div>
               </div>
             )}
 
@@ -1819,15 +1311,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 }}
               />
             )}
-          </main>
         </div>
-
-        {/* Footer */}
-        <footer className="pt-6 pb-2 text-center text-sm text-muted border-t border-line flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
-          <span>Schüler:innenparlament (SiP)</span>
-          <span className="hidden sm:inline text-muted">•</span>
-          <span className="text-muted font-medium">© Elias Mathis</span>
-        </footer>
       </div>
     </div>
   );

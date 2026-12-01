@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { X, Send, FilePlus, Info } from 'lucide-react';
+import type { MemberAccount } from '../../types';
 import { ANTRAG_TYPE_CONFIG, AntragType, SipAntrag } from '../types';
+import { AssigneeOptions } from './AssignPicker';
 
 interface NewAntragModalProps {
   currentUserName: string;
@@ -8,10 +10,22 @@ interface NewAntragModalProps {
   /** Gäste dürfen keine Hauptanträge einreichen */
   canSubmitMainMotion: boolean;
   parentAntrag?: SipAntrag | null;
-  assigneeOptions: string[];
+  assignees: MemberAccount[];
   defaultType?: AntragType;
   onClose: () => void;
   onSubmit: (antrag: Omit<SipAntrag, 'id' | 'isPreFab' | 'status' | 'createdAt'>) => Promise<void>;
+}
+
+const TITLE_STARTS: Partial<Record<AntragType, string>> = {
+  AAA: 'ÄA zu',
+  EA: 'EA zu',
+  SA: 'SA zu',
+  WM: 'Wortmeldung zu',
+  DIREKTE_FRAGE: 'Direkte Frage zu',
+};
+
+function suggestTitle(type: AntragType, parentAntrag?: SipAntrag | null): string {
+  return parentAntrag ? `${TITLE_STARTS[type] ?? 'Antrag zu'} ${parentAntrag.title}` : '';
 }
 
 export const NewAntragModal: React.FC<NewAntragModalProps> = ({
@@ -19,17 +33,13 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
   isStrategieLeader,
   canSubmitMainMotion,
   parentAntrag,
-  assigneeOptions,
+  assignees,
   defaultType = 'AAA',
   onClose,
   onSubmit,
 }) => {
   const [type, setType] = useState<AntragType>(defaultType);
-  const [title, setTitle] = useState(
-    parentAntrag
-      ? `${defaultType === 'AAA' ? 'ÄA zu' : defaultType === 'EA' ? 'EA zu' : defaultType === 'SA' ? 'SA zu' : defaultType === 'WM' ? 'Wortmeldung zu' : defaultType === 'DIREKTE_FRAGE' ? 'Direkte Frage zu' : 'Antrag zu'} ${parentAntrag.title}`
-      : '',
-  );
+  const [title, setTitle] = useState(suggestTitle(defaultType, parentAntrag));
   const [lineOrParagraph, setLineOrParagraph] = useState(parentAntrag?.lineOrParagraph || '');
   const [content, setContent] = useState('');
   const [claimedBy, setClaimedBy] = useState('');
@@ -125,7 +135,14 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
                     <button
                       key={t}
                       type="button"
-                      onClick={() => setType(t)}
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        // Vorschlag anpassen, aber nie einen selbst geschriebenen Titel
+                        if (title === suggestTitle(type, parentAntrag)) {
+                          setTitle(suggestTitle(t, parentAntrag));
+                        }
+                        setType(t);
+                      }}
                       className={`py-2 px-2.5 rounded-lg text-left border transition cursor-pointer flex flex-col justify-between ${
                         isSelected
                           ? 'bg-raised border-accent-400 text-fg'
@@ -165,11 +182,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
                 className="w-full px-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
               >
                 <option value="">Ungeclaimt lassen</option>
-                {assigneeOptions.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
+                <AssigneeOptions people={assignees} />
               </select>
             </div>
           )}
