@@ -4,7 +4,7 @@ export interface MemberAccount {
   name: string;
   /** E-Mail-Adresse in PocketBase */
   username: string;
-  role?: 'mitglied' | 'gast' | 'presse' | 'strategie' | 'admin';
+  role?: 'mitglied' | 'gast' | 'strategie' | 'admin';
   isExternal?: boolean;
   /** ISO-String, wenn der Zugang zeitlich begrenzt ist */
   expiresAt?: string | null;

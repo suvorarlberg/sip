@@ -44,6 +44,7 @@ export interface SipAntrag {
   strategyNotes?: string; // Spezifische Strategienotizen für diesen Hauptantrag
   strategyVoteType?: VoteType; // Vorbereitete Abstimmungsempfehlung für diesen Antrag
   author: string;
+  authorId?: string; // Konto, das eingereicht hat (trägt der Server ein)
   isPreFab: boolean; // Vorgefertigt aus Dokument vs. selbst eingereicht
   status: 'pending_approval' | 'approved' | 'rejected' | 'completed';
   isEditedByAdmin?: boolean; // Von der Strategieführung angepasst / korrigiert

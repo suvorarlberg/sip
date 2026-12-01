@@ -78,6 +78,9 @@ describe('Live-Synchronisation', () => {
       liveSyncFailures: 0, nextLiveSyncRetryAt: 0, fullChangeCount: 0, savedFullChangeCount: 0,
     });
     service.deletedAntragIds.clear();
+    localStorage.setItem('sip_data_owner_v1', 'u1:strategie');
+    service.user = { id: 'u1', role: 'strategie' };
+    service.access = 'leader';
     startServer();
   });
 
@@ -130,6 +133,17 @@ describe('Live-Synchronisation', () => {
     assert.equal(live().activeAntragId, 'a1');
     assert.equal(rows.currentsession0.payload.id, 's1');
     assert.equal(rows.currentsession0.payload.antraege.length, 3);
+  });
+
+  it('behält beim Bearbeiten und Freigeben, wer einen Antrag eingereicht hat', async () => {
+    const own = motion('antrag_custom_x', { type: 'AAA', status: 'pending_approval', authorId: 'mia' });
+    rows[LIVE].payload.customAntraege = [own];
+    service.currentSession.antraege.push(structuredClone(own));
+    service.syncedBaseOverlay = structuredClone(live());
+    await sipRealtime.updateOrApproveAntrag(own.id, { title: 'Neu', author: 'Anderer Name', status: 'approved' });
+    const saved = live().customAntraege.find((m: any) => m.id === own.id);
+    assert.equal(saved.title, 'Neu');
+    assert.equal(saved.authorId, 'mia');
   });
 
   it('schließt automatisch nur den erwarteten Antrag', async () => {

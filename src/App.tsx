@@ -73,6 +73,16 @@ function setSessionUserId(id: string | null) {
   } catch {}
 }
 
+/**
+ * Stellt die Daten auf dieses Konto ein, bevor etwas angezeigt wird. War schon ein anderes Konto oder
+ * eine andere Rolle aktiv, lädt die Seite neu, damit nichts davon im Speicher bleibt.
+ */
+function prepareDataFor(account: MemberAccount): boolean {
+  if (sipRealtime.setUser(account)) return true;
+  window.location.reload();
+  return false;
+}
+
 export const App: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>(loadLocalSettings);
   const [currentUser, setCurrentUser] = useState<MemberAccount | null>(null);
@@ -90,6 +100,7 @@ export const App: React.FC = () => {
       const account = sessionUserId ? await refreshPocketBaseSession() : null;
       if (cancelled) return;
       if (account && account.id === sessionUserId) {
+        if (!prepareDataFor(account)) return;
         setCurrentUser(account);
       } else {
         clearPocketBaseAuth();
@@ -115,15 +126,27 @@ export const App: React.FC = () => {
         return;
       }
       if (account && account.id === currentUserId) {
-        setCurrentUser(account);
+        if (prepareDataFor(account)) setCurrentUser(account);
       } else {
-        handleLogout();
+        endSession(false);
       }
     }, SESSION_REFRESH_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
+  }, [currentUserId]);
+
+  // In einem anderen Tab abgemeldet oder mit einem anderen Konto angemeldet
+  useEffect(() => {
+    if (!currentUserId) return;
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== STORAGE_KEYS.SESSION_USER_ID || event.newValue === currentUserId) return;
+      if (event.newValue) window.location.reload();
+      else endSession(false);
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, [currentUserId]);
 
   // Admins nach der Anmeldung (und nach dem Admin-Bereich) an neue Notfallcodes erinnern
@@ -173,14 +196,36 @@ export const App: React.FC = () => {
 
   function handleLoginSuccess(account: MemberAccount) {
     setSessionUserId(account.id);
-    setCurrentUser(account);
+    if (prepareDataFor(account)) setCurrentUser(account);
   }
 
   function handleLogout() {
+    if (
+      sipRealtime.hasUnsavedChanges() &&
+      !window.confirm(
+        'Deine letzten Änderungen sind noch nicht auf dem Server gespeichert. ' +
+          'Wenn du dich jetzt abmeldest, gehen sie verloren. Trotzdem abmelden?',
+      )
+    ) {
+      return;
+    }
+    endSession(true);
+  }
+
+  /**
+   * `discard`: Auch ungespeicherte Änderungen verwerfen. Läuft dagegen nur die Anmeldung ab, bleiben
+   * sie erhalten, bis sich dasselbe Konto wieder anmeldet. Ein anderes Konto bekommt sie nie.
+   */
+  function endSession(discard: boolean) {
+    const keepChanges = !discard && sipRealtime.hasUnsavedChanges();
     setSessionUserId(null);
     clearPocketBaseAuth();
     setCurrentUser(null);
     setCurrentView('parliament');
+    if (!keepChanges) {
+      sipRealtime.clearUserData();
+      window.location.reload();
+    }
   }
 
   const canAccessAdminDashboard = currentUser?.role === 'admin';

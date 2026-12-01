@@ -72,7 +72,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     'all',
   );
   const [accountStatusCategory, setAccountStatusCategory] = useState<
-    'gast' | 'mitglied' | 'strategie' | 'presse'
+    'gast' | 'mitglied' | 'strategie'
   >('gast');
   const [accountStatusSearch, setAccountStatusSearch] = useState('');
   const [selectedStatusUsernames, setSelectedStatusUsernames] = useState<string[]>([]);
@@ -156,7 +156,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   function getAccountCategory(acc: MemberAccount): string {
     if (acc.role === 'strategie') return 'Strategieführung';
     if (acc.isExternal || acc.role === 'gast') return 'Externe Gäste';
-    if (acc.role === 'presse') return 'Presse';
     if (acc.role === 'admin') return 'Administratoren';
     return 'Mitglieder';
   }
@@ -187,7 +186,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             'Externe Gäste',
             'Mitglieder',
             'Strategieführung',
-            'Presse',
             'Administratoren',
           ];
           const categoryDifference =
@@ -302,8 +300,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           return !account.isExternal && account.role === 'mitglied';
         case 'strategie':
           return account.role === 'strategie';
-        case 'presse':
-          return account.role === 'presse';
       }
     });
   }
@@ -609,7 +605,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 value={accountStatusCategory}
                 onChange={(event) =>
                   setAccountStatusCategory(
-                    event.target.value as 'gast' | 'mitglied' | 'strategie' | 'presse',
+                    event.target.value as 'gast' | 'mitglied' | 'strategie',
                   )
                 }
                 className="rounded-xl border border-graphite-700 bg-graphite-950 px-3 py-2 text-sm text-white"
@@ -617,7 +613,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                 <option value="gast">Gäste</option>
                 <option value="mitglied">Mitglieder</option>
                 <option value="strategie">Strategieführung</option>
-                <option value="presse">Presse</option>
               </select>
             )}
 

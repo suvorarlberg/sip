@@ -5,16 +5,19 @@ import { ANTRAG_TYPE_CONFIG, AntragType, SipAntrag } from '../types';
 interface NewAntragModalProps {
   currentUserName: string;
   isStrategieLeader: boolean;
+  /** Gäste dürfen keine Hauptanträge einreichen */
+  canSubmitMainMotion: boolean;
   parentAntrag?: SipAntrag | null;
   assigneeOptions: string[];
   defaultType?: AntragType;
   onClose: () => void;
-  onSubmit: (antrag: Omit<SipAntrag, 'id' | 'isPreFab' | 'status' | 'createdAt'>) => void;
+  onSubmit: (antrag: Omit<SipAntrag, 'id' | 'isPreFab' | 'status' | 'createdAt'>) => Promise<void>;
 }
 
 export const NewAntragModal: React.FC<NewAntragModalProps> = ({
   currentUserName,
   isStrategieLeader,
+  canSubmitMainMotion,
   parentAntrag,
   assigneeOptions,
   defaultType = 'AAA',
@@ -31,24 +34,35 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
   const [content, setContent] = useState('');
   const [claimedBy, setClaimedBy] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSaving) return;
     if (!title.trim() || !content.trim()) {
       setErrorMsg('Bitte gib einen Titel und den genauen Antragstext ein.');
       return;
     }
 
-    onSubmit({
-      type,
-      title: title.trim(),
-      lineOrParagraph: lineOrParagraph.trim() || undefined,
-      content: content.trim(),
-      author: currentUserName,
-      isActive: false,
-      parentAntragId: parentAntrag?.id,
-      ...(isStrategieLeader ? { claimedBy: claimedBy.trim() || null } : {}),
-    });
+    setErrorMsg(null);
+    setIsSaving(true);
+    try {
+      await onSubmit({
+        type,
+        title: title.trim(),
+        lineOrParagraph: lineOrParagraph.trim() || undefined,
+        content: content.trim(),
+        author: currentUserName,
+        isActive: false,
+        parentAntragId: parentAntrag?.id,
+        ...(isStrategieLeader ? { claimedBy: claimedBy.trim() || null } : {}),
+      });
+    } catch (err: any) {
+      // Fenster offen lassen, damit der Text nicht verloren geht
+      setErrorMsg(err?.message || 'Der Antrag konnte nicht eingereicht werden.');
+      setIsSaving(false);
+      return;
+    }
     onClose();
   }
 
@@ -99,7 +113,7 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
               {(Object.keys(ANTRAG_TYPE_CONFIG) as AntragType[])
                 .filter((t) => {
                   // GO-Anträge sind keine Nebenanträge und können nicht als Nebenantrag geschrieben werden
-                  if (parentAntrag && t === 'HAUPTANTRAG') {
+                  if (t === 'HAUPTANTRAG' && (parentAntrag || !canSubmitMainMotion)) {
                     return false;
                   }
                   return true;
@@ -210,10 +224,11 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
+              disabled={isSaving}
+              className="flex items-center gap-2 px-5 py-2.5 disabled:opacity-60 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>Antrag einreichen</span>
+              <span>{isSaving ? 'Wird eingereicht…' : 'Antrag einreichen'}</span>
             </button>
           </div>
         </form>

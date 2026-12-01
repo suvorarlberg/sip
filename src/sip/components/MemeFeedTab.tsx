@@ -17,7 +17,7 @@ interface MemeFeedTabProps {
   memes: SipMeme[];
   currentUserName: string;
   isStrategieLeader?: boolean;
-  onAddMeme: (meme: { author: string; imageUrl: string; caption: string }) => void;
+  onAddMeme: (meme: { author: string; imageUrl: string; caption: string }) => Promise<void>;
   onReactMeme: (memeId: string, emoji: string) => void;
   onDeleteMeme?: (memeId: string) => void;
 }
@@ -36,6 +36,8 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
   const [imageUrl, setImageUrl] = useState('');
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [selectedFilePreview, setSelectedFilePreview] = useState<string | null>(null);
+  const [isPosting, setIsPosting] = useState(false);
+  const [postError, setPostError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Komprimiert hochgeladene Bilder auf max 800px Breite/Höhe via HTML5 Canvas
@@ -77,19 +79,29 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
     reader.readAsDataURL(file);
   }
 
-  function handlePostMeme(e: React.FormEvent) {
+  async function handlePostMeme(e: React.FormEvent) {
     e.preventDefault();
+    if (isPosting) return;
     const finalImage = selectedFilePreview || imageUrl.trim();
     if (!finalImage) {
       alert('Bitte lade ein Bild hoch oder gib eine Bild-URL ein.');
       return;
     }
 
-    onAddMeme({
-      author: currentUserName,
-      imageUrl: finalImage,
-      caption: caption.trim() || 'SiP Meme',
-    });
+    setPostError(null);
+    setIsPosting(true);
+    try {
+      await onAddMeme({
+        author: currentUserName,
+        imageUrl: finalImage,
+        caption: caption.trim() || 'SiP Meme',
+      });
+    } catch (err: any) {
+      setPostError(err?.message || 'Das Meme konnte nicht hochgeladen werden.');
+      return;
+    } finally {
+      setIsPosting(false);
+    }
 
     setCaption('');
     setImageUrl('');
@@ -115,6 +127,11 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
         </div>
 
         <form onSubmit={handlePostMeme} className="space-y-3">
+          {postError && (
+            <p role="alert" className="text-sm text-rose-300">
+              {postError}
+            </p>
+          )}
           <div>
             <input
               type="text"
@@ -190,7 +207,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
 
             <button
               type="submit"
-              disabled={!selectedFilePreview && !imageUrl.trim()}
+              disabled={isPosting || (!selectedFilePreview && !imageUrl.trim())}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 disabled:opacity-40 text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />

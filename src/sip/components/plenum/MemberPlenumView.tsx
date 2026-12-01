@@ -28,8 +28,7 @@ export interface MemberPlenumViewProps {
   decisionOpacity: number;
   visibleSubAntraege: SipAntrag[];
   warteraumAntraege: SipAntrag[];
-  canEditAntraege: boolean;
-  isGuestPreview: boolean;
+  canSubmitAntrag: boolean;
   currentUserName: string;
   subAntragTypeFilter: SubAntragFilterType;
   onChangeSubAntragTypeFilter: (filter: SubAntragFilterType) => void;
@@ -47,8 +46,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
   decisionOpacity,
   visibleSubAntraege,
   warteraumAntraege,
-  canEditAntraege,
-  isGuestPreview,
+  canSubmitAntrag,
   currentUserName,
   subAntragTypeFilter,
   onChangeSubAntragTypeFilter,
@@ -102,7 +100,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
           automatisch mit Vollbild-Overlay auf deinem Bildschirm auf.
         </p>
 
-        {canEditAntraege && !isGuestPreview && (
+        {canSubmitAntrag && (
           <button
             type="button"
             onClick={() => onOpenNewAntragWithPreset(null)}
@@ -320,7 +318,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
           </div>
         </div>
 
-        {canEditAntraege && !isGuestPreview && (
+        {canSubmitAntrag && (
           <div className="space-y-2">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9A9790]">
               Eigenen Nebenantrag oder Wortmeldung erstellen
@@ -397,9 +395,8 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
                 key={antrag.id}
                 antrag={antrag}
                 currentUserName={currentUserName}
-                isStrategieLeader
+                isStrategieLeader={false}
                 onClaim={onClaimAntrag}
-                onAssignClaim={(id, name) => onClaimAntrag(id, name)}
                 onUnclaim={onUnclaimAntrag}
                 onActivate={() => {}}
                 onEdit={onEditAntrag}

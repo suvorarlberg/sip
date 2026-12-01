@@ -52,6 +52,8 @@ export const AntragCard: React.FC<AntragCardProps> = ({
   const typeConfig = ANTRAG_TYPE_CONFIG[antrag.type] || ANTRAG_TYPE_CONFIG.SONSTIGES;
   const isClaimedByMe = antrag.claimedBy === currentUserName;
   const isPending = antrag.status === 'pending_approval';
+  const isReleased = antrag.status === 'approved' || antrag.status === 'completed';
+  const isClosed = Boolean(antrag.plenumResult || antrag.notCalled);
 
   return (
     <div
@@ -335,8 +337,8 @@ export const AntragCard: React.FC<AntragCardProps> = ({
 
           {/* Claiming & Management Buttons */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {antrag.type !== 'HAUPTANTRAG' && !isStrategieLeader && (
-              !antrag.claimedBy ? (
+            {antrag.type !== 'HAUPTANTRAG' && !isStrategieLeader && isReleased && (
+              !antrag.claimedBy ? isClosed ? null : (
                 <button
                   type="button"
                   onClick={() => onClaim(antrag.id)}

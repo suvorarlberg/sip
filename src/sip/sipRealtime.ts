@@ -19,7 +19,17 @@ import {
   SIP_BASE_HEADER,
   parsePbTimestamp,
 } from '../utils/pocketbaseSync';
-import { archiveCurrentSession } from './utils/archiveService';
+import { archiveCurrentSession, SIP_ARCHIVE_STORAGE_KEY } from './utils/archiveService';
+import {
+  buildParticipantOverlay,
+  describeActionError,
+  EMPTY_PARTICIPANT_DATA,
+  ParticipantAction,
+  ParticipantData,
+  PUBLIC_CONTENT_ID,
+  PUBLIC_LIVE_ID,
+  PUBLIC_MEMES_ID,
+} from './utils/participantSync';
 import { fetchSipDocuments } from './utils/sipDocumentService';
 import {
   LostClaim,
@@ -34,6 +44,19 @@ export const SIP_PENDING_SESSION_SYNC_KEY = 'sip_pending_session_sync_v1';
 export const SIP_LAST_LIVE_SERVER_UPDATED_KEY = 'sip_last_live_server_updated_v1';
 export const SIP_LIVE_BASE_STORAGE_KEY = 'sip_live_base_v1';
 export const SIP_NOTIFICATION_STORAGE_KEY = 'sip_recent_notifications_v1';
+/** Konto und Rolle, zu denen die Sitzungsdaten in diesem Browser gehören */
+export const SIP_DATA_OWNER_KEY = 'sip_data_owner_v1';
+/** Zuletzt gezeigter aufgerufener Antrag (nur Kennungen), damit das Overlay nicht bei jedem Neuladen kommt */
+const SIP_SEEN_ACTIVE_KEY = 'sip_seen_active_v1';
+const SESSION_DATA_KEYS = [
+  SIP_STORAGE_KEY,
+  SIP_LIVE_OVERLAY_STORAGE_KEY,
+  SIP_PENDING_SESSION_SYNC_KEY,
+  SIP_LAST_LIVE_SERVER_UPDATED_KEY,
+  SIP_LIVE_BASE_STORAGE_KEY,
+  SIP_NOTIFICATION_STORAGE_KEY,
+  SIP_ARCHIVE_STORAGE_KEY,
+];
 export const SIP_REALTIME_CHANNEL_NAME = 'sip-live-updates';
 export const SIP_DB_ROW_ID = 'currentsession0';
 export { SIP_DATABASE_TABLE, SIP_LIVE_ROW_ID };
@@ -153,17 +176,97 @@ class SipRealtimeService {
   private syncedBaseOverlay: SipLiveStateOverlay | null = null;
   private deletedAntragIds: Set<string> = new Set();
   private lastKnownSessionServerUpdated = '';
-  private lastKnownLiveServerUpdated =
-    typeof window !== 'undefined'
-      ? localStorage.getItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY) || ''
-      : '';
+  private lastKnownLiveServerUpdated = '';
+
+  // Nur die Leitung (Admin, Strategieführung) arbeitet mit sip_state. Mitglieder und Gäste lesen
+  // sip_public und sip_personal und ändern nur über /api/sip/action. Alle anderen sehen nichts.
+  private user: { id: string; role: string } | null = null;
+  private access: 'leader' | 'participant' | 'none' = 'none';
+  private participantData: ParticipantData = EMPTY_PARTICIPANT_DATA;
+  private participantUpdated: Record<string, string> = {};
+  private participantRefresh: Promise<void> | null = null;
+  private participantRefreshAgain = false;
 
   private syncInterval: any = null;
   private fullSessionSyncTimer: any = null;
 
   constructor() {
-    this.loadFromStorage();
     this.initLocalChannel();
+  }
+
+  /**
+   * Legt fest, für welches Konto die App arbeitet. Muss vor `init` und vor der Anzeige laufen.
+   * Gibt `false` zurück, wenn schon ein anderes Konto (oder eine andere Rolle) aktiv war. Dann muss
+   * die Seite neu laden, damit nichts davon im Speicher bleibt.
+   */
+  public setUser(account: { id: string; role?: string }): boolean {
+    const role = account.role || '';
+    if (this.user) return this.user.id === account.id && this.user.role === role;
+
+    const isLeader = role === 'admin' || role === 'strategie';
+    const owner = `${account.id}:${role}`;
+    try {
+      const previous = localStorage.getItem(SIP_DATA_OWNER_KEY);
+      // Ohne Eintrag stammen die Daten aus einer älteren App-Version. Nur die Leitung darf sie behalten.
+      if (!isLeader || (previous && previous !== owner)) this.removeLocalData();
+      localStorage.setItem(SIP_DATA_OWNER_KEY, owner);
+    } catch (e) {}
+
+    this.user = { id: account.id, role };
+    this.access = isLeader
+      ? 'leader'
+      : role === 'mitglied' || role === 'gast'
+        ? 'participant'
+        : 'none';
+    if (isLeader) {
+      try {
+        this.lastKnownLiveServerUpdated =
+          localStorage.getItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY) || '';
+      } catch (e) {}
+      this.loadFromStorage();
+    }
+    return true;
+  }
+
+  /** Eigene Änderungen der Leitung, die noch nicht auf dem Server sind */
+  public hasUnsavedChanges(): boolean {
+    if (this.access !== 'leader') return false;
+    try {
+      if (localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY)) return true;
+    } catch (e) {}
+    return this.hasUnsavedFullChanges();
+  }
+
+  /** Beim Abmelden: nichts mehr speichern und Sitzungsdaten löschen. Danach die Seite neu laden. */
+  public clearUserData() {
+    const isOwner = this.isDataOwner();
+    this.access = 'none';
+    clearInterval(this.syncInterval);
+    clearTimeout(this.fullSessionSyncTimer);
+    // Hat sich in einem anderen Tab schon ein anderes Konto angemeldet, gehören die Daten ihm.
+    if (isOwner) this.removeLocalData();
+  }
+
+  private removeLocalData() {
+    try {
+      [...SESSION_DATA_KEYS, SIP_DATA_OWNER_KEY].forEach((key) => localStorage.removeItem(key));
+    } catch (e) {}
+  }
+
+  private isDataOwner(): boolean {
+    try {
+      return (
+        this.user !== null &&
+        localStorage.getItem(SIP_DATA_OWNER_KEY) === `${this.user.id}:${this.user.role}`
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** Sitzungsdaten bleiben nur bei der Leitung im Browser, und nur solange sie diesem Konto gehören. */
+  private storeLocal(key: string, value: string) {
+    if (this.access === 'leader' && this.isDataOwner()) localStorage.setItem(key, value);
   }
 
   private loadFromStorage() {
@@ -228,6 +331,8 @@ class SipRealtimeService {
     }
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (event) => {
+        // Daten aus anderen Tabs nur übernehmen, wenn sie demselben Leitungskonto gehören
+        if (this.access !== 'leader' || !this.isDataOwner()) return;
         if (event.key === SIP_STORAGE_KEY && event.newValue) {
           try {
             const parsed = JSON.parse(event.newValue) as SipSession;
@@ -265,7 +370,7 @@ class SipRealtimeService {
   private setSyncedBase(overlay: SipLiveStateOverlay) {
     this.syncedBaseOverlay = overlay;
     try {
-      localStorage.setItem(SIP_LIVE_BASE_STORAGE_KEY, JSON.stringify(overlay));
+      this.storeLocal(SIP_LIVE_BASE_STORAGE_KEY, JSON.stringify(overlay));
     } catch (e) {}
   }
 
@@ -469,14 +574,14 @@ class SipRealtimeService {
     if (recordUpdated) {
       this.lastKnownLiveServerUpdated = recordUpdated;
       try {
-        localStorage.setItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY, recordUpdated);
+        this.storeLocal(SIP_LAST_LIVE_SERVER_UPDATED_KEY, recordUpdated);
       } catch (e) {}
       this.setSyncedBase(overlay);
     }
 
     this.latestLiveOverlay = overlay;
     try {
-      localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
+      this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
     } catch (e) {}
 
     const mergedSession = this.mergeOverlayIntoSession(this.currentSession, overlay);
@@ -783,6 +888,11 @@ class SipRealtimeService {
 
   public init(settings: AppSettings) {
     this.cachedSettings = settings;
+    if (this.access === 'none') return;
+    if (this.access === 'participant') {
+      this.startParticipantSync();
+      return;
+    }
 
     const hasActiveSession =
       this.isInitialized ||
@@ -806,6 +916,129 @@ class SipRealtimeService {
         }, 1500);
       }
     }
+  }
+
+  private startParticipantSync() {
+    if (this.isInitialized) return;
+    this.isInitialized = true;
+    void this.refreshParticipant();
+    this.syncInterval = setInterval(() => void this.refreshParticipant(), 1500);
+    // Live-Meldungen enthalten nur die Kennung. Die Daten holt immer refreshParticipant.
+    for (const name of ['sip_public', 'sip_personal']) {
+      pb.collection(name)
+        .subscribe('*', () => void this.refreshParticipant(), { fields: 'id,updated' })
+        .catch((err) => console.warn(`[SiP Realtime] ${name}:`, err));
+    }
+  }
+
+  /** Lädt geänderte Teile. Läuft schon eine Abfrage, folgt danach noch eine mit dem neuesten Stand. */
+  private refreshParticipant(): Promise<void> {
+    if (this.access !== 'participant') return Promise.resolve();
+    if (this.participantRefresh) {
+      this.participantRefreshAgain = true;
+      return this.participantRefresh;
+    }
+    this.participantRefresh = (async () => {
+      try {
+        do {
+          this.participantRefreshAgain = false;
+          await this.loadParticipantData();
+        } while (this.participantRefreshAgain);
+      } catch (err) {
+        console.warn('[SiP Realtime] Stand konnte nicht geladen werden, neuer Versuch folgt:', err);
+      } finally {
+        this.participantRefresh = null;
+      }
+    })();
+    return this.participantRefresh;
+  }
+
+  private async loadParticipantData(): Promise<void> {
+    const options = () => ({ requestKey: null, query: { _t: Date.now() } });
+    const list = await pb
+      .collection('sip_public')
+      .getList(1, 10, { fields: 'id,updated', ...options() });
+    const changed = list.items.filter((item) => this.participantUpdated[item.id] !== item.updated);
+    if (changed.length === 0) return;
+
+    const next: ParticipantData = { ...this.participantData };
+    const updated = { ...this.participantUpdated };
+    await Promise.all(
+      changed.map(async ({ id }) => {
+        const record = await pb.collection('sip_public').getOne(id, options());
+        if (id === PUBLIC_CONTENT_ID) next.content = record.payload;
+        else if (id === PUBLIC_LIVE_ID) next.live = record.payload;
+        else if (id === PUBLIC_MEMES_ID) next.memes = record.payload;
+        updated[id] = record.updated;
+      }),
+    );
+    // Der Server ändert eigene Anträge immer zusammen mit dem laufenden Stand.
+    const personal = await pb.collection('sip_personal').getList(1, 1, options());
+    next.personal = personal.items[0]?.payload || null;
+
+    if (this.access !== 'participant') return;
+    this.participantData = next;
+    this.participantUpdated = updated;
+    this.applyParticipantData();
+  }
+
+  private applyParticipantData() {
+    const result = buildParticipantOverlay(this.participantData);
+    if (!result) return;
+    const { antraege, overlay } = result;
+    // Immer ganz neu aufbauen, damit nichts stehen bleibt, was nicht mehr freigegeben ist
+    const session = this.mergeOverlayIntoSession({ ...DEFAULT_SIP_SESSION, antraege }, overlay);
+
+    const seenKey = `${this.user?.id}:${session.id}:${session.activeAntragId}`;
+    try {
+      if (!this.hasLoadedCloudSession) {
+        const seen = localStorage.getItem(SIP_SEEN_ACTIVE_KEY) === seenKey;
+        this.currentSession = {
+          ...this.currentSession,
+          activeAntragId: seen ? session.activeAntragId : null,
+          activeDirectMessage: session.activeDirectMessage,
+        };
+      }
+      localStorage.setItem(SIP_SEEN_ACTIVE_KEY, seenKey);
+    } catch (e) {}
+    this.applyCloudSession(session, true);
+  }
+
+  /** Aktion eines Mitglieds oder Gasts. Ob sie erlaubt ist, entscheidet der Server. */
+  private async sendParticipantAction(action: ParticipantAction): Promise<void> {
+    if (this.access !== 'participant') throw new Error('Dafür fehlen dir die Rechte.');
+    try {
+      await pb.send('/api/sip/action', { method: 'POST', body: action, requestKey: null });
+    } catch (err) {
+      void this.refreshParticipant();
+      throw new Error(describeActionError(err));
+    }
+    await this.refreshParticipant();
+  }
+
+  private async tryParticipantAction(action: ParticipantAction): Promise<void> {
+    try {
+      await this.sendParticipantAction(action);
+    } catch (err: any) {
+      this.triggerNotification({
+        id: `action_failed_${Date.now()}`,
+        title: '⚠️ Nicht gespeichert',
+        message: err.message,
+        type: 'system',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  }
+
+  /** Antrag eines Mitglieds oder Gasts. Wirft einen Fehler mit deutscher Meldung. */
+  public async submitForApproval(
+    antrag: Pick<SipAntrag, 'type' | 'title' | 'content' | 'lineOrParagraph' | 'parentAntragId'>,
+  ): Promise<void> {
+    const { type, title, content, lineOrParagraph, parentAntragId } = antrag;
+    await this.sendParticipantAction({
+      type: 'submit',
+      antrag: { type, title, content, lineOrParagraph, parentAntragId },
+    });
   }
 
   private async flushPendingAndFetchInitial(settings?: AppSettings): Promise<void> {
@@ -836,6 +1069,7 @@ class SipRealtimeService {
   }
 
   private async pollCloudChanges(): Promise<void> {
+    if (this.access !== 'leader') return;
     if (this.isPollingCloud) return;
     this.isPollingCloud = true;
     try {
@@ -900,6 +1134,7 @@ class SipRealtimeService {
   }
 
   public async setupPocketBase(_settings?: AppSettings) {
+    if (this.access !== 'leader') return;
     if (this.isPocketBaseSubscribed) {
       try {
         await pb.collection(SIP_DATABASE_TABLE).unsubscribe('*');
@@ -992,21 +1227,21 @@ class SipRealtimeService {
     try {
       const overlay = this.buildLiveOverlay(this.currentSession);
       this.latestLiveOverlay = overlay;
-      localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
+      this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
     } catch (overlayErr) {
       try {
         localStorage.removeItem('sip_archived_sessions_v1');
         const overlay = this.buildLiveOverlay(this.currentSession);
-        localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
+        this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
       } catch (e) {}
     }
 
     try {
-      localStorage.setItem(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
+      this.storeLocal(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
     } catch (err: any) {
       try {
         localStorage.removeItem('sip_archived_sessions_v1');
-        localStorage.setItem(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
+        this.storeLocal(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
       } catch (retryErr) {}
     }
   }
@@ -1068,6 +1303,7 @@ class SipRealtimeService {
   }
 
   private broadcastMessage(msg: SipRealtimeMessage, _settings?: AppSettings) {
+    if (this.access !== 'leader') return;
     if (this.localChannel) {
       try {
         this.localChannel.postMessage(msg);
@@ -1079,6 +1315,7 @@ class SipRealtimeService {
   }
 
   private handleIncomingMessage(msg: SipRealtimeMessage) {
+    if (this.access !== 'leader' || !this.isDataOwner()) return;
     if (!msg || !msg.type) return;
 
     switch (msg.type) {
@@ -1821,6 +2058,7 @@ class SipRealtimeService {
   }
 
   public async claimAntrag(antragId: string, memberName: string, settings?: AppSettings) {
+    if (this.access !== 'leader') return this.tryParticipantAction({ type: 'claim', antragId });
     this.lastLocalMutationAt = Date.now();
     const target = this.currentSession.antraege.find((a) => a.id === antragId);
     if (!target) return;
@@ -1867,6 +2105,7 @@ class SipRealtimeService {
   }
 
   public async unclaimAntrag(antragId: string, memberName: string, settings?: AppSettings) {
+    if (this.access !== 'leader') return this.tryParticipantAction({ type: 'unclaim', antragId });
     this.lastLocalMutationAt = Date.now();
     const target = this.currentSession.antraege.find((a) => a.id === antragId);
     if (!target) return;
@@ -2407,6 +2646,7 @@ class SipRealtimeService {
     sessionId?: string,
     settings?: AppSettings,
   ): Promise<SipUploadedDocument[]> {
+    if (this.access !== 'leader') return [];
     const targetSessionId = sessionId || this.currentSession.id;
     if (
       this.currentSession.uploadedDocuments &&
@@ -2431,6 +2671,10 @@ class SipRealtimeService {
     memeData: { author: string; imageUrl: string; caption: string },
     settings?: AppSettings,
   ) {
+    if (this.access !== 'leader') {
+      const { imageUrl, caption } = memeData;
+      return this.sendParticipantAction({ type: 'meme', imageUrl, caption });
+    }
     this.lastLocalMutationAt = Date.now();
     const ts = this.nextTimestamp();
     const newMeme: SipMeme = {
@@ -2467,6 +2711,9 @@ class SipRealtimeService {
     userName: string,
     settings?: AppSettings,
   ) {
+    if (this.access !== 'leader') {
+      return this.tryParticipantAction({ type: 'reaction', memeId, emoji });
+    }
     this.lastLocalMutationAt = Date.now();
     this.currentSession = {
       ...this.currentSession,
@@ -2509,6 +2756,7 @@ class SipRealtimeService {
     forceOverwrite = false,
   ): Promise<SipSession | null> {
     if (
+      this.access !== 'leader' ||
       this.isSyncingToSupabase ||
       this.isSyncingLiveOverlay ||
       (!forceOverwrite && Boolean(localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY))) ||
@@ -2741,11 +2989,12 @@ class SipRealtimeService {
   }
 
   private async syncLiveOverlayToPocketBase(overlay: SipLiveStateOverlay): Promise<void> {
+    if (this.access !== 'leader') return;
     this.lastLocalMutationAt = Date.now();
     this.latestLiveOverlay = overlay;
     try {
-      localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
-      localStorage.setItem(SIP_PENDING_SESSION_SYNC_KEY, JSON.stringify(overlay));
+      this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
+      this.storeLocal(SIP_PENDING_SESSION_SYNC_KEY, JSON.stringify(overlay));
     } catch (e) {}
 
     if (this.isSyncingLiveOverlay) {
@@ -2802,7 +3051,7 @@ class SipRealtimeService {
           if (res.data?.updated) {
             this.lastKnownLiveServerUpdated = res.data.updated;
             try {
-              localStorage.setItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY, res.data.updated);
+              this.storeLocal(SIP_LAST_LIVE_SERVER_UPDATED_KEY, res.data.updated);
             } catch (e) {}
           }
           this.setSyncedBase(snapshot);
@@ -2817,7 +3066,7 @@ class SipRealtimeService {
             );
             this.latestLiveOverlay = integrated;
             try {
-              localStorage.setItem(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(integrated));
+              this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(integrated));
             } catch (e) {}
             this.applyCloudSession(
               this.mergeOverlayIntoSession(this.currentSession, integrated),
@@ -2925,6 +3174,7 @@ class SipRealtimeService {
   }
 
   private async persistSingleSessionToPocketBase(sessionToSave: SipSession): Promise<void> {
+    if (this.access !== 'leader') return;
     const rowId = SIP_DB_ROW_ID;
     const optimizedSession = this.stripRedundantTextFromSession(sessionToSave);
     const recordData = {
@@ -3030,6 +3280,7 @@ class SipRealtimeService {
     _settings?: AppSettings,
     session?: SipSession,
   ): Promise<void> {
+    if (this.access !== 'leader') return;
     const targetSession = session || this.currentSession;
     this.lastLocalMutationAt = Date.now();
 

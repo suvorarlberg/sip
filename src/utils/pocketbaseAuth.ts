@@ -6,7 +6,7 @@ export const PB_USERS_COLLECTION = 'users';
 export const PB_MIN_PASSWORD_LENGTH = 8;
 
 const INVALID_LOGIN = 'ungültiger Benutzername oder Passwort, bitte versuche es erneut';
-const ROLES = ['admin', 'strategie', 'mitglied', 'gast', 'presse'];
+const ROLES = ['admin', 'strategie', 'mitglied', 'gast'];
 
 /** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */
 function toPocketBaseEmail(username: string): string {

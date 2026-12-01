@@ -407,6 +407,10 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
   const canEditTab = (tab: SipSubTab) => activeRole === 'admin' || !!tabAccess?.[tab]?.editable;
 
+  // Gäste dürfen Nebenanträge und Wortmeldungen einreichen, aber keine Hauptanträge
+  const canSubmitAntrag = activeRole === 'gast' || canEditTab('antraege');
+  const canSubmitMainMotion = activeRole !== 'gast';
+
   const canViewPastAntraege = canSeeTab('past_antraege');
   const canViewMemes = canSeeTab('memes');
 
@@ -708,18 +712,19 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     );
   }
 
-  function handleCreateAntrag(
+  async function handleCreateAntrag(
     antragData: Omit<SipAntrag, 'id' | 'isPreFab' | 'status' | 'createdAt'>,
   ) {
-    const dataToSubmit = isStrategieLeader
-      ? { ...antragData, claimedBy: antragData.claimedBy ?? null }
-      : antragData;
-
-    const created = sipRealtime.submitCustomAntrag(dataToSubmit, settings);
-    // Wenn Strategieführung, direkt freigeben
-    if (isStrategieLeader) {
-      sipRealtime.updateOrApproveAntrag(created.id, { status: 'approved' }, settings);
+    if (!isStrategieLeader) {
+      await sipRealtime.submitForApproval(antragData);
+      return;
     }
+    const created = sipRealtime.submitCustomAntrag(
+      { ...antragData, claimedBy: antragData.claimedBy ?? null },
+      settings,
+    );
+    // Strategieführung: direkt freigeben. Nicht auf das Speichern warten, das wird selbst wiederholt.
+    void sipRealtime.updateOrApproveAntrag(created.id, { status: 'approved' }, settings);
   }
 
   function handleApproveAntrag(antragId: string) {
@@ -747,8 +752,10 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     sipRealtime.updateSessionMetadata({ driveFolderUrl: url }, settings);
   }
 
-  function handleAddMeme(meme: { author: string; imageUrl: string; caption: string }) {
-    sipRealtime.addMeme(meme, settings);
+  async function handleAddMeme(meme: { author: string; imageUrl: string; caption: string }) {
+    const saved = sipRealtime.addMeme(meme, settings);
+    // Nur bei Mitgliedern kann der Server ablehnen. Bei der Leitung wird das Speichern wiederholt.
+    if (!isStrategieLeader) await saved;
   }
 
   function handleReactMeme(memeId: string, emoji: string) {
@@ -1026,6 +1033,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               ),
             ].sort(comparePeopleByLastName)}
             isStrategieLeader={isStrategieLeader}
+            canSubmitMainMotion={canSubmitMainMotion}
             parentAntrag={newAntragPreset?.parentAntrag}
             defaultType={newAntragPreset?.defaultType || 'AAA'}
             onClose={() => {
@@ -1750,8 +1758,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     decisionOpacity={decisionOpacity}
                     visibleSubAntraege={visibleSubAntraege}
                     warteraumAntraege={warteraumAntraege}
-                    canEditAntraege={canEditTab('antraege')}
-                    isGuestPreview={isGuestPreview}
+                    canSubmitAntrag={canSubmitAntrag}
                     currentUserName={currentUserName}
                     subAntragTypeFilter={subAntragTypeFilter}
                     onChangeSubAntragTypeFilter={setSubAntragTypeFilter}
