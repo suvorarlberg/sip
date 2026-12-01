@@ -52,6 +52,7 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
     const content = await page.getTextContent();
     let pageText = '';
     let lastY: number | null = null;
+    let lastEndX: number | null = null;
 
     for (const item of content.items) {
       if (!('str' in item)) continue;
@@ -61,6 +62,15 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
 
       if (!str && !hasEOL) continue;
 
+      // Manche PDFs zerlegen Wörter in mehrere Stücke („Antragsste“ + „ller_in“). Liegen zwei
+      // waagrechte Stücke direkt aneinander, gehören sie zum selben Wort. Echte Leerzeichen liefert
+      // pdf.js selbst, oder sie sind als Lücke zu erkennen.
+      const [a = 1, b = 0, , d = 1, x = 0] = item.transform ?? [];
+      const isHorizontal = Math.abs(b) < 0.01 && a > 0;
+      const gap = lastEndX !== null && isHorizontal ? x - lastEndX : null;
+      const isSameWord =
+        gap !== null && Math.abs(gap) <= Math.max(Math.abs(d), 1) * 0.12;
+
       if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 4) {
         if (!pageText.endsWith('\n')) {
           pageText += '\n';
@@ -69,7 +79,8 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
         pageText.length > 0 &&
         !pageText.endsWith('\n') &&
         !pageText.endsWith(' ') &&
-        !str.startsWith(' ')
+        !str.startsWith(' ') &&
+        !isSameWord
       ) {
         pageText += ' ';
       }
@@ -83,6 +94,7 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
       if (currentY !== null) {
         lastY = currentY;
       }
+      lastEndX = isHorizontal ? x + (item.width || 0) : null;
     }
 
     fullText += `\n\n--- SEITE ${i} ---\n` + pageText.trim() + '\n';

@@ -27,6 +27,50 @@ describe('Import', () => {
     }
   });
 
+  it('erkennt Antragsteller-Zeilen mit Leerzeichen mitten im Wort', () => {
+    for (const label of ['Antragsteller _in :', 'Antragsteller _ in:', 'Antragsste ller_in:', 'A ntragstellerin:']) {
+      const text = motion(1, 'Antragsteller_in:') + motion(2, label) + motion(3, 'Antragsteller_in:');
+      const found = parseAntragsmappeText(text).hauptAntraege;
+      assert.deepEqual(found.map((m) => m.author), ['Person 1', 'Person 2', 'Person 3'], label);
+    }
+  });
+
+  it('„Antrag:“ beginnt auch ohne Antragsteller-Zeile einen Antrag, und lange Titel bleiben ganz', () => {
+    const text = [
+      'Antrag:', 'Erster Titel', 'Antragsteller_in: Person 1', 'Text eins ist lang genug.',
+      'Antrag:', 'Zweiter Titel', 'Text zwei ist lang genug.',
+      'Antrag:', 'Langer Titel mit', 'einer zweiten und', 'einer dritten Zeile',
+      'Antragsteller_in: Person 3', 'Text drei ist lang genug.',
+    ].join('\n');
+    const found = parseAntragsmappeText(text).hauptAntraege;
+    assert.deepEqual(found.map((m) => m.cleanTitle), [
+      'Antrag 1: Erster Titel',
+      'Antrag 2: Zweiter Titel',
+      'Antrag 3: Langer Titel mit einer zweiten und einer dritten Zeile',
+    ]);
+    assert.equal(found[1].content, 'Text zwei ist lang genug.');
+  });
+
+  it('trennt die Geschäftsordnung ab, auch wenn ihr Titel nur ein Bild ist', () => {
+    const page = (n: number, text: string) => `\n\n--- SEITE ${n} ---\n${text}\n`;
+    const body =
+      page(2, `2\n${motion(1, 'Antragsteller_in:')}`) +
+      page(3, `3\n${motion(2, 'Antragsteller_in:')}`) +
+      page(4, '4\n2. Forderung auf der zweiten Seite') +
+      page(5, 'des Vorarlberger\nSchüler_innenparlaments') +
+      page(6, '§ 1\n§ 2\nDelegierte 4\n(1) Regel der GO.\nGeschäftsordnung\n(2) Noch eine Regel.');
+    const toc = page(1, 'Inhaltsverzeichnis:\nGESCHÄFTSORDNUNG DES PARLAMENTS ........ 5');
+    for (const text of [toc + body, body]) {
+      const { hauptAntraege, goExcluded } = parseAntragsmappeText(text);
+      assert.equal(goExcluded, true);
+      assert.equal(hauptAntraege.length, 2);
+      assert.deepEqual(hauptAntraege[1].forderungspunkte, [
+        'Forderung 2', 'Forderung auf der zweiten Seite',
+      ]);
+      assert.doesNotMatch(JSON.stringify(hauptAntraege), /Regel|des Vorarlberger\\n/);
+    }
+  });
+
   it('erkennt ausgeschriebene und nummerierte Nebenanträge', () => {
     for (const [line, type] of [
       ['Abänderungsantrag: Text', 'AAA'], ['Änderungsantrag (Max): Text', 'AAA'],

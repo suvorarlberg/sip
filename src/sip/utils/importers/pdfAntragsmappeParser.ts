@@ -12,6 +12,69 @@ export interface ParsedHauptAntrag {
   forderungspunkte: string[];
 }
 
+/**
+ * „Antragsteller_in: Name“. Zwischen den Buchstaben sind Leerzeichen erlaubt, weil manche PDFs Wörter
+ * zerlegen („Antragsste ller _ in :“). Eine nicht erkannte Zeile würde den ganzen Antrag verschlucken.
+ */
+const spaced = (word: string) => word.split('').join('\\s*');
+const AUTHOR_LABEL = new RegExp(
+  '^(?:' +
+    [
+      `${spaced('antrag')}\\s*s?\\s*${spaced('stell')}\\s*(?:${spaced('er')}(?:\\s*[_:*/]?\\s*-?\\s*${spaced('in')}(?:\\s*${spaced('nen')})?)?|${spaced('ende')}\\s*[rn]?)`,
+      `(?:${spaced('eingereicht')}|${spaced('eingebracht')})\\s*${spaced('von')}`,
+      `${spaced('autor')}(?:\\s*[_:*/]?\\s*-?\\s*${spaced('in')}(?:\\s*${spaced('nen')})?)?`,
+    ].join('|') +
+    ')\\s*[:\\-]\\s*(.*)$',
+  'i',
+);
+
+function isAuthorLine(line: string): boolean {
+  return AUTHOR_LABEL.test(line.trim());
+}
+
+/** Überschrift „Antrag:“ allein in einer Zeile */
+function isMotionStartLine(line: string): boolean {
+  return /^(?:haupt|initiativ)?antrag\s*:$/i.test(line.trim());
+}
+
+/**
+ * Sucht die erste Zeile der angehängten Geschäftsordnung. Ihr Titel kann ein Bild sein und dann im Text
+ * fehlen. Deshalb zählt zuerst die Seitenzahl im Inhaltsverzeichnis, danach die erste Seite mit „§ 1“.
+ */
+function findGoAppendixStart(lines: string[], lastAuthorLineIdx: number): number {
+  const pages = lines
+    .map((line, start) => ({ start, number: Number(line.match(/^---\s*seite\s*(\d+)\s*---/i)?.[1]) }))
+    .filter((page) => page.number > 0);
+  const pageLines = (i: number) => lines.slice(pages[i].start + 1, pages[i + 1]?.start);
+  const authorPage = pages.filter((page) => page.start < lastAuthorLineIdx).length - 1;
+  if (lastAuthorLineIdx < 0 || authorPage < 0) return -1;
+
+  const tocEntry = lines
+    .slice(0, lastAuthorLineIdx)
+    .find((line) => /^(?:anhang\s*:?\s*)?geschäftsordnung.*\.{3,}[\s.]*\d{1,3}\s*$/i.test(line.trim()));
+  const tocPage = Number(tocEntry?.match(/(\d{1,3})\s*$/)?.[1]);
+  // Gedruckte Seitenzahl und PDF-Seite müssen auf der Seite des letzten Antrags übereinstimmen
+  const sameNumbering = pageLines(authorPage).some(
+    (line) => line.trim() === String(pages[authorPage].number),
+  );
+  if (tocPage && sameNumbering) {
+    const page = pages.find((p) => p.number === tocPage);
+    if (page && page.start > lastAuthorLineIdx) return page.start;
+  }
+
+  for (let i = authorPage + 1; i < pages.length; i++) {
+    if (!pageLines(i).some((line) => /^§\s*1\b/.test(line.trim()))) continue;
+    // Ein kurzes Titelblatt direkt davor gehört auch zur Geschäftsordnung
+    const before = i - 1 > authorPage ? pageLines(i - 1).filter((line) => line.trim()) : [];
+    const isCover =
+      before.length > 0 &&
+      before.length <= 6 &&
+      /geschäftsordnung|schüler\W?_?innenparlament/i.test(before.join(' '));
+    return pages[isCover ? i - 1 : i].start;
+  }
+  return -1;
+}
+
 export function isHeaderOrFooterLine(line: string): boolean {
   const trimmed = line.trim();
   if (!trimmed) return false;
@@ -58,15 +121,19 @@ export function parseAntragsmappeText(rawText: string): {
   let lastAuthorLineIdx = -1;
   for (let i = 0; i < rawAllLines.length; i++) {
     if (
-      /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
-        rawAllLines[i].trim(),
-      )
+      isAuthorLine(rawAllLines[i])
     ) {
       lastAuthorLineIdx = i;
     }
   }
 
-  for (let i = Math.max(0, lastAuthorLineIdx + 1); i < rawAllLines.length; i++) {
+  const goStart = findGoAppendixStart(rawAllLines, lastAuthorLineIdx);
+  if (goStart >= 0) {
+    cleanText = rawAllLines.slice(0, goStart).join('\n');
+    goExcluded = true;
+  }
+
+  for (let i = Math.max(0, lastAuthorLineIdx + 1); !goExcluded && i < rawAllLines.length; i++) {
     const t = rawAllLines[i].trim();
     if (!t || isTableOfContentsLine(t)) continue;
     if (/^(?:anhang\s*:?\s*)?geschäftsordnung(?:\s+des\s+vorarlberger|\s*\(go\)|\s*$)/i.test(t)) {
@@ -104,9 +171,7 @@ export function parseAntragsmappeText(rawText: string): {
     const authorIndices: number[] = [];
     for (let i = 0; i < cleanedDocLines.length; i++) {
       if (
-        /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
-          cleanedDocLines[i],
-        )
+        isAuthorLine(cleanedDocLines[i])
       ) {
         authorIndices.push(i);
       }
@@ -122,7 +187,8 @@ export function parseAntragsmappeText(rawText: string): {
         const minAllowedIdx = idx === 0 ? 0 : authorIndices[idx - 1] + 2;
         let startIdx = Math.max(minAllowedIdx, aIdx - 1);
 
-        for (let lookback = 3; lookback >= 1; lookback--) {
+        // Die nächste Überschrift davor zählt. Titel können über mehrere Zeilen gehen.
+        for (let lookback = 1; lookback <= 6; lookback++) {
           const candIdx = aIdx - lookback;
           if (
             candIdx >= minAllowedIdx &&
@@ -147,6 +213,14 @@ export function parseAntragsmappeText(rawText: string): {
 
         blockStartIndices.push(startIdx);
       }
+
+      // „Antrag:“ ohne erkannte Antragsteller-Zeile beginnt trotzdem einen eigenen Antrag
+      cleanedDocLines.forEach((line, idx) => {
+        if (isMotionStartLine(line) && !blockStartIndices.includes(idx)) {
+          blockStartIndices.push(idx);
+        }
+      });
+      blockStartIndices.sort((a, b) => a - b);
 
       for (let idx = 0; idx < blockStartIndices.length; idx++) {
         const start = blockStartIndices[idx];
@@ -211,18 +285,16 @@ export function parseAntragsmappeText(rawText: string): {
 
     if (lines.length === 0) continue;
 
-    const authorLineIndex = lines.findIndex((l) =>
-      /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
-        l,
-      ),
-    );
+    const authorLineIndex = lines.findIndex(isAuthorLine);
 
     let titleLines: string[] = [];
     if (authorLineIndex > 0) {
       titleLines = lines.slice(0, authorLineIndex);
     } else {
       const explicitHeaderIndex = lines.findIndex((l) => /(?:(?:haupt)?antrag|top)\s*\d+/i.test(l));
-      const hIdx = explicitHeaderIndex >= 0 ? explicitHeaderIndex : 0;
+      const hIdx = isMotionStartLine(lines[0]) && lines.length > 1
+        ? 1
+        : Math.max(explicitHeaderIndex, 0);
       titleLines = [lines[hIdx] || fileMetaTitle || lines[0]];
     }
 
@@ -243,6 +315,7 @@ export function parseAntragsmappeText(rawText: string): {
     const hasMotionIndicators =
       /(?:(?:haupt|initiativ)?antrag|top)\s*\d*/i.test(titleLines.join(' ')) ||
       authorLineIndex !== -1 ||
+      isMotionStartLine(lines[0]) ||
       /antragstext|(?:daher|darum|deshalb)\s+fordert|forderungspunkt\s*\d+/i.test(strippedBlock) ||
       Boolean(fileBannerMatch);
 
@@ -264,17 +337,25 @@ export function parseAntragsmappeText(rawText: string): {
     let author = fileMetaAuthor || 'Schüler:innenparlament';
     let extraAuthorLineIndex = -1;
     if (authorLineIndex >= 0) {
-      const match = lines[authorLineIndex].match(
-        /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]\s*(.+)$/i,
-      );
+      // Der Doppelpunkt in „Antragsteller:in:“ gehört noch zur Beschriftung
+      const match = lines[authorLineIndex].match(AUTHOR_LABEL);
       if (match && match[1]) {
         author = match[1].replace(/^[^\wÄÖÜäöüß]+/, '').trim();
+        const nextLine = lines[authorLineIndex + 1] ?? '';
+        // Bei einer vollen Zeile steht der Schulort oft allein in der nächsten, zum Beispiel „Bregenz“
+        const isWrappedPlace =
+          lines[authorLineIndex].length >= 60 &&
+          /^[A-ZÄÖÜ][a-zäöüß]{2,20}$/.test(nextLine) &&
+          !/^(?:begründung|einleitung|ausgangslage|sachverhalt|erläuterung|antragstext|problem|ziel)$/i.test(
+            nextLine,
+          );
         if (
-          (/[,]$/.test(author) || /\bund$/i.test(author)) &&
-          authorLineIndex + 1 < lines.length &&
-          lines[authorLineIndex + 1].length < 60
+          isWrappedPlace ||
+          ((/[,]$/.test(author) || /\bund$/i.test(author)) &&
+            nextLine.length > 0 &&
+            nextLine.length < 60)
         ) {
-          author = `${author} ${lines[authorLineIndex + 1].trim()}`;
+          author = `${author} ${nextLine.trim()}`;
           extraAuthorLineIndex = authorLineIndex + 1;
         }
       }
@@ -311,7 +392,7 @@ export function parseAntragsmappeText(rawText: string): {
         ? extraAuthorLineIndex >= 0
           ? extraAuthorLineIndex + 1
           : authorLineIndex + 1
-        : filteredTitleLines.length;
+        : filteredTitleLines.length + (isMotionStartLine(lines[0]) ? 1 : 0);
     const bodyLines = lines.slice(bodyStartIdx);
 
     const forderungIntroRegex =
