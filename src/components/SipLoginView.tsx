@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { MemberAccount } from '../types';
 import suLogo from '../assets/su-logo.png';
+import { PasswordChangeForm } from './PasswordChangeForm';
 import { TwoFactorRecovery } from './TwoFactorRecovery';
 import { authenticateWithPocketBaseUsers } from '../utils/pocketbaseAuth';
 
@@ -24,7 +25,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
   onLoginSuccess,
 }) => {
   const [stage, setStage] = useState<
-    'credentials' | 'admin_totp' | 'admin_backup_code' | 'recovery'
+    'credentials' | 'admin_totp' | 'admin_backup_code' | 'recovery' | 'change_password'
   >('credentials');
   const [setupAllowed, setSetupAllowed] = useState(false);
   const [usernameInput, setUsernameInput] = useState('');
@@ -45,11 +46,11 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
   }
 
   // Der Server gibt erst mit richtigem Passwort UND (falls aktiv) richtigem Code ein Token heraus.
-  async function submitLogin(code?: string) {
+  async function submitLogin(code?: string, newPassword?: string) {
     if (isVerifying) return;
     setErrorMsg(null);
     const rawUser = usernameInput.trim();
-    const rawPass = passwordInput.trim();
+    const rawPass = newPassword ?? passwordInput.trim();
     if (!rawUser || !rawPass) {
       setErrorMsg('ungültiger Benutzername oder Passwort, bitte versuche es erneut');
       return;
@@ -69,6 +70,9 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
       if (result.needsCode && stage === 'credentials') setStage('admin_totp');
       // Noch gar keine 2FA eingerichtet und vom Superuser freigegeben
       if (!result.needsCode && !result.errorReason && result.setupAllowed) setStage('recovery');
+      if (result.mustChangePassword) setStage('change_password');
+      // Passwort ist geändert, nur die Anmeldung danach hat nicht geklappt
+      else if (newPassword && !result.needsCode) setStage('credentials');
     } finally {
       setIsVerifying(false);
     }
@@ -251,6 +255,18 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
           >
             Kein Gerät und keine Notfallcodes mehr? 2FA neu einrichten
           </button>
+        )}
+
+        {stage === 'change_password' && (
+          <PasswordChangeForm
+            username={usernameInput.trim()}
+            temporaryPassword={passwordInput.trim()}
+            onChanged={(newPassword) => {
+              setPasswordInput(newPassword);
+              void submitLogin(undefined, newPassword);
+            }}
+            onCancel={backToCredentials}
+          />
         )}
 
         {stage === 'recovery' && (

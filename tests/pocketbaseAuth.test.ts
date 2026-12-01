@@ -2,7 +2,12 @@ import { fakeToken, requests, useFakeServer } from './setup';
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { pb } from '../src/utils/pocketbaseSync';
-import { authenticateWithPocketBaseUsers, refreshPocketBaseSession } from '../src/utils/pocketbaseAuth';
+import {
+  authenticateWithPocketBaseUsers,
+  changeTemporaryPassword,
+  refreshPocketBaseSession,
+} from '../src/utils/pocketbaseAuth';
+import { generateRandomMemberPassword } from '../src/types';
 
 const record = (extra = {}) => ({
   id: 'u1', collectionId: 'users', collectionName: 'users', email: 'mia@schuelerunion.at',
@@ -72,6 +77,30 @@ describe('Anmeldung', () => {
     assert.ok(res.errorReason);
     assert.equal(res.setupAllowed, false);
     assert.equal(pb.authStore.token, '');
+  });
+
+  it('verlangt bei einem vorläufigen Passwort zuerst ein eigenes und speichert kein Token', async () => {
+    useFakeServer(() => ({ status: 401, body: { status: 401, sipPassword: 'change_required' } }));
+    assert.deepEqual(await authenticateWithPocketBaseUsers('mia', 'vorläufig1'), { mustChangePassword: true });
+    assert.equal(pb.authStore.token, '');
+  });
+
+  it('ändert ein vorläufiges Passwort und erklärt Fehler verständlich', async () => {
+    useFakeServer(() => ({ status: 200, body: { changed: true } }));
+    assert.equal(await changeTemporaryPassword('Mia.Muster', 'alt', 'neues-passwort'), null);
+    assert.deepEqual(requests[0].body, {
+      identity: 'mia.muster@schuelerunion.at', oldPassword: 'alt', newPassword: 'neues-passwort',
+    });
+    useFakeServer(() => ({ status: 400, body: { sipPassword: 'too_short' } }));
+    assert.match((await changeTemporaryPassword('mia', 'alt', 'kurz'))!, /mindestens 10/);
+    useFakeServer(() => ({ status: 503, body: {} }));
+    assert.match((await changeTemporaryPassword('mia', 'alt', 'neu'))!, /später/);
+  });
+
+  it('erzeugt lange, unterschiedliche Passwörter ohne verwechselbare Zeichen', () => {
+    const passwords = Array.from({ length: 500 }, generateRandomMemberPassword);
+    assert.equal(new Set(passwords).size, 500);
+    for (const p of passwords) assert.match(p, /^SIP(-[A-HJ-NP-Za-km-z2-9]{4}){3}$/);
   });
 
   it('unterscheidet ein falsches Passwort von einem Serverfehler', async () => {

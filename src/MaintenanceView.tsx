@@ -57,7 +57,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
     setBypassCode('');
     if (result.account?.role === 'admin') {
       onBypass(result.account);
-    } else if (result.account) {
+    } else if (result.account || result.mustChangePassword) {
       clearPocketBaseAuth();
       setBypassError('Dafür brauchst du ein Admin-Konto.');
     } else {

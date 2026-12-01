@@ -25,6 +25,8 @@ import {
   SipSubTab,
 } from '../types';
 import { comparePeopleByLastName } from '../sip/utils/sortPeople';
+import { buildCredentialsText } from '../utils/credentials';
+import { AdminBulkPasswords } from './admin/AdminBulkPasswords';
 import { AdminCreateUserModal } from './admin/AdminModals';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
 import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
@@ -77,6 +79,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
   // Modal für neuen Zugang
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showBulkPasswords, setShowBulkPasswords] = useState(false);
   const [showBulkGuestExpirationModal, setShowBulkGuestExpirationModal] = useState(false);
   const [bulkGuestExpirationValue, setBulkGuestExpirationValue] = useState('');
   const [newName, setNewName] = useState('');
@@ -404,27 +407,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   }
 
   function handleCopyCredentials(acc: MemberAccount) {
-    const displayPassword =
-      newPasswords[acc.username.toLowerCase()] ??
-      '(nicht einsehbar – zum Versenden ggf. auf „Ändern“ klicken)';
-    let text = `🏛️ SiP Zugangsdaten für: ${acc.name}\n`;
-    text += `👤 Benutzername: ${acc.username}\n`;
-    text += `🔑 Passwort: ${displayPassword}\n`;
-    text += `🌐 URL: https://sip.schuelerunion-vorarlberg.at/\n`;
-    if (acc.role === 'strategie') {
-      text += `⭐ Rolle: Strategieführung (Plenumsleitung & Antragssteuerung)\n`;
-    }
-    if (acc.expiresAt) {
-      const formatted = new Date(acc.expiresAt).toLocaleString('de-AT', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      });
-      text += `⏳ Gültig bis: ${formatted} Uhr\n`;
-    } else {
-      text += `⏳ Gültigkeit: Unbegrenzt\n`;
-    }
-
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(
+      buildCredentialsText(acc, newPasswords[acc.username.toLowerCase()]),
+    );
     setCopiedId(acc.username);
     setTimeout(() => setCopiedId(null), 3000);
   }
@@ -507,6 +492,15 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             >
               <Clock className="w-4 h-4" />
               <span>Ablaufzeit aller Gäste</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowBulkPasswords(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-graphite-200 font-bold text-xs sm:text-sm cursor-pointer"
+            >
+              <Key className="w-4 h-4" />
+              <span>Neue Passwörter</span>
             </button>
 
             <button
@@ -1062,6 +1056,17 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
           tabKeys={tabKeys}
           tabLabels={tabLabels}
           onTabPermissionChange={handleTabPermissionChange}
+        />
+      )}
+
+      {showBulkPasswords && (
+        <AdminBulkPasswords
+          accounts={settings.memberAccounts}
+          describeError={describeError}
+          onPasswordSet={(username, password) =>
+            setNewPasswords((prev) => ({ ...prev, [username.toLowerCase()]: password }))
+          }
+          onClose={() => setShowBulkPasswords(false)}
         />
       )}
 

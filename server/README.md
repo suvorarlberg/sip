@@ -1,8 +1,8 @@
 # Server-Dateien für PocketBase (v0.40.6): 2FA und Speicherprüfung
 
-> **Die Geräteverwaltung (Migration `1796130000…` und die neuen Hooks) ist noch nicht mit einer echten
-> PocketBase getestet. Bis dahin nicht installieren.** Die vorherige Version wurde am 30.11.2026 mit
-> PocketBase v0.40.6 getestet und auf dem Server installiert. Vor jedem PocketBase-Update erneut testen.
+> Am 1.12.2026 lokal mit PocketBase v0.40.6 (macOS) getestet: 2FA mit vorhandenen Daten (54 Prüfungen),
+> vorläufige Passwörter (43 Prüfungen) und der Weg zurück zur vorherigen 2FA-Version. Auf dem echten Server
+> läuft bisher die Version vom 30.11.2026. Vor jedem PocketBase-Update erneut testen.
 
 ## Inhalt
 
@@ -11,6 +11,11 @@
   Vorhandene Geräte und Notfallcodes bleiben gültig.
 - `pb_hooks/sip_2fa.pb.js` verlangt beim Login einen Code und verwaltet Geräte, Notfallcodes und Wiederherstellung.
 - `pb_hooks/sip_2fa_lib.js` prüft Codes (einmalig gültig, Sperre nach 5 Fehlversuchen für 15 Minuten).
+- `pb_migrations/1796133600_users_must_change_password.js` ergänzt in `users` das Feld `mustChangePassword`.
+  Vorhandene Konten und Passwörter bleiben unverändert.
+- `pb_hooks/sip_password.pb.js` und `pb_hooks/sip_password_lib.js`: Setzt ein Admin oder Superuser ein
+  Passwort, müssen Mitglieder und Strategieführung es bei der nächsten Anmeldung ändern. Vorher bekommen sie
+  keinen Zugriff. Gäste nutzen ihr fertiges Passwort direkt, Admins sind ausgenommen.
 - `pb_hooks/sip_save_check.pb.js` verhindert, dass sich Geräte beim gleichzeitigen Speichern überschreiben.
 
 Beide Schalter (`REQUIRE_2FA_FOR_ADMINS` und `REQUIRE_BASE`) stehen in den Dateien auf `true`, wie auf dem Server.
@@ -20,12 +25,15 @@ Beide Schalter (`REQUIRE_2FA_FOR_ADMINS` und `REQUIRE_BASE`) stehen in den Datei
 1. Wenn keine Sitzung läuft: im PocketBase-Dashboard ein Backup anlegen und herunterladen.
 2. `/pb/pb_hooks` auf dem Server vollständig sichern, **außerhalb** von `/pb/pb_hooks`.
 3. Die Dateien in einen Zwischenordner kopieren und die Prüfsummen vergleichen.
-4. Zuerst die neue Migration nach `/pb/pb_migrations` kopieren, dann die Hooks ersetzen. Nur `pocketbase`
-   neu starten. `pocketbase-inventur` und `/opt/pb_inventur` nie anfassen.
-5. Prüfen: PocketBase läuft, `admin_2fa` hat die neuen Felder, alle Regeln stehen auf „Superusers only“,
+4. Zuerst die **beiden** neuen Migrationen nach `/pb/pb_migrations` kopieren, dann die Hooks ersetzen. Nur
+   `pocketbase` neu starten. `pocketbase-inventur` und `/opt/pb_inventur` nie anfassen.
+5. Prüfen: PocketBase läuft, `admin_2fa` und `users` haben die neuen Felder,
+   alle Regeln von `admin_2fa` stehen auf „Superusers only“,
    und die Anmeldung mit dem bisherigen Gerät klappt. Danach die neue App veröffentlichen.
 
-Bis die neue App online ist, klappt die Anmeldung wie bisher, aber „Neues Handy einrichten“ noch nicht.
+Bis die neue App online ist, klappt die Anmeldung mit den vorhandenen Passwörtern wie bisher. „Neues Handy
+einrichten“ klappt noch nicht. **Bis dahin keine Passwörter für Mitglieder oder Strategieführung setzen und
+keine Konten für sie anlegen:** Die alte App kann den Passwortwechsel nicht anzeigen, und sie kämen nicht hinein.
 
 ## Handy und Notfallcodes weg
 
@@ -54,6 +62,9 @@ muss es zuerst geändert werden.
   Felder können bleiben. Es gilt dann nur das erste Gerät in der Liste. Wurden seit dem Update neue
   Notfallcodes erstellt, gelten sie erst wieder mit den neuen Hooks. Nicht `pb_hooks` entfernen, denn dann
   gibt es **keine 2FA** und keine Speicherprüfung mehr.
+- **Der Passwortwechsel macht Probleme:** `sip_password.pb.js` aus `pb_hooks` verschieben und `pocketbase` neu
+  starten. Vorläufige Passwörter gelten dann wie normale. Bei einzelnen Konten kann der Superuser stattdessen in
+  `users` das Häkchen bei `mustChangePassword` entfernen. Das Passwort dabei nicht ändern.
 - **Speichern klappt nicht mehr (Fehler 428):** Dort läuft noch eine alte App-Version. Seite neu laden.
 
 2FA schützt die Konten in `users`, nicht den Superuser-Zugang. Dafür bietet PocketBase eigene Einstellungen.

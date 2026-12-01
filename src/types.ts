@@ -43,13 +43,17 @@ export function normalizeUsernameForComparison(rawUsername: string): string {
     .replace(/\s+/g, '');
 }
 
+/** Zufälliges Passwort, z. B. SIP-aB3d-Ef5g-Hj7k. Ohne leicht verwechselbare Zeichen. */
 export function generateRandomMemberPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  let result = 'SIP-';
-  for (let i = 0; i < 4; i++) result += chars.charAt(Math.floor(Math.random() * chars.length));
-  result += '-';
-  for (let i = 0; i < 2; i++) result += chars.charAt(Math.floor(Math.random() * chars.length));
-  return result;
+  const limit = 256 - (256 % chars.length); // gleichmäßige Verteilung
+  let random = '';
+  while (random.length < 12) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(24))) {
+      if (byte < limit && random.length < 12) random += chars[byte % chars.length];
+    }
+  }
+  return `SIP-${random.match(/.{4}/g)!.join('-')}`;
 }
 
 export function isAccountExpired(account: MemberAccount): boolean {

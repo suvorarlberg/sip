@@ -181,6 +181,29 @@ describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
   });
 });
 
+describe('Vorläufige Passwörter', () => {
+  const module = { exports: {} as any };
+  new Function('module', readFileSync('server/pb_hooks/sip_password_lib.js', 'utf8'))(module);
+  const lib = module.exports;
+
+  it('verlangt die Änderung nur von Mitgliedern und Strategieführung', () => {
+    const roles = ['mitglied', 'strategie', 'gast', 'admin', ''];
+    assert.deepEqual(roles.filter((r) => lib.mustChangeFor(r)), ['mitglied', 'strategie']);
+    assert.equal(lib.mustChange(new FakeRecord({ role: 'mitglied', mustChangePassword: true })), true);
+    assert.equal(lib.mustChange(new FakeRecord({ role: 'mitglied' })), false);
+    assert.equal(lib.mustChange(new FakeRecord({ role: 'gast', mustChangePassword: true })), false);
+  });
+
+  it('prüft das neue Passwort und verlangt dieselbe Mindestlänge wie die App', async () => {
+    const { OWN_PASSWORD_MIN_LENGTH: min } = await import('../src/utils/pocketbaseAuth');
+    assert.equal(lib.checkNewPassword('alt', 'x'.repeat(min)), 'ok');
+    assert.equal(lib.checkNewPassword('alt', 'x'.repeat(min - 1)), 'too_short');
+    assert.equal(lib.checkNewPassword('alt', 'ä'.repeat(36)), 'too_long');
+    assert.equal(lib.checkNewPassword('gleiches-pw', 'gleiches-pw'), 'same');
+    assert.equal(lib.checkNewPassword('alt', ' mit-leerzeichen'), 'spaces');
+  });
+});
+
 describe('Speicherprüfung auf dem Server', () => {
   function runHook({ base = '', current = 'v1', superuser = false, requireBase = false }) {
     let hook: any;

@@ -52,6 +52,8 @@ export interface PocketBaseLoginResult {
   needsCode?: boolean;
   /** Der Superuser hat für dieses Konto gerade eine neue 2FA-Einrichtung erlaubt */
   setupAllowed?: boolean;
+  /** Das Passwort stimmt, ist aber nur vorläufig und muss zuerst geändert werden */
+  mustChangePassword?: boolean;
   errorReason?: string;
 }
 
@@ -102,6 +104,7 @@ export async function authenticateWithPocketBaseUsers(
     return { account };
   } catch (err: any) {
     pb.authStore.clear();
+    if (err?.response?.sipPassword === 'change_required') return { mustChangePassword: true };
     const reason = err?.response?.sip2fa;
     const setupAllowed = Boolean(err?.response?.setupAllowed);
     if (reason === 'required') return { needsCode: true, setupAllowed };
@@ -257,4 +260,38 @@ export function startRecovery(rawUser: string, password: string, name: string) {
 export function confirmRecovery(rawUser: string, password: string, code: string) {
   const identity = toPocketBaseEmail(rawUser);
   return sendTwoFactorRequest<{ codes: string[] }>('recovery/confirm', { identity, password, code });
+}
+
+/** Muss zu MIN_LENGTH in server/pb_hooks/sip_password_lib.js passen */
+export const OWN_PASSWORD_MIN_LENGTH = 10;
+
+/** Ersetzt ein vorläufiges Passwort. Gibt eine Fehlermeldung zurück oder null, wenn es geklappt hat. */
+export async function changeTemporaryPassword(
+  rawUser: string,
+  oldPassword: string,
+  newPassword: string,
+): Promise<string | null> {
+  try {
+    await pb.send('/api/sip/password', {
+      method: 'POST',
+      body: { identity: toPocketBaseEmail(rawUser), oldPassword, newPassword },
+      requestKey: null,
+    });
+    return null;
+  } catch (err: any) {
+    switch (err?.response?.sipPassword) {
+      case 'too_short':
+        return `Das neue Passwort muss mindestens ${OWN_PASSWORD_MIN_LENGTH} Zeichen haben.`;
+      case 'too_long':
+        return 'Das neue Passwort ist zu lang. Bitte wähle ein kürzeres.';
+      case 'same':
+        return 'Bitte wähle ein anderes Passwort als das vorläufige.';
+      case 'spaces':
+        return 'Das Passwort darf nicht mit einem Leerzeichen anfangen oder aufhören.';
+      case 'invalid':
+        return 'Das vorläufige Passwort gilt nicht mehr. Bitte melde dich noch einmal an.';
+      default:
+        return 'Das Passwort konnte nicht geändert werden. Bitte versuche es später noch einmal.';
+    }
+  }
 }
