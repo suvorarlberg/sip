@@ -74,10 +74,10 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
-        <p className="flex items-center gap-2 text-muted">
+        <p className="text-balance text-muted">
           <span
             aria-hidden="true"
-            className="h-2.5 w-2.5 shrink-0 rounded-full border border-control bg-accent-500"
+            className="mr-2 inline-block h-2.5 w-2.5 rounded-full border border-control bg-accent-500"
           />
           Geplante Wartungs- und Optimierungsarbeiten
         </p>

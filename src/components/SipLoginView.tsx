@@ -43,7 +43,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
     const rawUser = usernameInput.trim();
     const rawPass = newPassword ?? passwordInput.trim();
     if (!rawUser || !rawPass) {
-      setErrorMsg('ungültiger Benutzername oder Passwort, bitte versuche es erneut');
+      setErrorMsg('Benutzername oder Passwort ist falsch. Bitte versuch es noch einmal.');
       return;
     }
 

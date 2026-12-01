@@ -383,7 +383,7 @@ class SipRealtimeService {
       this.triggerNotification({
         id: `claim_lost_${lost.antragId}_${lost.lostBy}`,
         title: 'Claim bereits vergeben',
-        message: `"${title}" wurde gleichzeitig von ${lost.wonBy} geclaimed und geht an ${lost.wonBy}. Der Claim von ${lost.lostBy} wurde nicht übernommen.`,
+        message: `„${title}“ wurde gleichzeitig von ${lost.wonBy} geclaimt und geht an ${lost.wonBy}. Der Claim von ${lost.lostBy} wurde nicht übernommen.`,
         type: 'claim',
         timestamp: new Date().toISOString(),
         antragId: lost.antragId,
@@ -775,7 +775,7 @@ class SipRealtimeService {
             const claimNotif: SipNotification = {
               id: `claim_${newA.id}_${newA.claimedBy}`,
               title: 'Antrag geclaimt',
-              message: `${newA.claimedBy} hat "${newA.title}" geclaimt.`,
+              message: `${newA.claimedBy} hat „${newA.title}“ geclaimt.`,
               type: 'claim',
               timestamp: new Date().toISOString(),
               antragId: newA.id,
@@ -825,7 +825,7 @@ class SipRealtimeService {
             const submitNotif: SipNotification = {
               id: `submit_${newCustom.id}`,
               title: 'Neuer Nebenantrag eingereicht',
-              message: `${newCustom.author} hat einen neuen Antrag eingereicht: "${newCustom.title}"`,
+              message: `${newCustom.author} hat einen neuen Antrag eingereicht: „${newCustom.title}“`,
               type: 'motion',
               timestamp: new Date().toISOString(),
               antragId: newCustom.id,
@@ -846,7 +846,7 @@ class SipRealtimeService {
                 newA.plenumResult === 'ANGENOMMEN'
                   ? 'Antrag angenommen!'
                   : 'Antrag abgelehnt',
-              message: `Antrag "${newA.title}" wurde vom Plenum ${newA.plenumResult === 'ANGENOMMEN' ? 'angenommen' : 'abgelehnt'}.`,
+              message: `Antrag „${newA.title}“ wurde vom Plenum ${newA.plenumResult === 'ANGENOMMEN' ? 'angenommen' : 'abgelehnt'}.`,
               type: newA.plenumResult === 'ANGENOMMEN' ? 'vote' : 'system',
               timestamp: new Date().toISOString(),
               antragId: newA.id,
@@ -1407,7 +1407,7 @@ class SipRealtimeService {
         const claimNotif: SipNotification = {
           id: `notif_${Date.now()}`,
           title: 'Antrag geclaimt',
-          message: `${msg.claimedBy} hat "${msg.antragTitle}" geclaimt.`,
+          message: `${msg.claimedBy} hat „${msg.antragTitle}“ geclaimt.`,
           type: 'claim',
           timestamp: new Date().toISOString(),
           antragId: msg.antragId,
@@ -1582,7 +1582,7 @@ class SipRealtimeService {
     this.logActivity({
       action: 'DIRECT_MESSAGE_DRAFTED',
       performedBy: data.author,
-      details: `Direktnachricht als Entwurf gespeichert: "${savedMsg.title}"`,
+      details: `Direktnachricht als Entwurf gespeichert: „${savedMsg.title}“`,
     });
 
     this.currentSession = {
@@ -1676,7 +1676,7 @@ class SipRealtimeService {
     this.logActivity({
       action: 'DIRECT_MESSAGE_SENT',
       performedBy: data.author,
-      details: `Direktnachricht an alle Geräte gesendet: "${publishedMsg.title}"`,
+      details: `Direktnachricht an alle Geräte gesendet: „${publishedMsg.title}“`,
     });
 
     this.currentSession = {
@@ -1811,7 +1811,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: antrag.title,
       performedBy: 'Strategieführung',
-      details: `Antrag "${antrag.title}" im Plenum aufgerufen`,
+      details: `Antrag „${antrag.title}“ im Plenum aufgerufen`,
     });
 
     const ts = this.nextTimestamp();
@@ -1927,7 +1927,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: antrag?.title || antragId,
       performedBy: 'Strategieführung',
-      details: `Antrag "${antrag?.title || antragId}" wurde als ${decision} markiert.`,
+      details: `Antrag „${antrag?.title || antragId}“ wurde als ${decision} markiert.`,
     });
 
     this.currentSession = {
@@ -1967,7 +1967,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: target.title,
       performedBy: performedBy || 'Strategieführung',
-      details: `Entscheidung "${target.plenumResult}" für "${target.title}" zurückgenommen.`,
+      details: `Entscheidung „${target.plenumResult}“ für „${target.title}“ zurückgenommen.`,
     });
 
     this.currentSession = {
@@ -2077,7 +2077,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: target.title,
       performedBy: memberName,
-      details: `${memberName} hat geclaimed: "${target.title}"`,
+      details: `${memberName} hat geclaimt: „${target.title}“`,
     });
 
     const claimedAt = this.nextTimestamp();
@@ -2094,7 +2094,7 @@ class SipRealtimeService {
     this.triggerNotification({
       id: `notif_${Date.now()}`,
       title: 'Antrag geclaimt',
-      message: `${memberName} hat "${target.title}" geclaimt.`,
+      message: `${memberName} hat „${target.title}“ geclaimt.`,
       type: 'claim',
       timestamp: claimedAt,
       antragId,
@@ -2124,7 +2124,7 @@ class SipRealtimeService {
       antragId,
       antragTitle: target.title,
       performedBy: memberName,
-      details: `${memberName} hat Claim abgegeben: "${target.title}"`,
+      details: `${memberName} hat Claim abgegeben: „${target.title}“`,
     });
 
     this.currentSession = {
@@ -2171,7 +2171,7 @@ class SipRealtimeService {
       antragId: newAntrag.id,
       antragTitle: newAntrag.title,
       performedBy: antragData.author,
-      details: `${antragData.author} hat [${newAntrag.type}] eingereicht: "${newAntrag.title}"`,
+      details: `${antragData.author} hat [${newAntrag.type}] eingereicht: „${newAntrag.title}“`,
     });
 
     this.currentSession = {
@@ -2247,10 +2247,10 @@ class SipRealtimeService {
             : 'ANTRAG_EDITED';
       const actDetail =
         updates.status === 'approved'
-          ? `Antrag "${(updatedObj as SipAntrag).title}" bestätigt & freigegeben`
+          ? `Antrag „${(updatedObj as SipAntrag).title}“ bestätigt & freigegeben`
           : updates.status === 'rejected'
-            ? `Antrag "${(updatedObj as SipAntrag).title}" abgelehnt`
-            : `Antrag "${(updatedObj as SipAntrag).title}" redaktionell bearbeitet`;
+            ? `Antrag „${(updatedObj as SipAntrag).title}“ abgelehnt`
+            : `Antrag „${(updatedObj as SipAntrag).title}“ redaktionell bearbeitet`;
 
       this.logActivity({
         action: actAction,
@@ -2287,7 +2287,7 @@ class SipRealtimeService {
         antragId,
         antragTitle: target.title,
         performedBy: 'Strategieführung',
-        details: `Antrag "${target.title}" gelöscht`,
+        details: `Antrag „${target.title}“ gelöscht`,
       });
     }
 
@@ -2348,7 +2348,7 @@ class SipRealtimeService {
           timestamp: ts,
           performedBy: 'Strategieführung',
           action: 'SESSION_ARCHIVED',
-          details: `Sitzung "${oldSession.title}" wurde archiviert. Alle Kategorien wurden für das Plenum geleert.`,
+          details: `Sitzung „${oldSession.title}“ wurde archiviert. Alle Kategorien wurden für das Plenum geleert.`,
         },
       ],
       updatedAt: ts,
@@ -2428,7 +2428,7 @@ class SipRealtimeService {
           timestamp: ts,
           performedBy: 'Strategieführung',
           action: 'SESSION_ARCHIVED',
-          details: `Neues SiP "${options.title.trim()}" gestartet.${
+          details: `Neues SiP „${options.title.trim()}“ gestartet.${
             initialAntraege.length > 0
               ? ` Automatischer Import: ${hauptCount} Hauptanträge und ${subCount} Nebenanträge synchronisiert.`
               : ' Kategorien geleert.'

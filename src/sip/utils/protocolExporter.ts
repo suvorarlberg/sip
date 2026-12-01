@@ -62,7 +62,7 @@ export function generateSipProtocolText(session: SipSession): string {
     lines.push(`Antragsteller:in: ${ha.author}`);
     if (ha.lineOrParagraph) lines.push(`Fundstelle: ${ha.lineOrParagraph}`);
     lines.push(`Status: ${ha.status === 'approved' ? 'Freigegeben / Behandelt' : ha.status}`);
-    lines.push(`Redner:in (Claim): ${ha.claimedBy || 'Nicht geclaimed'}${ha.claimedAt ? ` (am ${new Date(ha.claimedAt).toLocaleTimeString('de-AT')})` : ''}`);
+    lines.push(`Redner:in (Claim): ${ha.claimedBy || 'Nicht geclaimt'}${ha.claimedAt ? ` (am ${new Date(ha.claimedAt).toLocaleTimeString('de-AT')})` : ''}`);
 
     if (ha.forderungspunkte && ha.forderungspunkte.length > 0) {
       lines.push(`\nForderungspunkte (${ha.forderungspunkte.length}):`);

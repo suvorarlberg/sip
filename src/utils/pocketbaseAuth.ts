@@ -5,7 +5,7 @@ export const PB_USERS_COLLECTION = 'users';
 /** Standard-Mindestlänge für Passwörter in PocketBase */
 export const PB_MIN_PASSWORD_LENGTH = 8;
 
-const INVALID_LOGIN = 'ungültiger Benutzername oder Passwort, bitte versuche es erneut';
+const INVALID_LOGIN = 'Benutzername oder Passwort ist falsch. Bitte versuch es noch einmal.';
 const ROLES = ['admin', 'strategie', 'mitglied', 'gast'];
 
 /** Kurzformen wie „admin“ oder „vorname.nachname“ in die E-Mail-Adresse des Kontos umwandeln */

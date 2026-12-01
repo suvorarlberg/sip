@@ -105,7 +105,7 @@ describe('Anmeldung', () => {
 
   it('unterscheidet ein falsches Passwort von einem Serverfehler', async () => {
     useFakeServer(() => ({ status: 400, body: { status: 400 } }));
-    assert.match((await authenticateWithPocketBaseUsers('mia', 'falsch')).errorReason!, /ungültig/);
+    assert.match((await authenticateWithPocketBaseUsers('mia', 'falsch')).errorReason!, /Benutzername oder Passwort ist falsch/);
     useFakeServer(() => ({ status: 503, body: {} }));
     assert.match((await authenticateWithPocketBaseUsers('mia', 'geheim123')).errorReason!, /nicht erreichbar/);
   });
