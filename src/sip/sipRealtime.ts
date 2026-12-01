@@ -47,6 +47,17 @@ export const SIP_LIVE_BASE_STORAGE_KEY = 'sip_live_base_v1';
 export const SIP_NOTIFICATION_STORAGE_KEY = 'sip_recent_notifications_v1';
 /** Konto und Rolle, zu denen die Sitzungsdaten in diesem Browser gehören */
 export const SIP_DATA_OWNER_KEY = 'sip_data_owner_v1';
+/**
+ * Erhöhen, wenn gespeicherte Daten älterer Versionen nicht mehr benutzt werden dürfen.
+ * 2: Ältere Versionen konnten Claims und Ergebnisse verlieren. Auch ihre noch nicht gespeicherten
+ *    Änderungen dürfen nicht mehr gesendet werden, weil sie Einträge auf dem Server löschen könnten.
+ */
+const CACHE_VERSION = 2;
+
+function dataOwner(userId: string, role: string): string {
+  return `v${CACHE_VERSION}:${userId}:${role}`;
+}
+
 /** Zuletzt gezeigter aufgerufener Antrag (nur Kennungen), damit das Overlay nicht bei jedem Neuladen kommt */
 const SIP_SEEN_ACTIVE_KEY = 'sip_seen_active_v1';
 const SESSION_DATA_KEYS = [
@@ -194,11 +205,10 @@ class SipRealtimeService {
     if (this.user) return this.user.id === account.id && this.user.role === role;
 
     const isLeader = role === 'admin' || role === 'strategie';
-    const owner = `${account.id}:${role}`;
+    const owner = dataOwner(account.id, role);
     try {
-      const previous = localStorage.getItem(SIP_DATA_OWNER_KEY);
-      // Ohne Eintrag stammen die Daten aus einer älteren App-Version. Nur die Leitung darf sie behalten.
-      if (!isLeader || (previous && previous !== owner)) this.removeLocalData();
+      // Auch Daten älterer App-Versionen verwerfen (siehe CACHE_VERSION)
+      if (!isLeader || localStorage.getItem(SIP_DATA_OWNER_KEY) !== owner) this.removeLocalData();
       localStorage.setItem(SIP_DATA_OWNER_KEY, owner);
     } catch (e) {}
 
@@ -247,7 +257,7 @@ class SipRealtimeService {
     try {
       return (
         this.user !== null &&
-        localStorage.getItem(SIP_DATA_OWNER_KEY) === `${this.user.id}:${this.user.role}`
+        localStorage.getItem(SIP_DATA_OWNER_KEY) === dataOwner(this.user.id, this.user.role)
       );
     } catch (e) {
       return false;
@@ -390,6 +400,15 @@ class SipRealtimeService {
 
   private buildLiveOverlay(session: SipSession): SipLiveStateOverlay {
     const motionPatches: Record<string, SipMotionLivePatch> = {};
+    // Einträge zu Anträgen behalten, die dieses Gerät noch nicht kennt (Sitzung lädt noch oder ein
+    // anderes Gerät hat gerade importiert). Fehlen sie hier, gelten sie als gelöscht, und das
+    // nächste Speichern würde fremde Claims und Ergebnisse auf dem Server entfernen.
+    if (this.latestLiveOverlay?.sessionId === session.id) {
+      const known = new Set((session.antraege || []).map((a) => a.id));
+      for (const [id, patch] of Object.entries(this.latestLiveOverlay.motionPatches || {})) {
+        if (!known.has(id) && !this.deletedAntragIds.has(id)) motionPatches[id] = patch;
+      }
+    }
     for (const a of session.antraege || []) {
       const hasNonDefaultStatus = Boolean(a.status && a.status !== 'approved');
       if (
@@ -2305,6 +2324,7 @@ class SipRealtimeService {
     this.lastLocalMutationAt = Date.now();
     this.fullChangeCount++;
     this.deletedAntragIds.clear();
+    this.latestLiveOverlay = null;
 
     const ts = this.nextTimestamp();
     this.currentSession = {
@@ -2376,6 +2396,7 @@ class SipRealtimeService {
     this.lastLocalMutationAt = Date.now();
     this.fullChangeCount++;
     this.deletedAntragIds.clear();
+    this.latestLiveOverlay = null;
 
     const initialAntraege = (options.antraege || []).map((a) => ({
       ...a,
@@ -2448,6 +2469,8 @@ class SipRealtimeService {
     const nebenantraege = normalizedInput.filter((a) => a.type !== 'HAUPTANTRAG');
     const hauptCount = hauptantraege.length;
     const subCount = nebenantraege.length;
+    // Ersetzt der Import alle Anträge, gelten auch die alten Claims und Ergebnisse nicht mehr
+    if (hauptCount > 0) this.latestLiveOverlay = null;
 
     const finalMotions =
       hauptCount > 0
@@ -2531,6 +2554,7 @@ class SipRealtimeService {
     const normalizedInput = newAntraege.map((a) => ({ ...a, isPreFab: false }));
     const hauptantraege = normalizedInput.filter((a) => a.type === 'HAUPTANTRAG');
     const nebenantraege = normalizedInput.filter((a) => a.type !== 'HAUPTANTRAG');
+    if (hauptantraege.length > 0) this.latestLiveOverlay = null;
 
     const finalMotions =
       hauptantraege.length > 0

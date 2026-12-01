@@ -175,15 +175,22 @@ describe('Mitglieder und Gäste', () => {
     }
   });
 
-  it('gibt alte Daten ohne Besitzer nur an die Leitung weiter', () => {
+  it('verwirft Daten älterer Versionen, auch nicht gespeicherte Änderungen', () => {
+    for (const oldOwner of [null, 'chef:strategie']) {
+      reset();
+      localStorage.clear();
+      if (oldOwner) localStorage.setItem(OWNER, oldOwner);
+      LEADER_KEYS.forEach((key) => localStorage.setItem(key, '{"antraege":[],"updatedAt":"x"}'));
+      sipRealtime.setUser({ id: 'chef', role: 'strategie' });
+      for (const key of LEADER_KEYS) assert.equal(localStorage.getItem(key), null, key);
+    }
+  });
+
+  it('behält eigene Daten der aktuellen Version beim Neuladen', () => {
+    localStorage.setItem(OWNER, 'v2:chef:strategie');
     localStorage.setItem(PENDING, '{}');
     sipRealtime.setUser({ id: 'chef', role: 'strategie' });
     assert.equal(sipRealtime.hasUnsavedChanges(), true);
-    reset();
-    localStorage.clear();
-    localStorage.setItem(PENDING, '{}');
-    sipRealtime.setUser({ id: 'mia', role: 'mitglied' });
-    assert.equal(localStorage.getItem(PENDING), null);
   });
 
   it('verlangt bei anderem Konto oder anderer Rolle ein Neuladen', () => {
