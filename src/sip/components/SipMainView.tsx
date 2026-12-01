@@ -39,7 +39,12 @@ import {
   Square,
   MessageSquare,
 } from 'lucide-react';
-import { AppSettings, MemberAccount, defaultRoleTabAccess } from '../../types';
+import {
+  AppSettings,
+  MemberAccount,
+  defaultRoleTabAccess,
+  getManageableAccounts,
+} from '../../types';
 import type { SipRoleKey } from '../../types';
 import {
   ANTRAG_TYPE_CONFIG,
@@ -1021,7 +1026,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
             currentUserName={currentUserName}
             assigneeOptions={[
               ...new Set(
-                (settings.memberAccounts ?? []).map((member) => member.name.trim()).filter(Boolean),
+                getManageableAccounts(settings.memberAccounts ?? [])
+                  .map((member) => member.name.trim())
+                  .filter(Boolean),
               ),
             ].sort(comparePeopleByLastName)}
             isStrategieLeader={isStrategieLeader}

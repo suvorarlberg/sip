@@ -295,7 +295,7 @@ export const App: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && (
+            {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && isAdmin && (
               <button
                 type="button"
                 onClick={() => {
