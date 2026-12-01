@@ -46,7 +46,7 @@ describe('Anmeldung', () => {
   it('fragt erst nach dem richtigen Passwort nach dem 2FA-Code und speichert davor kein Token', async () => {
     useFakeServer(() => ({ status: 401, body: { status: 401, sip2fa: 'required' } }));
     const res = await authenticateWithPocketBaseUsers('admin', 'geheim123');
-    assert.deepEqual(res, { needsCode: true });
+    assert.deepEqual(res, { needsCode: true, setupAllowed: false });
     assert.equal(pb.authStore.token, '');
   });
 
@@ -55,6 +55,23 @@ describe('Anmeldung', () => {
     const res = await authenticateWithPocketBaseUsers('admin', 'geheim123', ' 123456 ');
     assert.equal(requests[0].headers.get('X-SiP-2FA'), '123456');
     assert.match(res.errorReason!, /15 Minuten/);
+  });
+
+  it('erklärt einen schon benutzten Code und lässt einen neuen eingeben', async () => {
+    useFakeServer(() => ({ status: 401, body: { status: 401, sip2fa: 'used' } }));
+    const res = await authenticateWithPocketBaseUsers('admin', 'geheim123', '123456');
+    assert.equal(res.needsCode, true);
+    assert.match(res.errorReason!, /schon benutzt/);
+  });
+
+  it('bietet die neue Einrichtung nur nach der Freigabe an und speichert dabei kein Token', async () => {
+    useFakeServer(() => ({ status: 401, body: { sip2fa: 'setup_required', setupAllowed: true } }));
+    assert.deepEqual(await authenticateWithPocketBaseUsers('admin', 'geheim123'), { setupAllowed: true });
+    useFakeServer(() => ({ status: 401, body: { sip2fa: 'setup_required', setupAllowed: false } }));
+    const res = await authenticateWithPocketBaseUsers('admin', 'geheim123');
+    assert.ok(res.errorReason);
+    assert.equal(res.setupAllowed, false);
+    assert.equal(pb.authStore.token, '');
   });
 
   it('unterscheidet ein falsches Passwort von einem Serverfehler', async () => {

@@ -24,7 +24,9 @@ const SipMainView = lazy(() =>
 export const MAINTENANCE_MODE_ACTIVE = true;
 import {
   clearPocketBaseAuth,
+  getTwoFactorStatus,
   listPocketBaseUsers,
+  LOW_BACKUP_CODES,
   refreshPocketBaseSession,
 } from './utils/pocketbaseAuth';
 
@@ -77,6 +79,8 @@ export const App: React.FC = () => {
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [currentView, setCurrentView] = useState<'parliament' | 'admin'>('parliament');
   const currentUserId = currentUser?.id;
+  const isAdmin = currentUser?.role === 'admin';
+  const [backupCodesLeft, setBackupCodesLeft] = useState<number | null>(null);
 
   // Anmeldung wiederherstellen: nur mit gültigem Token und abgeschlossener Anmeldung
   useEffect(() => {
@@ -121,6 +125,21 @@ export const App: React.FC = () => {
       clearInterval(timer);
     };
   }, [currentUserId]);
+
+  // Admins nach der Anmeldung (und nach dem Admin-Bereich) an neue Notfallcodes erinnern
+  useEffect(() => {
+    setBackupCodesLeft(null);
+    if (!currentUserId || !isAdmin || currentView === 'admin') return;
+    let cancelled = false;
+    getTwoFactorStatus()
+      .then((status) => {
+        if (!cancelled && status.enabled) setBackupCodesLeft(status.codesLeft);
+      })
+      .catch((err) => console.warn('2FA-Status konnte nicht geladen werden:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, isAdmin, currentView]);
 
   // Kontenliste laden. Wer alle Konten sehen darf, entscheidet die List-Regel des Servers.
   const reloadAccounts = useCallback(async () => {
@@ -299,6 +318,26 @@ export const App: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 py-5">
+        {backupCodesLeft !== null && backupCodesLeft <= LOW_BACKUP_CODES && (
+          <div
+            role="alert"
+            className="max-w-5xl mx-auto mb-4 px-3 sm:px-6 text-sm flex flex-wrap items-center gap-3"
+          >
+            <span>
+              {backupCodesLeft === 0
+                ? 'Du hast keine 2FA-Notfallcodes mehr.'
+                : `Nur noch ${backupCodesLeft} 2FA-Notfallcode${backupCodesLeft === 1 ? '' : 's'} übrig.`}{' '}
+              Erstelle neue unter „Admin &amp; Konten“ → „2FA &amp; Cloud“.
+            </span>
+            <button
+              type="button"
+              onClick={() => setCurrentView('admin')}
+              className="min-h-11 px-4 py-2 rounded-lg border border-[#FECA00] font-semibold hover:bg-[#323438] cursor-pointer"
+            >
+              Zum Admin-Bereich
+            </button>
+          </div>
+        )}
         <Suspense
           fallback={
             <div className="flex flex-col items-center justify-center py-24 text-[#9A9790] gap-3">

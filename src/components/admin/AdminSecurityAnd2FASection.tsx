@@ -1,47 +1,66 @@
-import React, { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Database, Smartphone } from 'lucide-react';
 import {
-  confirmTwoFactorSetup,
+  confirmDeviceSetup,
   getTwoFactorStatus,
+  LOW_BACKUP_CODES,
   regenerateBackupCodes,
-  startTwoFactorSetup,
+  removeTwoFactorDevice,
+  startDeviceSetup,
   TwoFactorStatus,
 } from '../../utils/pocketbaseAuth';
 import { POCKETBASE_URL } from '../../utils/pocketbaseSync';
-import { downloadBackupCodesTxt, formatSecretForDisplay, getTotpUri } from '../../utils/totp';
+import {
+  TwoFactorBackupCodes,
+  twoFactorInputClass as inputClass,
+  twoFactorPrimaryClass as primaryClass,
+  TwoFactorQrStep,
+  twoFactorSecondaryClass as secondaryClass,
+} from '../TwoFactorSetupSteps';
 
-const inputClass =
-  'w-full bg-graphite-950 border border-graphite-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-accent-500';
-const primaryClass =
-  'px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs disabled:opacity-50 cursor-pointer';
-const secondaryClass =
-  'px-4 py-2 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-200 font-bold text-xs disabled:opacity-50 cursor-pointer';
+type Action = { type: 'add' } | { type: 'codes' } | { type: 'remove'; id: string; name: string };
 
 export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const [status, setStatus] = useState<TwoFactorStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [action, setAction] = useState<Action | null>(null);
+  const [deviceName, setDeviceName] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [secret, setSecret] = useState('');
-  const [qrUrl, setQrUrl] = useState('');
   const [newCodes, setNewCodes] = useState<string[]>([]);
   const [mustLogin, setMustLogin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    getTwoFactorStatus()
-      .then(setStatus)
-      .catch(() => setUnavailable(true));
+  const loadStatus = useCallback(async () => {
+    try {
+      setStatus(await getTwoFactorStatus());
+      setUnavailable(false);
+    } catch {
+      setUnavailable(true);
+    }
   }, []);
 
-  async function run(action: () => Promise<void>) {
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
+
+  function choose(next: Action | null) {
+    setAction(next);
+    setPassword('');
+    setCode('');
+    setError(null);
+    setNotice(null);
+  }
+
+  async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      await action();
+      await task();
     } catch (err: any) {
       setError(err?.message || 'Unbekannter Fehler.');
     } finally {
@@ -50,144 +69,244 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
     }
   }
 
-  const handleStart = () =>
-    run(async () => {
-      const result = await startTwoFactorSetup(password, code);
-      setPassword('');
-      setSecret(result.secret);
-      setQrUrl(await QRCode.toDataURL(getTotpUri(result.secret, 'Admin', 'SiP-Parlament'), { width: 220 }));
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const current: Action = action ?? { type: 'add' };
+    void run(async () => {
+      if (current.type === 'add') {
+        setSecret((await startDeviceSetup(deviceName, password, code)).secret);
+        setPassword('');
+      } else if (current.type === 'codes') {
+        setNewCodes((await regenerateBackupCodes(code)).codes);
+        setAction(null);
+        await loadStatus();
+      } else {
+        await removeTwoFactorDevice(current.id, password, code);
+        onLogout();
+      }
     });
+  }
 
-  const handleConfirm = () =>
-    run(async () => {
-      const result = await confirmTwoFactorSetup(code);
+  function handleConfirm(confirmCode: string) {
+    void run(async () => {
+      const result = await confirmDeviceSetup(confirmCode);
       setSecret('');
-      setQrUrl('');
-      setNewCodes(result.codes);
-      setMustLogin(true);
+      setAction(null);
+      setDeviceName('');
+      if (result.codes.length > 0) {
+        setNewCodes(result.codes);
+        setMustLogin(result.loggedOut);
+      } else {
+        setNotice('Das Gerät ist hinzugefügt. Alle anderen Geräte und Notfallcodes gelten weiter.');
+        await loadStatus();
+      }
     });
+  }
 
-  const handleNewCodes = () =>
-    run(async () => {
-      const result = await regenerateBackupCodes(code);
-      setNewCodes(result.codes);
-      setStatus({ enabled: true, codesLeft: result.codes.length });
-    });
-
-  const codeInput = (placeholder: string) => (
-    <input
-      type="text"
-      autoComplete="one-time-code"
-      value={code}
-      onChange={(e) => setCode(e.target.value)}
-      placeholder={placeholder}
-      className={inputClass}
-    />
-  );
+  function renderForm(current: Action) {
+    const enabled = Boolean(status?.enabled);
+    const needsPassword = current.type !== 'codes';
+    const labels = {
+      add: 'Weiter zum QR-Code',
+      codes: '10 neue Notfallcodes erstellen',
+      remove: 'Gerät entfernen und neu anmelden',
+    };
+    return (
+      <form className="space-y-3 border-t border-graphite-800 pt-3" onSubmit={handleSubmit}>
+        <h3 className="font-semibold text-sm">
+          {current.type === 'add' && (enabled ? 'Gerät hinzufügen' : '2FA einrichten')}
+          {current.type === 'codes' && 'Neue Notfallcodes'}
+          {current.type === 'remove' && `„${current.name}“ entfernen`}
+        </h3>
+        {current.type === 'remove' && (
+          <p className="text-sm text-graphite-300">
+            Danach wird dieses Konto auf allen Geräten abgemeldet. Nimm den Code von einem Gerät,
+            das du behältst.
+          </p>
+        )}
+        {current.type === 'add' && (
+          <label className="block text-sm space-y-1">
+            <span>Name des Geräts, zum Beispiel „Handy“ oder „Tablet“</span>
+            <input
+              type="text"
+              autoComplete="off"
+              maxLength={40}
+              value={deviceName}
+              onChange={(e) => setDeviceName(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
+        {needsPassword && (
+          <label className="block text-sm space-y-1">
+            <span>Dein Passwort</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+        )}
+        {enabled && (
+          <label className="block text-sm space-y-1">
+            <span>Neuer Code aus der App</span>
+            <input
+              type="text"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className={inputClass}
+            />
+            <span className="block text-graphite-400">
+              Nimm einen Code, den du noch nicht benutzt hast, auch nicht zum Anmelden. Warte sonst
+              auf den nächsten. Nur wenn du kein Gerät hast, nimm einen Notfallcode.
+            </span>
+          </label>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            disabled={
+              busy ||
+              (needsPassword && !password) ||
+              (enabled && !code.trim()) ||
+              (current.type === 'add' && !deviceName.trim())
+            }
+            className={primaryClass}
+          >
+            {labels[current.type]}
+          </button>
+          {enabled && (
+            <button type="button" disabled={busy} className={secondaryClass} onClick={() => choose(null)}>
+              Abbrechen
+            </button>
+          )}
+        </div>
+      </form>
+    );
+  }
 
   function renderTwoFactor() {
     if (newCodes.length > 0) {
       return (
-        <>
-          <p className="text-xs text-graphite-300">
-            Speichere diese Notfallcodes jetzt. Sie werden nur einmal angezeigt, und jeder gilt einmal.
-          </p>
-          <div className="grid grid-cols-2 gap-2 font-mono text-sm">
-            {newCodes.map((c) => (
-              <span key={c} className="bg-graphite-950 rounded-lg px-3 py-1.5 text-center">
-                {c}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={secondaryClass} onClick={() => downloadBackupCodesTxt(newCodes)}>
-              Als .txt speichern
-            </button>
-            <button
-              type="button"
-              className={primaryClass}
-              onClick={() => (mustLogin ? onLogout() : setNewCodes([]))}
-            >
-              {mustLogin ? 'Gespeichert, neu anmelden' : 'Gespeichert, schließen'}
-            </button>
-          </div>
-        </>
+        <TwoFactorBackupCodes
+          codes={newCodes}
+          doneLabel={mustLogin ? 'Gespeichert, neu anmelden' : 'Gespeichert, schließen'}
+          onDone={() => (mustLogin ? onLogout() : setNewCodes([]))}
+        />
       );
     }
     if (secret) {
       return (
-        <>
-          <p className="text-xs text-graphite-300">
-            Scanne den QR-Code mit deiner Authenticator-App und gib den angezeigten Code ein. Erst
-            danach gilt der neue Schlüssel.
-          </p>
-          {qrUrl && <img src={qrUrl} alt="QR-Code für die Authenticator-App" className="rounded-lg" />}
-          <code className="block text-xs break-all">{formatSecretForDisplay(secret)}</code>
-          {codeInput('6-stelliger Code')}
-          <button type="button" disabled={busy || !code} className={primaryClass} onClick={handleConfirm}>
-            2FA aktivieren
-          </button>
-        </>
+        <TwoFactorQrStep
+          secret={secret}
+          deviceName={deviceName}
+          busy={busy}
+          onConfirm={handleConfirm}
+          onCancel={() => {
+            setSecret('');
+            choose(null);
+          }}
+        />
       );
     }
     if (unavailable) {
       return (
-        <p className="text-xs text-amber-300">
-          2FA ist auf dem Server nicht verfügbar. Bitte prüfe, ob die Hooks installiert sind.
+        <p className="text-sm text-amber-300">
+          2FA ist gerade nicht verfügbar. Bitte prüfe die Verbindung und ob die Server-Dateien
+          installiert sind.
         </p>
       );
     }
-    if (!status) return <p className="text-xs text-graphite-400">Wird geladen …</p>;
+    if (!status) return <p className="text-sm text-graphite-400">Wird geladen …</p>;
+    if (!status.enabled) return renderForm({ type: 'add' });
+
+    const devices = status.devices;
+    if (!devices) {
+      return (
+        <p className="text-sm text-amber-300">
+          2FA ist aktiv. Damit du Geräte verwalten kannst, müssen zuerst die neuen Server-Dateien
+          installiert werden.
+        </p>
+      );
+    }
     return (
       <>
-        <p className="text-xs text-graphite-300">
-          {status.enabled
-            ? `2FA ist aktiv. Noch ${status.codesLeft} von 10 Notfallcodes übrig.`
-            : '2FA ist für dein Konto noch nicht eingerichtet.'}
-        </p>
-        {status.enabled && codeInput('Code aus der App oder Notfallcode')}
-        {status.enabled && (
-          <button type="button" disabled={busy || !code} className={secondaryClass} onClick={handleNewCodes}>
-            10 neue Notfallcodes
-          </button>
+        {status.codesLeft <= LOW_BACKUP_CODES && (
+          <p role="alert" className="text-sm rounded-lg border border-accent-500 p-3">
+            {status.codesLeft === 0
+              ? 'Du hast keine Notfallcodes mehr.'
+              : `Du hast nur noch ${status.codesLeft} Notfallcode${status.codesLeft === 1 ? '' : 's'}.`}{' '}
+            Erstelle jetzt neue. Dafür reicht ein Code aus der App.
+          </p>
         )}
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Dein Passwort"
-          className={inputClass}
-        />
-        <button
-          type="button"
-          disabled={busy || !password || (status.enabled && !code)}
-          className={primaryClass}
-          onClick={handleStart}
-        >
-          {status.enabled ? 'Neues Handy einrichten' : '2FA einrichten'}
-        </button>
+        <ul className="space-y-2">
+          {devices.map((device) => (
+            <li
+              key={device.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-graphite-950 px-3 py-2"
+            >
+              <span className="text-sm min-w-0 break-words">
+                {device.name}
+                {device.created && (
+                  <span className="text-graphite-400">
+                    {' '}
+                    · seit {new Date(device.created).toLocaleDateString('de-AT')}
+                  </span>
+                )}
+              </span>
+              {devices.length > 1 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={secondaryClass}
+                  onClick={() => choose({ type: 'remove', id: device.id, name: device.name })}
+                >
+                  Entfernen
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-graphite-300">
+          Noch {status.codesLeft} von 10 Notfallcodes übrig.
+        </p>
+        {action ? (
+          renderForm(action)
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={primaryClass} onClick={() => choose({ type: 'add' })}>
+              Gerät hinzufügen
+            </button>
+            <button type="button" className={secondaryClass} onClick={() => choose({ type: 'codes' })}>
+              Neue Notfallcodes
+            </button>
+          </div>
+        )}
       </>
     );
   }
 
   return (
     <div className="space-y-4">
-      <section className="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 text-white space-y-3 max-w-xl">
+      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-white space-y-3 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
           <Smartphone className="w-4 h-4 text-accent-400" />
           Zwei-Faktor-Anmeldung
         </h2>
         {renderTwoFactor()}
-        {error && <p className="text-xs text-rose-400">{error}</p>}
+        {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
+        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       </section>
 
-      <section className="bg-graphite-900 border border-graphite-800 rounded-2xl p-5 text-white space-y-2 max-w-xl">
+      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-white space-y-2 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
           <Database className="w-4 h-4 text-accent-400" />
           PocketBase
         </h2>
-        <p className="text-xs text-graphite-300 leading-relaxed">
+        <p className="text-sm text-graphite-300 leading-relaxed">
           Konten, Rollen und Passwörter liegen in der Collection <code>users</code>. Admin-Rollen
           werden im PocketBase-Dashboard vergeben.
         </p>

@@ -5,9 +5,8 @@
 // Hat inzwischen ein anderes Gerät gespeichert, antwortet der Server mit 409 und ändert nichts.
 // Die App lädt dann neu, führt beide Änderungen zusammen und versucht es noch einmal.
 onRecordUpdateRequest((e) => {
-  // Erst auf true setzen, wenn überall die neue App-Version läuft. Danach werden Speicherversuche
-  // alter Versionen (ohne X-SiP-Base) abgelehnt (428).
-  const REQUIRE_BASE = false;
+  // Speicherversuche alter App-Versionen (ohne X-SiP-Base) werden abgelehnt (428).
+  const REQUIRE_BASE = true;
 
   // Änderungen im Dashboard bleiben möglich
   if (e.hasSuperuserAuth()) return e.next();

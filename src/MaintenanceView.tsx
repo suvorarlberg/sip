@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import suLogo from './assets/su-logo.png';
+import { TwoFactorRecovery } from './components/TwoFactorRecovery';
 import { MemberAccount } from './types';
 import { authenticateWithPocketBaseUsers, clearPocketBaseAuth } from './utils/pocketbaseAuth';
 
@@ -30,6 +31,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   const [bypassError, setBypassError] = useState<string | null>(null);
   const [bypassCode, setBypassCode] = useState('');
   const [needsCode, setNeedsCode] = useState(false);
+  const [setupAllowed, setSetupAllowed] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -59,6 +62,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       setBypassError('Dafür brauchst du ein Admin-Konto.');
     } else {
       setNeedsCode(Boolean(result.needsCode));
+      setSetupAllowed(Boolean(result.setupAllowed));
+      if (!result.needsCode && !result.errorReason && result.setupAllowed) setShowRecovery(true);
       setBypassError(result.errorReason ?? null);
     }
   };
@@ -151,7 +156,23 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       {/* Admin Bypass Modal */}
       {showAdminBypass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-graphite-900 border border-graphite-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+          <div className="bg-graphite-900 border border-graphite-800 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
+            {showRecovery ? (
+              <div className="text-white">
+                <TwoFactorRecovery
+                  username={bypassUser.trim()}
+                  password={bypassKey}
+                  onClose={() => {
+                    setShowRecovery(false);
+                    setSetupAllowed(false);
+                    setNeedsCode(false);
+                    setBypassKey('');
+                    setBypassError(null);
+                  }}
+                />
+              </div>
+            ) : (
+              <>
             <h3 className="text-base font-semibold text-white mb-2 flex items-center gap-2">
               <Lock className="w-4 h-4 text-accent-400" />
               Wartung umgehen (Admin)
@@ -192,6 +213,15 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 />
               )}
               {bypassError && <p className="text-xs text-rose-400">{bypassError}</p>}
+              {needsCode && setupAllowed && (
+                <button
+                  type="button"
+                  onClick={() => setShowRecovery(true)}
+                  className="w-full min-h-11 rounded-lg border border-graphite-700 px-3 py-2 text-sm text-white hover:bg-graphite-800 cursor-pointer"
+                >
+                  Kein Gerät und keine Notfallcodes mehr? 2FA neu einrichten
+                </button>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -214,6 +244,8 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 </button>
               </div>
             </form>
+              </>
+            )}
           </div>
         </div>
       )}

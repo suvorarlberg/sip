@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { MemberAccount } from '../types';
 import suLogo from '../assets/su-logo.png';
+import { TwoFactorRecovery } from './TwoFactorRecovery';
 import { authenticateWithPocketBaseUsers } from '../utils/pocketbaseAuth';
 
 interface SipLoginViewProps {
@@ -22,9 +23,10 @@ interface SipLoginViewProps {
 export const SipLoginView: React.FC<SipLoginViewProps> = ({
   onLoginSuccess,
 }) => {
-  const [stage, setStage] = useState<'credentials' | 'admin_totp' | 'admin_backup_code'>(
-    'credentials',
-  );
+  const [stage, setStage] = useState<
+    'credentials' | 'admin_totp' | 'admin_backup_code' | 'recovery'
+  >('credentials');
+  const [setupAllowed, setSetupAllowed] = useState(false);
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -38,6 +40,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
     setTotpCodeInput('');
     setBackupCodeInput('');
     setErrorMsg(null);
+    setSetupAllowed(false);
     setStage('credentials');
   }
 
@@ -62,7 +65,10 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
       setTotpCodeInput('');
       setBackupCodeInput('');
       setErrorMsg(result.errorReason ?? null);
+      setSetupAllowed(Boolean(result.setupAllowed));
       if (result.needsCode && stage === 'credentials') setStage('admin_totp');
+      // Noch gar keine 2FA eingerichtet und vom Superuser freigegeben
+      if (!result.needsCode && !result.errorReason && result.setupAllowed) setStage('recovery');
     } finally {
       setIsVerifying(false);
     }
@@ -232,6 +238,27 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
               </button>
             </div>
           </form>
+        )}
+
+        {setupAllowed && (stage === 'admin_totp' || stage === 'admin_backup_code') && (
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setStage('recovery');
+            }}
+            className="mb-4 w-full min-h-11 rounded-lg border border-graphite-700 px-4 py-2 text-sm font-semibold hover:bg-graphite-800 cursor-pointer"
+          >
+            Kein Gerät und keine Notfallcodes mehr? 2FA neu einrichten
+          </button>
+        )}
+
+        {stage === 'recovery' && (
+          <TwoFactorRecovery
+            username={usernameInput.trim()}
+            password={passwordInput.trim()}
+            onClose={backToCredentials}
+          />
         )}
 
         {/* NOTFALLSTUFE: Ersatzcode für Admin */}

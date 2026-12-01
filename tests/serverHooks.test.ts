@@ -48,7 +48,9 @@ describe('2FA auf dem Server', () => {
     const now = step();
     const code = lib.totp(record.data.secret, now);
     assert.equal(lib.consumeCode(app, record, code), 'ok');
-    assert.equal(lib.consumeCode(app, record, code), 'invalid');
+    // Verständliche Meldung statt „falsch“, und kein Fehlversuch
+    for (let i = 0; i < 6; i++) assert.equal(lib.consumeCode(app, record, code), 'used');
+    assert.equal(record.getInt('failed'), 0);
     assert.equal(lib.consumeCode(app, record, lib.totp(record.data.secret, now + 1)), 'ok');
   });
 
@@ -67,6 +69,115 @@ describe('2FA auf dem Server', () => {
     assert.equal(lib.consumeCode(app, record, codes[0]), 'locked');
     record.data.locked_until = Date.now() - 1;
     assert.equal(lib.consumeCode(app, record, codes[0]), 'ok');
+  });
+});
+
+describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
+  const lib = loadLib();
+  const app = { save() {} };
+  const code = (secret: string, offset = 0) => lib.totp(secret, Math.floor(Date.now() / 30000) + offset);
+  const user = (extra = {}) =>
+    Object.assign(new FakeRecord({ role: 'admin', ...extra }), {
+      validatePassword: (pw: string) => pw === 'richtig',
+    });
+
+  /** Eintrag, wie ihn die vorherige Version gespeichert hat */
+  function oldEntry() {
+    const secret = lib.newSecret();
+    const backup = 'ABCD2345';
+    const record = new FakeRecord({
+      secret, enabled: true, last_step: 0, code_hashes: JSON.stringify([$security.hs256(backup, secret)]),
+    });
+    return { record, secret, backup };
+  }
+  function addDevice(record: FakeRecord, name: string, recovery = false) {
+    const secret = lib.startDevice(app, record, name, recovery);
+    return { secret, outcome: lib.confirmDevice(app, record, code(secret), recovery) };
+  }
+
+  it('übernimmt das bisherige Gerät und lässt beim Hinzufügen alles andere gültig', () => {
+    const { record, secret, backup } = oldEntry();
+    const tablet = addDevice(record, 'Tablet');
+    assert.equal(tablet.outcome.result, 'ok');
+    assert.deepEqual(tablet.outcome.codes, []);
+    assert.deepEqual(lib.listDevices(record).map((d: any) => d.name), ['Erstes Gerät', 'Tablet']);
+    assert.equal(lib.consumeCode(app, record, code(secret)), 'ok');
+    assert.equal(lib.consumeCode(app, record, code(tablet.secret, 1)), 'ok');
+    assert.equal(lib.consumeCode(app, record, backup), 'ok');
+  });
+
+  it('gibt in der Geräteliste keine Schlüssel heraus', () => {
+    const { record } = oldEntry();
+    assert.deepEqual(Object.keys(lib.listDevices(record)[0]).sort(), ['created', 'id', 'name']);
+  });
+
+  it('entfernt ein Gerät sofort, aber nie das letzte. Alte Notfallcodes bleiben gültig', () => {
+    const { record, secret, backup } = oldEntry();
+    const tablet = addDevice(record, 'Tablet');
+    assert.equal(lib.removeDevice(app, record, 'first'), 'ok');
+    assert.equal(lib.consumeCode(app, record, code(secret)), 'invalid');
+    assert.equal(lib.consumeCode(app, record, code(tablet.secret, 1)), 'ok');
+    assert.equal(lib.consumeCode(app, record, backup), 'ok');
+    assert.equal(lib.removeDevice(app, record, lib.listDevices(record)[0].id), 'last_device');
+    assert.equal(lib.removeDevice(app, record, 'gibt-es-nicht'), 'not_found');
+  });
+
+  it('lässt ein Gerät erst nach der Bestätigung gelten und begrenzt Zeit und Anzahl', () => {
+    const { record } = oldEntry();
+    const secret = lib.startDevice(app, record, 'Handy', false);
+    assert.equal(lib.consumeCode(app, record, code(secret)), 'invalid');
+    const pending = JSON.parse(record.data.pending_device);
+    record.data.pending_device = JSON.stringify({ ...pending, until: Date.now() - 1 });
+    assert.equal(lib.confirmDevice(app, record, code(secret), false).result, 'expired');
+    for (let i = 0; i < 4; i++) assert.equal(addDevice(record, `Gerät ${i}`).outcome.result, 'ok');
+    assert.equal(addDevice(record, 'zu viel').outcome.result, 'too_many');
+  });
+
+  it('erlaubt eine Wiederherstellung nur nach Freigabe, mit Passwort, einmal und 15 Minuten lang', () => {
+    const { record, secret, backup } = oldEntry();
+    assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'not_allowed');
+    record.set('allow_setup', true);
+    lib.applyAllowSetup(record);
+    assert.equal(record.getBool('allow_setup'), false);
+    assert.ok(record.getFloat('setup_until') - Date.now() <= 15 * 60 * 1000);
+    assert.equal(lib.checkRecovery(app, record, user(), 'falsch'), 'password');
+    assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'ok');
+
+    // Ohne abgeschlossene Einrichtung gilt weiter nur das alte Gerät
+    const recovery = addDevice(record, 'Neues Handy', true);
+    assert.equal(recovery.outcome.codes.length, 10);
+    assert.equal(lib.listDevices(record).length, 1);
+    assert.equal(lib.consumeCode(app, record, code(secret)), 'invalid');
+    assert.equal(lib.consumeCode(app, record, backup), 'invalid');
+    assert.equal(lib.consumeCode(app, record, recovery.outcome.codes[0]), 'ok');
+    assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'not_allowed');
+  });
+
+  it('lässt abgelaufene Freigaben, gesperrte Konten und Nicht-Admins nicht zu', () => {
+    const { record } = oldEntry();
+    record.set('setup_until', Date.now() - 1);
+    assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'not_allowed');
+    record.set('setup_until', Date.now() + 60000);
+    for (const extra of [{ role: 'mitglied' }, { isDisabled: true }, { expiresAt: '2020-01-01 00:00:00.000Z' }]) {
+      assert.equal(lib.checkRecovery(app, record, user(extra), 'richtig'), 'not_allowed');
+    }
+    assert.equal(lib.checkRecovery(app, null, user(), 'richtig'), 'not_allowed');
+  });
+
+  it('sperrt die Wiederherstellung nach 5 falschen Passwörtern', () => {
+    const { record } = oldEntry();
+    record.set('setup_until', Date.now() + 60000);
+    for (let i = 0; i < 5; i++) assert.equal(lib.checkRecovery(app, record, user(), 'falsch'), 'password');
+    assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'locked');
+  });
+
+  it('nimmt ein normal vorbereitetes Gerät nicht für eine Wiederherstellung und umgekehrt', () => {
+    const { record } = oldEntry();
+    record.set('setup_until', Date.now() + 60000);
+    const normal = lib.startDevice(app, record, 'A', false);
+    assert.equal(lib.confirmDevice(app, record, code(normal), true).result, 'expired');
+    const recovery = lib.startDevice(app, record, 'B', true);
+    assert.equal(lib.confirmDevice(app, record, code(recovery), false).result, 'expired');
   });
 });
 

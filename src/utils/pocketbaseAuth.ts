@@ -50,6 +50,8 @@ export interface PocketBaseLoginResult {
   account?: MemberAccount;
   /** Passwort stimmt, der Server verlangt noch einen App- oder Notfallcode */
   needsCode?: boolean;
+  /** Der Superuser hat für dieses Konto gerade eine neue 2FA-Einrichtung erlaubt */
+  setupAllowed?: boolean;
   errorReason?: string;
 }
 
@@ -60,9 +62,21 @@ function describeTwoFactorError(reason: unknown): string {
     case 'password':
       return 'Das Passwort ist falsch.';
     case 'setup_required':
-      return 'Für dieses Admin-Konto muss zuerst 2FA eingerichtet werden. Bitte wende dich an den PocketBase-Superuser.';
+      return 'Für dieses Admin-Konto ist noch keine 2FA eingerichtet. Bitte den PocketBase-Superuser, die Einrichtung freizugeben, und melde dich dann noch einmal an.';
+    case 'used':
+      return 'Dieser Code wurde schon benutzt. Bitte warte auf den nächsten.';
+    case 'expired':
+      return 'Die Einrichtung ist abgelaufen. Bitte beginne noch einmal von vorn.';
+    case 'too_many':
+      return 'Es sind höchstens 5 Geräte möglich. Entferne zuerst eines, das du nicht mehr brauchst.';
+    case 'last_device':
+      return 'Das letzte Gerät kannst du nicht entfernen. Füge zuerst ein anderes hinzu.';
+    case 'not_found':
+      return 'Dieses Gerät gibt es nicht mehr. Bitte lade die Seite neu.';
+    case 'not_allowed':
+      return 'Die Freigabe ist abgelaufen oder wurde schon benutzt. Bitte den PocketBase-Superuser um eine neue.';
     default:
-      return 'Ungültiger Code. Jeder Code gilt nur einmal. Warte bei der App auf den nächsten Code.';
+      return 'Dieser Code stimmt nicht. Prüfe, ob du den richtigen Eintrag in der App verwendest.';
   }
 }
 
@@ -89,9 +103,13 @@ export async function authenticateWithPocketBaseUsers(
   } catch (err: any) {
     pb.authStore.clear();
     const reason = err?.response?.sip2fa;
-    if (reason === 'required') return { needsCode: true };
-    if (reason === 'invalid') return { needsCode: true, errorReason: describeTwoFactorError(reason) };
-    if (reason) return { errorReason: describeTwoFactorError(reason) };
+    const setupAllowed = Boolean(err?.response?.setupAllowed);
+    if (reason === 'required') return { needsCode: true, setupAllowed };
+    if (reason === 'invalid' || reason === 'used') {
+      return { needsCode: true, setupAllowed, errorReason: describeTwoFactorError(reason) };
+    }
+    if (reason === 'setup_required' && setupAllowed) return { setupAllowed };
+    if (reason) return { errorReason: describeTwoFactorError(reason), setupAllowed };
     const status = err?.status ?? 0;
     if (status === 0 || status >= 500) {
       return { errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.' };
@@ -182,10 +200,21 @@ export function clearPocketBaseAuth(): void {
   pb.authStore.clear();
 }
 
+export interface TwoFactorDevice {
+  id: string;
+  name: string;
+  /** Leer beim Gerät aus der Zeit vor „mehrere Geräte“ */
+  created: string;
+}
+
 export interface TwoFactorStatus {
   enabled: boolean;
   codesLeft: number;
+  devices?: TwoFactorDevice[];
 }
+
+/** Ab so vielen übrigen Notfallcodes erinnert die App daran, neue zu erstellen. */
+export const LOW_BACKUP_CODES = 3;
 
 async function sendTwoFactorRequest<T>(path: string, body: Record<string, string>): Promise<T> {
   try {
@@ -203,14 +232,29 @@ export function getTwoFactorStatus(): Promise<TwoFactorStatus> {
   return pb.send<TwoFactorStatus>('/api/sip/2fa', { method: 'GET', requestKey: null });
 }
 
-export function startTwoFactorSetup(password: string, code: string) {
-  return sendTwoFactorRequest<{ secret: string }>('setup', { password, code });
+export function startDeviceSetup(name: string, password: string, code: string) {
+  return sendTwoFactorRequest<{ secret: string }>('devices/start', { name, password, code });
 }
 
-export function confirmTwoFactorSetup(code: string) {
-  return sendTwoFactorRequest<{ codes: string[] }>('confirm', { code });
+export function confirmDeviceSetup(code: string) {
+  return sendTwoFactorRequest<{ codes: string[]; loggedOut: boolean }>('devices/confirm', { code });
+}
+
+export function removeTwoFactorDevice(id: string, password: string, code: string) {
+  return sendTwoFactorRequest<{ loggedOut: boolean }>('devices/remove', { id, password, code });
 }
 
 export function regenerateBackupCodes(code: string) {
   return sendTwoFactorRequest<{ codes: string[] }>('codes', { code });
+}
+
+/** Wiederherstellung nach Freigabe durch den Superuser. Dabei entsteht keine Anmeldung. */
+export function startRecovery(rawUser: string, password: string, name: string) {
+  const identity = toPocketBaseEmail(rawUser);
+  return sendTwoFactorRequest<{ secret: string }>('recovery/start', { identity, password, name });
+}
+
+export function confirmRecovery(rawUser: string, password: string, code: string) {
+  const identity = toPocketBaseEmail(rawUser);
+  return sendTwoFactorRequest<{ codes: string[] }>('recovery/confirm', { identity, password, code });
 }
