@@ -30,7 +30,7 @@ import {
   PUBLIC_LIVE_ID,
   PUBLIC_MEMES_ID,
 } from './utils/participantSync';
-import { fetchSipDocuments } from './utils/sipDocumentService';
+import { fetchSipDocuments, uploadSipDocument } from './utils/sipDocumentService';
 import { isUnassignedSubMotion } from './utils/subMotions';
 import {
   LostClaim,
@@ -2669,16 +2669,40 @@ class SipRealtimeService {
     ) {
       return this.currentSession.uploadedDocuments;
     }
-    try {
-      const docs = await fetchSipDocuments(targetSessionId);
-      if (docs && docs.length > 0) {
-        await this.updateUploadedDocuments(docs, settings);
-        return docs;
-      }
-    } catch (err) {
-      console.warn('Konnte Dokumente nicht aus PocketBase nachladen:', err);
+    const docs = await fetchSipDocuments(targetSessionId);
+    const current = this.currentSession.uploadedDocuments || [];
+    // Inzwischen kann eine andere Sitzung laufen oder eine GO dazugekommen sein
+    if (
+      targetSessionId !== this.currentSession.id ||
+      current.some((doc) => doc.doc_type === 'go')
+    ) {
+      return current;
     }
-    return this.currentSession.uploadedDocuments || [];
+    // Nur speichern, wenn etwas fehlt. Sonst würde jedes Nachladen unnötig die Sitzung speichern.
+    if (docs.some((doc) => !current.some((known) => known.id === doc.id))) {
+      await this.updateUploadedDocuments(docs, settings);
+      return docs;
+    }
+    return current;
+  }
+
+  /** Lädt eine Geschäftsordnung für die laufende Sitzung hoch. Eine ältere Datei bleibt auf dem Server. */
+  public async uploadGoDocument(file: File, settings?: AppSettings) {
+    if (this.access !== 'leader') throw new Error('Das darf nur die Strategieführung.');
+    const sessionId = this.currentSession.id;
+    const doc = await uploadSipDocument({ file, docType: 'go', sessionId });
+    if (this.currentSession.id !== sessionId) {
+      throw new Error(
+        'Inzwischen läuft eine andere Sitzung. Bitte lade die Geschäftsordnung dort noch einmal hoch.',
+      );
+    }
+    await this.updateUploadedDocuments(
+      [
+        { ...doc, doc_type: 'go' },
+        ...(this.currentSession.uploadedDocuments || []).filter((d) => d.doc_type !== 'go'),
+      ],
+      settings,
+    );
   }
 
   public async addMeme(

@@ -29,7 +29,8 @@ export async function uploadSipDocument(options: {
   } catch (err: any) {
     // Falls doc_type im PocketBase-Schema als Select mit abweichenden Optionen hinterlegt ist,
     // versuchen wir einen sicheren Fallback ohne doc_type, damit der Dateiupload nicht scheitert.
-    if (err?.data?.doc_type) {
+    // Feldfehler stehen bei PocketBase in response.data, err.data ist die ganze Antwort.
+    if (err?.response?.data?.doc_type) {
       console.warn('doc_type Validierungsfehler, versuche Fallback ohne doc_type:', err);
       const fallbackFormData = new FormData();
       fallbackFormData.append('title', docTitle);
@@ -61,31 +62,46 @@ export async function uploadSipDocument(options: {
  * Ruft alle zu einer SiP-Sitzung gehörenden Dokumente aus PocketBase ab.
  */
 export async function fetchSipDocuments(sessionId?: string): Promise<SipUploadedDocument[]> {
-  try {
-    const records = await pb.collection(SIP_DOCUMENTS_COLLECTION).getFullList({
-      filter: sessionId ? `session_id = "${sessionId}"` : undefined,
-      sort: '-created',
-      requestKey: null,
-    });
+  const records = await pb.collection(SIP_DOCUMENTS_COLLECTION).getFullList({
+    filter: sessionId ? pb.filter('session_id = {:sessionId}', { sessionId }) : undefined,
+    // Neueste zuerst. Geht auch, wenn die Collection kein Feld „created“ hat.
+    sort: '-@rowid',
+    requestKey: null,
+  });
 
-    return records.map((r: any) => {
-      const fileUrl =
-        pb.files.getUrl(r, r.file) ||
-        `${POCKETBASE_URL}/api/files/${SIP_DOCUMENTS_COLLECTION}/${r.id}/${r.file}`;
-      return {
-        id: r.id,
-        title: r.title || 'Dokument',
-        doc_type: (r.doc_type as any) || 'general',
-        file: r.file,
-        url: fileUrl,
-        session_id: r.session_id,
-        createdAt: r.created,
-      };
-    });
-  } catch (err) {
-    console.warn('Konnte Dokumente aus PocketBase nicht abrufen:', err);
-    return [];
+  return records.map((r: any) => {
+    const fileUrl =
+      pb.files.getUrl(r, r.file) ||
+      `${POCKETBASE_URL}/api/files/${SIP_DOCUMENTS_COLLECTION}/${r.id}/${r.file}`;
+    return {
+      id: r.id,
+      title: r.title || 'Dokument',
+      doc_type: (r.doc_type as any) || 'general',
+      file: r.file,
+      url: fileUrl,
+      session_id: r.session_id,
+      createdAt: r.created,
+    };
+  });
+}
+
+/** Verständliche Meldung, wenn ein Dokument nicht geladen oder hochgeladen werden konnte. */
+export function getDocumentErrorMessage(err: any): string {
+  const status = err?.status;
+  const fields = err?.response?.data || {};
+  if (status === 413 || fields.file?.code === 'validation_file_size_limit') {
+    return 'Die Datei ist zu groß für den Server.';
   }
+  if (typeof status !== 'number') return err?.message || 'Unbekannter Fehler.';
+  if (status === 0) return 'Der Server ist gerade nicht erreichbar.';
+  if (status === 401) return 'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.';
+  const details = Object.entries(fields)
+    .map(([field, value]: [string, any]) => `${field}: ${value?.code || 'ungültig'}`)
+    .join(', ');
+  if (!details && (status === 400 || status === 403)) {
+    return `Der Server hat die Anfrage abgelehnt. Vielleicht fehlt dafür das Recht. (Fehler ${status})`;
+  }
+  return `Der Server hat die Anfrage abgelehnt. (Fehler ${status}${details ? `, ${details}` : ''})`;
 }
 
 /**

@@ -345,14 +345,15 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     setCurrentSubTab(firstVisibleTab ?? 'antraege');
   }, [currentSubTab, tabAccess]);
 
+  // Nur auf hasGo achten, nicht auf die Liste: Sonst löst jedes Nachladen das nächste aus.
+  const hasGo = Boolean(session.uploadedDocuments?.some((doc) => doc.doc_type === 'go'));
   useEffect(() => {
-    if (currentSubTab === 'go') {
-      const hasGo = session.uploadedDocuments?.some((doc) => doc.doc_type === 'go');
-      if (!hasGo) {
-        void sipRealtime.ensureDocumentsLoaded(session.id, settings);
-      }
+    if (currentSubTab === 'go' && !hasGo) {
+      sipRealtime.ensureDocumentsLoaded(session.id, settings).catch((err) => {
+        console.warn('Dokumente konnten nicht geladen werden:', err);
+      });
     }
-  }, [currentSubTab, session.id, session.uploadedDocuments, settings]);
+  }, [currentSubTab, session.id, hasGo, settings]);
 
   // 1. Hauptanträge im Plenum (nur Typ HAUPTANTRAG, die noch nicht entschieden/ausgefadet sind)
   // Strikte parlamentarische Reihung nach orderIndex
@@ -1050,7 +1051,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         <div className="px-4 py-5 sm:px-5">
             {currentSubTab === 'antraege' && canSeeTab('antraege') && (
               <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
-                <div className="flex min-w-0 flex-col gap-4">
+                {/* Bleibt ab Laptop-Breite beim Scrollen stehen. Ist der Block höher als der Bildschirm, scrollt er selbst.
+                    Der kleine Innenabstand lässt Platz für den Rahmen beim Bedienen mit der Tastatur. */}
+                <div className="flex min-w-0 flex-col gap-4 lg:-m-1 lg:p-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
                   <VoteRecommendationPanel
                     recommendation={effectiveRecommendation}
                     canEdit={isStrategyView}
@@ -1209,7 +1212,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
             {currentSubTab === 'go' && canSeeTab('go') && (
               <GeschaeftsordnungTab
                 uploadedDocuments={session.uploadedDocuments}
-                onReloadDocuments={() => void sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+                onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+                onUpload={
+                  isStrategyView && canEditTab('go')
+                    ? (file) => sipRealtime.uploadGoDocument(file, settings)
+                    : undefined
+                }
               />
             )}
 
