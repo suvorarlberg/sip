@@ -90,9 +90,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   const [currentSubTab, setCurrentSubTab] = useState<SipSubTab>('antraege');
   const [viewMode, setViewMode] = useState<'strategy' | 'member' | 'guest'>('strategy');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [isStrategieLeader, setIsStrategieLeader] = useState<boolean>(
-    () => isAdminUnlocked || currentMember?.role === 'strategie' || currentMember?.role === 'admin',
-  );
+  const isStrategieLeader =
+    isAdminUnlocked || currentMember?.role === 'strategie' || currentMember?.role === 'admin';
   // Nur der echte Administrator (nicht Strategieführung, nicht Mitglieder, nicht Gäste)
   const isStrictAdmin = currentMember?.role === 'admin';
   const isStrategyView = isStrategieLeader && viewMode === 'strategy';
@@ -268,13 +267,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       unsubNotif();
     };
   }, [settings]);
-
-  // Wenn globaler Admin entsperrt ist oder Rolle strategie ist, Strategieführung aktivieren
-  useEffect(() => {
-    if (isAdminUnlocked || currentMember?.role === 'strategie' || currentMember?.role === 'admin') {
-      setIsStrategieLeader(true);
-    }
-  }, [isAdminUnlocked, currentMember]);
 
   // Anträge filtern - Alle Mitglieder sehen alle Anträge und deren aktuellen Prüfstatus
   const filteredAntraege = useMemo(() => {
@@ -1183,19 +1175,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
           onSelectViewMode={(mode) => {
             setViewMode(mode);
             setCurrentSubTab('antraege');
-          }}
-          onActivateStrategyLeader={() => {
-            if (
-              !isAdminUnlocked &&
-              currentMember?.role !== 'strategie' &&
-              currentMember?.role !== 'admin'
-            ) {
-              alert('Dafür brauchst du die Rolle Strategieführung oder Admin.');
-              return;
-            }
-
-            setIsStrategieLeader(true);
-            setViewMode('strategy');
           }}
           onExportProtocol={() => downloadSipProtocol(session)}
           searchQuery={searchQuery}

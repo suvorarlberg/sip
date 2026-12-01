@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, X, User, Download, ShieldAlert, Search } from 'lucide-react';
+import { Check, X, User, Download, Search } from 'lucide-react';
 import suLogo from '../../../assets/su-logo.png';
 
 export interface SipTopControlBarProps {
@@ -11,7 +11,6 @@ export interface SipTopControlBarProps {
   isStrategieLeader: boolean;
   viewMode: 'strategy' | 'member' | 'guest';
   onSelectViewMode: (mode: 'strategy' | 'member' | 'guest') => void;
-  onActivateStrategyLeader: () => void;
   onExportProtocol: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -26,7 +25,6 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
   isStrategieLeader,
   viewMode,
   onSelectViewMode,
-  onActivateStrategyLeader,
   onExportProtocol,
   searchQuery,
   onSearchChange,
@@ -110,16 +108,7 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
                 </button>
               ))}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onActivateStrategyLeader}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border border-[#3A3C42] bg-transparent hover:bg-[#2B2C2F] text-[#C6C3BC] hover:text-[#F4F2ED]"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-[#9A9790]" />
-              <span>Strategieführung aktivieren</span>
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
 
