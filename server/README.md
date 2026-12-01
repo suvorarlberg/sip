@@ -35,6 +35,33 @@ Bis die neue App online ist, klappt die Anmeldung mit den vorhandenen Passwörte
 einrichten“ klappt noch nicht. **Bis dahin keine Passwörter für Mitglieder oder Strategieführung setzen und
 keine Konten für sie anlegen:** Die alte App kann den Passwortwechsel nicht anzeigen, und sie kämen nicht hinein.
 
+## Rechte für Mitglieder und Gäste (noch nicht installieren)
+
+Gehört zu `sip_rights.pb.js`, `sip_rights_lib.js`, `sip_rights_store.js` und `1796137200_sip_rights.js`.
+Admin und Strategieführung arbeiten mit `sip_state`. Mitglieder und Gäste lesen nur die gefilterten Daten in
+`sip_public` (Memes nur Mitglieder) und ihre eigenen Anträge in `sip_personal`. Ändern können sie nur über
+`/api/sip/action`. Claims werden nach Namen gespeichert, deshalb braucht jedes Konto einen **eindeutigen Namen**.
+
+**Nur in dieser Reihenfolge**, nie während einer Sitzung:
+
+1. Backup machen. Prüfen, dass kein Konto in `users` die Rolle `presse` hat und kein Name doppelt vorkommt.
+2. `pocketbase` stoppen, Migration und Hooks kopieren, wieder starten. Die alte App funktioniert weiter. Nach
+   spätestens einer Minute müssen die drei Einträge in `sip_public` gefüllt sein.
+3. Die neue App veröffentlichen und mit allen Rollen testen.
+4. Erst dann in `sip_state` die Regeln **List**, **View** und **Update** auf diesen Wert setzen. **Create** und
+   **Delete** bleiben auf „Superusers only“:
+
+   ```
+   @request.auth.collectionName = "users" && @request.auth.isDisabled = false && (@request.auth.role = "admin" || @request.auth.role = "strategie")
+   ```
+
+   Vor diesem Schritt sind die Rechte **noch nicht geschützt**. Vorher die bisherigen Regeln notieren. Danach
+   müssen Mitglieder und Gäste, die noch die alte App offen haben, die Seite neu laden.
+
+**Zurück:** zuerst die notierten Regeln von `sip_state` wiederherstellen, dann die alte App veröffentlichen und
+zuletzt die drei `sip_rights`-Hooks entfernen und neu starten. `sip_public` und `sip_personal` können bleiben.
+Mitglieder und Gäste können dann wieder alle Sitzungsdaten lesen und ändern. Der Wartungsmodus muss an bleiben.
+
 ## Handy und Notfallcodes weg
 
 1. Prüfen, ob die Anfrage wirklich von der Person kommt, am besten persönlich.
