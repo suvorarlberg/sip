@@ -388,6 +388,10 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     const cleanPass = editingPasswordValue.trim();
     const target = settings.memberAccounts.find((a) => a.username === username);
     if (!cleanPass || !target) return;
+    if (target.role === 'admin') {
+      showBanner('Admin-Passwörter können nur im PocketBase-Dashboard geändert werden.');
+      return;
+    }
     if (cleanPass.length < PB_MIN_PASSWORD_LENGTH) {
       showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
       return;
@@ -809,6 +813,11 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                             Strategieführung
                           </span>
                         )}
+                        {acc.role === 'admin' && (
+                          <span className="px-2 py-0.5 rounded-md bg-graphite-800 text-graphite-200 border border-graphite-600 text-[10px] font-bold">
+                            Admin
+                          </span>
+                        )}
                         {acc.isExternal && (
                           <span className="px-2 py-0.5 rounded-md bg-accent-500/20 text-accent-300 border border-accent-500/40 text-[10px] font-bold">
                             Gast / Extern
@@ -818,219 +827,229 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
                       <span className="text-xs text-graphite-400 font-mono block">{acc.username}</span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCredentials(acc)}
-                      className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white transition cursor-pointer"
-                      title="Zugangsdaten für WhatsApp/Signal kopieren"
-                    >
-                      {copiedId === acc.username ? (
-                        <Check className="w-4 h-4 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Password & Expiration Box */}
-                  <div className="mt-2 pt-2 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
-                    {editingPasswordUser === acc.username ? (
-                      <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
-                        <input
-                          type="text"
-                          value={editingPasswordValue}
-                          onChange={(e) => setEditingPasswordValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdateUserPassword(acc.username);
-                            if (e.key === 'Escape') setEditingPasswordUser(null);
-                          }}
-                          autoFocus
-                          placeholder="Neues Passwort..."
-                          className="w-full px-2.5 py-1 rounded-lg bg-graphite-950 border border-accent-500 text-white font-mono text-xs focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setEditingPasswordValue(generateRandomMemberPassword())}
-                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-accent-400 transition cursor-pointer shrink-0"
-                          title="Zufälliges Passwort generieren"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateUserPassword(acc.username)}
-                          className="p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-on-accent font-bold transition cursor-pointer shrink-0"
-                          title="Passwort speichern"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingPasswordUser(null)}
-                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-400 hover:text-white transition cursor-pointer shrink-0"
-                          title="Abbrechen"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex items-center gap-1.5 font-mono text-graphite-300 bg-graphite-950 px-2.5 py-1 rounded-lg border border-graphite-800">
-                          <Key className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                          <span>
-                            {newPasswords[acc.username.toLowerCase()] ?? '🔒 In PocketBase geschützt'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPasswordUser(acc.username);
-                            setEditingPasswordValue('');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white text-[11px] font-semibold transition cursor-pointer"
-                          title="Passwort ändern"
-                        >
-                          Ändern
-                        </button>
-                      </div>
-                    )}
-
-                    {acc.expiresAt ? (
-                      <div
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium ${
-                          isExpired
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                            : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
-                        }`}
-                      >
-                        <Clock className="w-3 h-3" />
-                        <span>
-                          {isExpired
-                            ? 'Abgelaufen'
-                            : `Bis ${new Date(acc.expiresAt).toLocaleDateString('de-AT')} · ${new Date(
-                                acc.expiresAt,
-                              ).toLocaleTimeString('de-AT', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })} Uhr`}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-graphite-500">Unbegrenzt</span>
-                    )}
-                  </div>
-
-                  {/* Strategy & Expiration Action Controls */}
-                  <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
-                    {/* 1-Click Role Toggle: Zur Strategieführung ernennen */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStrategieRole(acc.username)}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
-                        isLeader
-                          ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
-                          : 'bg-graphite-800 hover:bg-amber-500/10 text-graphite-400 hover:text-amber-300 border-graphite-700 hover:border-amber-500/30'
-                      }`}
-                      title={
-                        isLeader
-                          ? 'Strategieführungs-Rechte aufheben'
-                          : 'Zur Strategieführung ernennen'
-                      }
-                    >
-                      {isLeader ? (
-                        <>
-                          <StarOff className="w-3 h-3 text-amber-400" />
-                          <span>Strategieführung aufheben</span>
-                        </>
-                      ) : (
-                        <>
-                          <Star className="w-3 h-3 text-amber-400" />
-                          <span>Zur Strategieführung ernennen</span>
-                        </>
-                      )}
-                    </button>
-
-                    {/* Expiration extensions / deletion */}
-                    <div className="flex items-center gap-1 ml-auto">
-                      {acc.isExternal && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleExtendUser(acc.username, 6)}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
-                            title="Um 6 Stunden verlängern"
-                          >
-                            +6 Std.
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleExtendUser(acc.username, 24)}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
-                            title="Um 24 Stunden verlängern"
-                          >
-                            +24 Std.
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingExpirationUser(acc.username);
-                              setEditingExpirationValue(toDateTimeLocal(acc.expiresAt));
-                            }}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
-                          >
-                            mehr...
-                          </button>
-                        </>
-                      )}
-
+                    {acc.role !== 'admin' && (
                       <button
                         type="button"
-                        disabled={deletingUsername === acc.username}
-                        onClick={() => handleDeleteUser(acc.username)}
-                        className="p-1 rounded text-graphite-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition cursor-pointer"
-                        title="Benutzerzugang löschen"
+                        onClick={() => handleCopyCredentials(acc)}
+                        className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white transition cursor-pointer"
+                        title="Zugangsdaten für WhatsApp/Signal kopieren"
                       >
-                        {deletingUsername === acc.username ? (
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-400" />
+                        {copiedId === acc.username ? (
+                          <Check className="w-4 h-4 text-emerald-400" />
                         ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Copy className="w-4 h-4" />
                         )}
                       </button>
-                    </div>
-                    {editingExpirationUser === acc.username && (
-                      <div className="w-full flex flex-wrap items-center gap-2">
-                        <input
-                          type="datetime-local"
-                          value={editingExpirationValue}
-                          onChange={(e) => setEditingExpirationValue(e.target.value)}
-                          className="px-2 py-1 rounded bg-graphite-950 border border-graphite-700 text-white text-xs"
-                        />
-                        <button
-                          type="button"
-                          disabled={!editingExpirationValue}
-                          onClick={() => handleSetExpiration(acc.username, editingExpirationValue)}
-                          className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] disabled:opacity-50"
-                        >
-                          Speichern
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetExpiration(acc.username, null)}
-                          className="px-2 py-1 rounded bg-graphite-700 text-graphite-200 text-[11px]"
-                        >
-                          Unbegrenzt
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingExpirationUser(null)}
-                          className="px-2 py-1 rounded bg-graphite-800 text-graphite-400 text-[11px]"
-                        >
-                          Abbrechen
-                        </button>
-                      </div>
                     )}
                   </div>
+
+                  {acc.role === 'admin' ? (
+                    <p className="mt-2 pt-2 border-t border-graphite-800/80 text-sm text-graphite-300">
+                      Passwort und Rolle können nur im PocketBase-Dashboard geändert werden.
+                    </p>
+                  ) : (
+                    <>
+                      {/* Password & Expiration Box */}
+                      <div className="mt-2 pt-2 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
+                        {editingPasswordUser === acc.username ? (
+                          <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
+                            <input
+                              type="text"
+                              value={editingPasswordValue}
+                              onChange={(e) => setEditingPasswordValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleUpdateUserPassword(acc.username);
+                                if (e.key === 'Escape') setEditingPasswordUser(null);
+                              }}
+                              autoFocus
+                              placeholder="Neues Passwort..."
+                              className="w-full px-2.5 py-1 rounded-lg bg-graphite-950 border border-accent-500 text-white font-mono text-xs focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setEditingPasswordValue(generateRandomMemberPassword())}
+                              className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-accent-400 transition cursor-pointer shrink-0"
+                              title="Zufälliges Passwort generieren"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateUserPassword(acc.username)}
+                              className="p-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-on-accent font-bold transition cursor-pointer shrink-0"
+                              title="Passwort speichern"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPasswordUser(null)}
+                              className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-400 hover:text-white transition cursor-pointer shrink-0"
+                              title="Abbrechen"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 font-mono text-graphite-300 bg-graphite-950 px-2.5 py-1 rounded-lg border border-graphite-800">
+                              <Key className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                              <span>
+                                {newPasswords[acc.username.toLowerCase()] ?? '🔒 In PocketBase geschützt'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPasswordUser(acc.username);
+                                setEditingPasswordValue('');
+                              }}
+                              className="px-2 py-1 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-white text-[11px] font-semibold transition cursor-pointer"
+                              title="Passwort ändern"
+                            >
+                              Ändern
+                            </button>
+                          </div>
+                        )}
+
+                        {acc.expiresAt ? (
+                          <div
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium ${
+                              isExpired
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                                : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
+                            }`}
+                          >
+                            <Clock className="w-3 h-3" />
+                            <span>
+                              {isExpired
+                                ? 'Abgelaufen'
+                                : `Bis ${new Date(acc.expiresAt).toLocaleDateString('de-AT')} · ${new Date(
+                                    acc.expiresAt,
+                                  ).toLocaleTimeString('de-AT', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })} Uhr`}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-graphite-500">Unbegrenzt</span>
+                        )}
+                      </div>
+
+                      {/* Strategy & Expiration Action Controls */}
+                      <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center justify-between text-xs gap-2 flex-wrap">
+                        {/* 1-Click Role Toggle: Zur Strategieführung ernennen */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStrategieRole(acc.username)}
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer border ${
+                            isLeader
+                              ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
+                              : 'bg-graphite-800 hover:bg-amber-500/10 text-graphite-400 hover:text-amber-300 border-graphite-700 hover:border-amber-500/30'
+                          }`}
+                          title={
+                            isLeader
+                              ? 'Strategieführungs-Rechte aufheben'
+                              : 'Zur Strategieführung ernennen'
+                          }
+                        >
+                          {isLeader ? (
+                            <>
+                              <StarOff className="w-3 h-3 text-amber-400" />
+                              <span>Strategieführung aufheben</span>
+                            </>
+                          ) : (
+                            <>
+                              <Star className="w-3 h-3 text-amber-400" />
+                              <span>Zur Strategieführung ernennen</span>
+                            </>
+                          )}
+                        </button>
+
+                        {/* Expiration extensions / deletion */}
+                        <div className="flex items-center gap-1 ml-auto">
+                          {acc.isExternal && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleExtendUser(acc.username, 6)}
+                                className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
+                                title="Um 6 Stunden verlängern"
+                              >
+                                +6 Std.
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleExtendUser(acc.username, 24)}
+                                className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
+                                title="Um 24 Stunden verlängern"
+                              >
+                                +24 Std.
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingExpirationUser(acc.username);
+                                  setEditingExpirationValue(toDateTimeLocal(acc.expiresAt));
+                                }}
+                                className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-[11px] cursor-pointer"
+                              >
+                                mehr...
+                              </button>
+                            </>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={deletingUsername === acc.username}
+                            onClick={() => handleDeleteUser(acc.username)}
+                            className="p-1 rounded text-graphite-500 hover:text-rose-400 hover:bg-rose-500/10 disabled:opacity-50 transition cursor-pointer"
+                            title="Benutzerzugang löschen"
+                          >
+                            {deletingUsername === acc.username ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin text-rose-400" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                        {editingExpirationUser === acc.username && (
+                          <div className="w-full flex flex-wrap items-center gap-2">
+                            <input
+                              type="datetime-local"
+                              value={editingExpirationValue}
+                              onChange={(e) => setEditingExpirationValue(e.target.value)}
+                              className="px-2 py-1 rounded bg-graphite-950 border border-graphite-700 text-white text-xs"
+                            />
+                            <button
+                              type="button"
+                              disabled={!editingExpirationValue}
+                              onClick={() => handleSetExpiration(acc.username, editingExpirationValue)}
+                              className="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] disabled:opacity-50"
+                            >
+                              Speichern
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSetExpiration(acc.username, null)}
+                              className="px-2 py-1 rounded bg-graphite-700 text-graphite-200 text-[11px]"
+                            >
+                              Unbegrenzt
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingExpirationUser(null)}
+                              className="px-2 py-1 rounded bg-graphite-800 text-graphite-400 text-[11px]"
+                            >
+                              Abbrechen
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               </React.Fragment>
             );

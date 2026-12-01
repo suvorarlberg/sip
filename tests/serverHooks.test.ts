@@ -249,3 +249,51 @@ describe('Speicherprüfung auf dem Server', () => {
     assert.equal(runHook({ requireBase: true, superuser: true }).saved, true);
   });
 });
+
+describe('Schutz der Admin-Konten', () => {
+  const handlers: Record<string, (e: any) => void> = {};
+  const names = [
+    'onRecordCreateRequest', 'onRecordUpdateRequest', 'onRecordDeleteRequest',
+    'onRecordConfirmPasswordResetRequest', 'onRecordConfirmEmailChangeRequest',
+  ];
+  class ForbiddenError extends Error {}
+  new Function(...names, 'ForbiddenError', readFileSync('server/pb_hooks/sip_admin_protect.pb.js', 'utf8'))(
+    ...names.map((name) => (fn: any, collection: string) => {
+      assert.equal(collection, 'users');
+      handlers[name] = fn;
+    }),
+    ForbiddenError,
+  );
+  function run(name: string, role: string, { before = role, superuser = false } = {}) {
+    let saved = false;
+    const record: any = new FakeRecord({ role });
+    record.original = () => new FakeRecord({ role: before });
+    const event = { record, hasSuperuserAuth: () => superuser, next: () => { saved = true; } };
+    try {
+      handlers[name](event);
+    } catch (err) {
+      assert.ok(err instanceof ForbiddenError);
+    }
+    return saved;
+  }
+
+  it('erlaubt Anlegen, Ändern und Löschen von Admins nur dem Superuser', () => {
+    for (const name of names.slice(0, 3)) {
+      assert.equal(run(name, 'admin'), false, name);
+      assert.equal(run(name, 'admin', { superuser: true }), true, name);
+      for (const role of ['strategie', 'mitglied', 'gast']) assert.equal(run(name, role), true, name);
+    }
+  });
+
+  it('lässt sich nicht über einen Rollenwechsel umgehen', () => {
+    assert.equal(run('onRecordUpdateRequest', 'mitglied', { before: 'admin' }), false);
+    assert.equal(run('onRecordUpdateRequest', 'admin', { before: 'mitglied' }), false);
+  });
+
+  it('erlaubt Admins auch keinen Passwort- oder E-Mail-Wechsel per Link', () => {
+    for (const name of names.slice(3)) {
+      assert.equal(run(name, 'admin'), false, name);
+      assert.equal(run(name, 'mitglied'), true, name);
+    }
+  });
+});

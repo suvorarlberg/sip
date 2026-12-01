@@ -79,6 +79,8 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
     // Schon gesetzte Passwörter bleiben beim erneuten Versuch sichtbar
     const finished: Result[] = results.filter((r) => r.password);
     for (const account of targets) {
+      // Zur Sicherheit noch einmal. Der Server lehnt Admin-Konten ebenfalls ab.
+      if (account.role === 'admin') continue;
       const password = generateRandomMemberPassword();
       try {
         await setPocketBaseUserPassword(account.id, password);

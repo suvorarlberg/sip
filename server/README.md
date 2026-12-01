@@ -62,6 +62,15 @@ Admin und Strategieführung arbeiten mit `sip_state`. Mitglieder und Gäste lese
 zuletzt die drei `sip_rights`-Hooks entfernen und neu starten. `sip_public` und `sip_personal` können bleiben.
 Mitglieder und Gäste können dann wieder alle Sitzungsdaten lesen und ändern. Der Wartungsmodus muss an bleiben.
 
+## Admin-Konten sind geschützt
+
+`sip_admin_protect.pb.js` sorgt dafür, dass nur der Superuser Admin-Konten anlegen, ändern oder löschen kann.
+Über die App, die API und Links per E-Mail geht das nicht, auch nicht für Admins selbst. Passwort ändern: im
+PocketBase-Dashboard in `users` das Konto öffnen, ein neues Passwort setzen und speichern. Alle Anmeldungen
+dieses Kontos enden dadurch, die 2FA bleibt aktiv. Der Superuser-Zugang braucht deshalb ein eigenes, starkes
+Passwort. Zurück: nur diese eine Datei aus `pb_hooks` verschieben und `pocketbase` neu starten. Dann können
+angemeldete Admins Admin-Passwörter wieder über die API ändern.
+
 ## Handy und Notfallcodes weg
 
 1. Prüfen, ob die Anfrage wirklich von der Person kommt, am besten persönlich.
