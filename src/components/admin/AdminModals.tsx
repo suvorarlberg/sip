@@ -1,9 +1,7 @@
 import React from 'react';
-import {
-  X,
-  UserPlus,
-  RefreshCw,
-} from 'lucide-react';
+import { Button } from '../ui/Button';
+import { Field, fieldClass } from '../ui/Field';
+import { Modal } from '../ui/Modal';
 import { generateRandomMemberPassword } from '../../types';
 
 export interface AdminCreateUserModalProps {
@@ -41,137 +39,91 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
   onChangeCustomExpiresAt,
   onSubmit,
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 bg-graphite-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-6 max-w-md w-full text-fg space-y-4 animate-in fade-in zoom-in-95">
-        <div className="flex items-center justify-between pb-2 border-b border-graphite-800">
-          <h2 className="text-lg font-bold flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-fg" />
-            <span>Neuen Zugang erstellen</span>
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-graphite-400 hover:text-fg hover:bg-graphite-800 cursor-pointer"
+    <Modal isOpen={isOpen} title="Konto anlegen" maxWidth="lg" onClose={onClose}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Field label="Vor- und Nachname" hint="Jeder Name darf nur einmal vorkommen.">
+          <input
+            type="text"
+            required
+            value={newName}
+            onChange={(e) => onChangeName(e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <Field label="Rolle">
+          <select
+            value={newRole}
+            onChange={(e) => onChangeRole(e.target.value as typeof newRole)}
+            className={fieldClass}
           >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <form onSubmit={onSubmit} className="space-y-3 text-sm">
-          <div>
-            <label className="block text-graphite-300 font-semibold mb-1">Vollständiger Name *</label>
-            <input
-              type="text"
-              required
-              value={newName}
-              onChange={(e) => onChangeName(e.target.value)}
-              placeholder="Vor- und Nachname"
-              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg"
-            />
-          </div>
-
-          <div>
-            <label className="block text-graphite-300 font-semibold mb-1">Rolle im SiP</label>
-            <select
-              value={newRole}
-              onChange={(e) => onChangeRole(e.target.value as 'gast' | 'mitglied' | 'strategie')}
-              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg"
-            >
-              <option value="gast">Externer Gast (mit Ablaufzeit)</option>
-              <option value="mitglied">Reguläres SiP-Mitglied</option>
-              <option value="strategie">⭐ Strategieführung (Volle Leitungsrechte)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-graphite-300 font-semibold mb-1">
-              Benutzername (optional leer lassen)
-            </label>
-            <input
-              type="text"
-              value={newUsername}
-              onChange={(e) => onChangeUsername(e.target.value)}
-              placeholder="automatisch generiert"
-              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg font-mono text-sm"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-graphite-300 font-semibold">SiP-Passwort</label>
-              <button
-                type="button"
-                onClick={() => onChangePassword(generateRandomMemberPassword())}
-                className="text-sm text-fg hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>Neu generieren</span>
-              </button>
-            </div>
-            <input
-              type="text"
-              required
-              value={newPassword}
-              onChange={(e) => onChangePassword(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg font-mono font-bold"
-            />
-          </div>
-
-          <div>
-            <label className="block text-graphite-300 font-semibold mb-1">
-              Gültigkeitsdauer (Ablaufzeit)
-            </label>
-            <div className="grid grid-cols-4 gap-1.5 text-sm mb-2">
-              {(['2h', '6h', '12h', '24h', '48h', 'never', 'custom'] as const).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => onChangePreset(preset)}
-                  className={`py-1.5 px-2 rounded-lg font-semibold transition cursor-pointer ${
-                    expirationPreset === preset
-                      ? 'bg-accent-500 text-graphite-950'
-                      : 'bg-graphite-950 text-graphite-400 hover:bg-graphite-800 border border-graphite-800'
-                  }`}
-                >
-                  {preset === 'never'
-                    ? 'Unbegrenzt'
-                    : preset === 'custom'
-                      ? 'Datum...'
-                      : `${preset.replace('h', ' Std.')}`}
-                </button>
-              ))}
-            </div>
-
-            {expirationPreset === 'custom' && (
+            <option value="gast">Gast</option>
+            <option value="mitglied">Mitglied</option>
+            <option value="strategie">Strategieführung</option>
+          </select>
+        </Field>
+        <Field label="Benutzername (freiwillig)" hint="Leer lassen, um ihn automatisch zu erstellen.">
+          <input
+            type="text"
+            autoComplete="off"
+            value={newUsername}
+            onChange={(e) => onChangeUsername(e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 basis-56">
+            <Field label="Passwort">
               <input
-                type="datetime-local"
-                value={customExpiresAt}
-                onChange={(e) => onChangeCustomExpiresAt(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg text-sm"
+                type="text"
+                required
+                autoComplete="off"
+                value={newPassword}
+                onChange={(e) => onChangePassword(e.target.value)}
+                className={`${fieldClass} font-mono`}
               />
-            )}
+            </Field>
           </div>
-
-          <div className="flex items-center gap-2 pt-2">
-            <button
-              type="submit"
-              className="flex-1 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold cursor-pointer"
-            >
-              Zugang jetzt erstellen
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 cursor-pointer"
-            >
-              Abbrechen
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <Button
+            className="min-h-12"
+            onClick={() => onChangePassword(generateRandomMemberPassword())}
+          >
+            Neues erzeugen
+          </Button>
+        </div>
+        <Field label="Wie lange gültig?">
+          <select
+            value={expirationPreset}
+            onChange={(e) => onChangePreset(e.target.value as typeof expirationPreset)}
+            className={fieldClass}
+          >
+            {(['2h', '6h', '12h', '24h', '48h'] as const).map((preset) => (
+              <option key={preset} value={preset}>
+                {preset.replace('h', ' Stunden')}
+              </option>
+            ))}
+            <option value="never">Unbegrenzt</option>
+            <option value="custom">Bis zu einem Datum</option>
+          </select>
+        </Field>
+        {expirationPreset === 'custom' && (
+          <Field label="Gültig bis">
+            <input
+              type="datetime-local"
+              required
+              value={customExpiresAt}
+              onChange={(e) => onChangeCustomExpiresAt(e.target.value)}
+              className={fieldClass}
+            />
+          </Field>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={onClose}>Abbrechen</Button>
+          <Button type="submit" variant="primary">
+            Konto anlegen
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 };

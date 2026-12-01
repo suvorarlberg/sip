@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { generateRandomMemberPassword, isAccountExpired, MemberAccount } from '../../types';
 import { buildCredentialsText, downloadText } from '../../utils/credentials';
 import { setPocketBaseUserPassword } from '../../utils/pocketbaseAuth';
+import { Modal } from '../ui/Modal';
 import { comparePeopleByLastName } from '../../sip/utils/sortPeople';
 import {
   twoFactorPrimaryClass as primaryClass,
@@ -105,6 +106,17 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
     }
   }
 
+  function close() {
+    if (busy) return;
+    if (
+      saved ||
+      succeeded.length === 0 ||
+      window.confirm('Hast du alle Passwörter gespeichert oder weitergegeben?')
+    ) {
+      onClose();
+    }
+  }
+
   function renderResults() {
     return (
       <>
@@ -170,15 +182,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
             <button
               type="button"
               className={secondaryClass}
-              onClick={() => {
-                if (
-                  saved ||
-                  succeeded.length === 0 ||
-                  window.confirm('Hast du alle Passwörter gespeichert oder weitergegeben?')
-                ) {
-                  onClose();
-                }
-              }}
+              onClick={close}
             >
               Schließen
             </button>
@@ -281,18 +285,10 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-graphite-950/80 flex items-center justify-center p-4">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-password-title"
-        className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 max-w-xl w-full max-h-full overflow-y-auto text-fg space-y-4"
-      >
-        <h2 id="bulk-password-title" className="text-lg font-bold">
-          Neue Passwörter setzen
-        </h2>
+    <Modal title="Neue Passwörter" onClose={close}>
+      <div className="flex flex-col gap-4">
         {busy || results.length > 0 ? renderResults() : renderSelection()}
       </div>
-    </div>
+    </Modal>
   );
 };

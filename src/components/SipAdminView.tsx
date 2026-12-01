@@ -1,21 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Users,
-  UserPlus,
-  ShieldCheck,
-  Clock,
-  Key,
-  Copy,
-  Check,
-  Trash2,
-  RefreshCw,
-  Search,
-  Settings,
-  Star,
-  StarOff,
-  X,
-} from 'lucide-react';
-import {
   AppSettings,
   defaultRoleTabAccess,
   generateRandomMemberPassword,
@@ -27,6 +11,10 @@ import {
 } from '../types';
 import { comparePeopleByLastName } from '../sip/utils/sortPeople';
 import { buildCredentialsText } from '../utils/credentials';
+import { Button } from './ui/Button';
+import { Field, fieldClass, Notice } from './ui/Field';
+import { Modal } from './ui/Modal';
+import { AccountRow } from './admin/AccountRow';
 import { AdminBulkPasswords } from './admin/AdminBulkPasswords';
 import { AdminCreateUserModal } from './admin/AdminModals';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
@@ -38,6 +26,8 @@ import {
   setPocketBaseUserPassword,
   updatePocketBaseUser,
 } from '../utils/pocketbaseAuth';
+
+const selectedClass = 'border-fg bg-raised font-semibold ring-1 ring-fg';
 
 interface SipAdminViewProps {
   settings: AppSettings;
@@ -97,17 +87,15 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   >('12h');
   const [customExpiresAt, setCustomExpiresAt] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [editingPasswordUser, setEditingPasswordUser] = useState<string | null>(null);
-  const [editingPasswordValue, setEditingPasswordValue] = useState('');
-  const [editingExpirationUser, setEditingExpirationUser] = useState<string | null>(null);
-  const [editingExpirationValue, setEditingExpirationValue] = useState('');
   const [deletingUsername, setDeletingUsername] = useState<string | null>(null);
 
   // Settings state (General)
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const [bannerIsError, setBannerIsError] = useState(false);
 
-  function showBanner(msg: string) {
+  function showBanner(msg: string, isError = false) {
     setBannerMessage(msg);
+    setBannerIsError(isError);
     setTimeout(() => {
       setBannerMessage((prev) => (prev === msg ? null : prev));
     }, 4500);
@@ -133,7 +121,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       console.error('[PocketBase Users] Kontenliste konnte nicht neu geladen werden:', err);
       message += ' Die Kontenliste konnte nicht neu geladen werden.';
     }
-    showBanner(message);
+    showBanner(message, !succeeded);
     return succeeded;
   }
 
@@ -242,7 +230,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
     const password = newPassword.trim() || generateRandomMemberPassword();
     if (password.length < PB_MIN_PASSWORD_LENGTH) {
-      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
+      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`, true);
       return;
     }
 
@@ -346,12 +334,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     );
   }
 
-  function toDateTimeLocal(value: string | null | undefined): string {
-    if (!value) return '';
-    const date = new Date(value);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  }
-
   async function handleSetAllGuestExpiration(value: string | null) {
     const guestAccounts = memberAccounts.filter(
       (acc) => acc.isExternal || acc.role === 'gast',
@@ -368,33 +350,26 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     }
   }
 
-  async function handleSetExpiration(username: string, value: string | null) {
-    const target = memberAccounts.find((a) => a.username === username);
-    if (!target) return;
+  async function handleSetExpiration(target: MemberAccount, value: string | null) {
     const expiresAt = value ? new Date(value).toISOString() : null;
-    const ok = await runAccountChange(
+    return runAccountChange(
       () => updatePocketBaseUser(target.id, { expiresAt }),
-      value ? 'Ablaufzeit aktualisiert.' : 'Zugang auf unbegrenzt gesetzt.',
+      value ? 'Gültigkeit geändert.' : 'Das Konto ist jetzt unbegrenzt gültig.',
     );
-    if (ok) setEditingExpirationUser(null);
   }
 
-  async function handleUpdateUserPassword(username: string) {
-    const cleanPass = editingPasswordValue.trim();
-    const target = memberAccounts.find((a) => a.username === username);
-    if (!cleanPass || !target) return;
-    if (cleanPass.length < PB_MIN_PASSWORD_LENGTH) {
-      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`);
-      return;
+  async function handleUpdateUserPassword(target: MemberAccount, value: string) {
+    const password = value.trim();
+    if (password.length < PB_MIN_PASSWORD_LENGTH) {
+      showBanner(`Das Passwort muss mindestens ${PB_MIN_PASSWORD_LENGTH} Zeichen haben.`, true);
+      return false;
     }
     const ok = await runAccountChange(
-      () => setPocketBaseUserPassword(target.id, cleanPass),
-      `Passwort für „${target.name}“ wurde aktualisiert!`,
+      () => setPocketBaseUserPassword(target.id, password),
+      `Das Passwort für „${target.name}“ ist geändert.`,
     );
-    if (!ok) return;
-    setNewPasswords((prev) => ({ ...prev, [username.toLowerCase()]: cleanPass }));
-    setEditingPasswordUser(null);
-    setEditingPasswordValue('');
+    if (ok) setNewPasswords((prev) => ({ ...prev, [target.username.toLowerCase()]: password }));
+    return ok;
   }
 
   function handleCopyCredentials(acc: MemberAccount) {
@@ -441,603 +416,209 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
   // ...existing code...
 
+  const roleFilters: [typeof roleFilter, string, number][] = [
+    ['ALL', 'Alle', memberAccounts.length],
+    ['STRATEGIE', 'Strategieführung', memberAccounts.filter((a) => a.role === 'strategie').length],
+    ['INTERNAL', 'Mitglieder', memberAccounts.filter((a) => a.role === 'mitglied').length],
+    [
+      'EXTERNAL',
+      'Gäste',
+      memberAccounts.filter((a) => a.isExternal && !isAccountExpired(a)).length,
+    ],
+    ['EXPIRED', 'Abgelaufen', memberAccounts.filter((a) => isAccountExpired(a)).length],
+  ];
+  const statusQuery = accountStatusSearch.trim().toLocaleLowerCase('de');
+  const guestCount = memberAccounts.filter((a) => a.isExternal || a.role === 'gast').length;
+
   return (
-    <>
-      {/* Toast Banner */}
+    <div className="flex flex-col gap-5">
       {bannerMessage && (
-        <div className="p-3.5 rounded-lg bg-ok/10 border border-ok text-ok text-sm font-semibold flex items-center justify-between animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-ok shrink-0" />
-            <span>{bannerMessage}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBannerMessage(null)}
-            className="text-ok hover:text-fg p-1"
+        <div className="fixed inset-x-4 bottom-4 z-50 rounded-lg bg-panel sm:left-auto sm:w-96">
+          <Notice tone={bannerIsError ? 'no' : 'ok'}>{bannerMessage}</Notice>
+        </div>
+      )}
+
+      <h1 className="text-[25px] leading-tight font-bold">Admin-Bereich</h1>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Bereich auswählen">
+        {(
+          [
+            ['users', `Konten (${memberAccounts.length})`],
+            ['settings', '2FA'],
+            ['permissions', 'Sichtbare Bereiche'],
+          ] as const
+        ).map(([tab, label]) => (
+          <Button
+            key={tab}
+            aria-pressed={activeTab === tab}
+            onClick={() => setActiveTab(tab)}
+            className={activeTab === tab ? selectedClass : ''}
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Header Bar */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-6 text-fg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-lg bg-raised text-fg border border-control flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">SiP Administration & Strategie</h1>
-            <p className="text-sm text-graphite-400">
-              Verwalte Konten, Rollen und Zugangsdaten in PocketBase
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setShowBulkGuestExpirationModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-graphite-200 font-bold text-sm"
-            >
-              <Clock className="w-4 h-4" />
-              <span>Ablaufzeit aller Gäste</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowBulkPasswords(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-graphite-200 font-bold text-sm cursor-pointer"
-            >
-              <Key className="w-4 h-4" />
-              <span>Neue Passwörter</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Neuen Zugang anlegen</span>
-            </button>
-          </div>
-        </div>
+            {label}
+          </Button>
+        ))}
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-graphite-800 pb-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab('users')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer ${
-            activeTab === 'users'
-              ? 'bg-accent-500 text-graphite-950'
-              : 'text-graphite-400 hover:bg-graphite-800'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Benutzer & Konten ({memberAccounts.length})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer ${
-            activeTab === 'settings'
-              ? 'bg-accent-500 text-graphite-950'
-              : 'text-graphite-400 hover:bg-graphite-800'
-          }`}
-        >
-          <Settings className="w-4 h-4" />
-          <span>2FA & Cloud</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('permissions')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer ${
-            activeTab === 'permissions'
-              ? 'bg-accent-500 text-graphite-950'
-              : 'text-graphite-400 hover:bg-graphite-800'
-          }`}
-        >
-          <ShieldCheck className="w-4 h-4" />
-          <span>Berechtigungen</span>
-        </button>
-      </div>
-
-      {/* Tab 1: Users & Strategy Team */}
       {activeTab === 'users' && (
-        <div className="space-y-4">
-          <section className="space-y-3 rounded-lg border border-graphite-800 bg-graphite-900 p-4 text-fg">
-            <div>
-              <h2 className="font-bold">Konten deaktivieren oder reaktivieren</h2>
-              <p className="mt-1 text-sm text-graphite-400">
-                Ablaufdaten bleiben unverändert. Admin-Konten sind von dieser Aktion ausgenommen.
-              </p>
-            </div>
-
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[21px] font-bold">Konten</h2>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setAccountStatusScope('all')}
-                className={`rounded-lg px-3 py-2 text-sm font-bold ${
-                  accountStatusScope === 'all'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'bg-graphite-800 text-graphite-300'
-                }`}
-              >
-                Alle Konten
-              </button>
-              <button
-                type="button"
-                onClick={() => setAccountStatusScope('category')}
-                className={`rounded-lg px-3 py-2 text-sm font-bold ${
-                  accountStatusScope === 'category'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'bg-graphite-800 text-graphite-300'
-                }`}
-              >
-                Kategorie
-              </button>
-              <button
-                type="button"
-                onClick={() => setAccountStatusScope('individual')}
-                className={`rounded-lg px-3 py-2 text-sm font-bold ${
-                  accountStatusScope === 'individual'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'bg-graphite-800 text-graphite-300'
-                }`}
-              >
-                Einzelne Konten
-              </button>
-            </div>
-
-            {accountStatusScope === 'category' && (
-              <select
-                value={accountStatusCategory}
-                onChange={(event) =>
-                  setAccountStatusCategory(
-                    event.target.value as 'gast' | 'mitglied' | 'strategie',
-                  )
-                }
-                className="rounded-lg border border-graphite-700 bg-graphite-950 px-3 py-2 text-sm text-fg"
-              >
-                <option value="gast">Gäste</option>
-                <option value="mitglied">Mitglieder</option>
-                <option value="strategie">Strategieführung</option>
-              </select>
-            )}
-
-            {accountStatusScope === 'individual' && (
-              <div className="space-y-2">
-                <input
-                  type="search"
-                  value={accountStatusSearch}
-                  onChange={(event) => setAccountStatusSearch(event.target.value)}
-                  placeholder="Name oder Benutzername suchen…"
-                  className="w-full rounded-lg border border-graphite-700 bg-graphite-950 px-3 py-2 text-sm text-fg"
-                />
-                <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-graphite-800 p-2">
-                  {memberAccounts
-                    .filter((account) => {
-                      const query = accountStatusSearch.trim().toLocaleLowerCase('de');
-                      return (
-                        !query ||
-                        account.name.toLocaleLowerCase('de').includes(query) ||
-                        account.username.toLocaleLowerCase('de').includes(query)
-                      );
-                    })
-                    .sort((a, b) => comparePeopleByLastName(a.name, b.name))
-                    .map((account) => (
-                      <label
-                        key={account.username}
-                        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-graphite-800"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedStatusUsernames.includes(account.username)}
-                          onChange={(event) =>
-                            setSelectedStatusUsernames((current) =>
-                              event.target.checked
-                                ? [...new Set([...current, account.username])]
-                                : current.filter((username) => username !== account.username),
-                            )
-                          }
-                        />
-                        <span>{account.name}</span>
-                        <span className="ml-auto text-sm text-graphite-500">{account.username}</span>
-                        <span className="text-sm text-graphite-400">
-                          {account.isDisabled ? 'Deaktiviert' : 'Aktiv'}
-                        </span>
-                      </label>
-                    ))}
-                </div>
-                <p className="text-sm text-graphite-400">
-                  Ausgewählt: {selectedStatusUsernames.length}
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-2 border-t border-graphite-800 pt-3">
-              <button
-                type="button"
-                onClick={() => void handleSetAccountsDisabled(true)}
-                className="rounded-lg bg-no px-4 py-2 text-sm font-bold text-page hover:bg-no"
-              >
-                Auswahl deaktivieren
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSetAccountsDisabled(false)}
-                className="rounded-lg bg-ok px-4 py-2 text-sm font-bold text-page hover:bg-ok"
-              >
-                Auswahl reaktivieren
-              </button>
-            </div>
-          </section>
-          {/* Filter Bar */}
-          <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-3 flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-graphite-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Person suchen..."
-                className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 text-sm">
-              <button
-                type="button"
-                onClick={() => setRoleFilter('ALL')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                  roleFilter === 'ALL'
-                    ? 'bg-graphite-700 text-fg'
-                    : 'text-graphite-400 hover:bg-graphite-800'
-                }`}
-              >
-                Alle ({memberAccounts.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoleFilter('STRATEGIE')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1 ${
-                  roleFilter === 'STRATEGIE'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'text-fg hover:bg-graphite-800'
-                }`}
-              >
-                <Star className="w-3 h-3 fill-current" />
-                <span>
-                  Strategieführung (
-                  {memberAccounts.filter((a) => a.role === 'strategie').length})
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoleFilter('INTERNAL')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                  roleFilter === 'INTERNAL'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'text-graphite-400 hover:bg-graphite-800'
-                }`}
-              >
-                Reguläre Mitglieder (
-                {memberAccounts.filter((a) => a.role === 'mitglied').length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoleFilter('EXTERNAL')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                  roleFilter === 'EXTERNAL'
-                    ? 'bg-accent-500 text-graphite-950'
-                    : 'text-graphite-400 hover:bg-graphite-800'
-                }`}
-              >
-                Externe Gäste (
-                {memberAccounts.filter((a) => a.isExternal && !isAccountExpired(a)).length}
-                )
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRoleFilter('EXPIRED')}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-                  roleFilter === 'EXPIRED'
-                    ? 'bg-no text-page'
-                    : 'text-graphite-400 hover:bg-graphite-800'
-                }`}
-              >
-                Abgelaufen ({memberAccounts.filter((a) => isAccountExpired(a)).length})
-              </button>
+              <Button onClick={() => setShowBulkGuestExpirationModal(true)}>
+                Gültigkeit aller Gäste
+              </Button>
+              <Button onClick={() => setShowBulkPasswords(true)}>Neue Passwörter</Button>
+              <Button variant="primary" onClick={() => setShowAddModal(true)}>
+                Konto anlegen
+              </Button>
             </div>
           </div>
 
-          {/* User Cards Grid */}
-          {filteredAccounts.map((acc, index) => {
-            const isExpired = isAccountExpired(acc);
-            const isDisabled = Boolean(acc.isDisabled);
-            const isLeader = acc.role === 'strategie';
-            const category = getAccountCategory(acc);
-            const previousCategory =
-              index > 0 ? getAccountCategory(filteredAccounts[index - 1]) : null;
+          <Field label="Suchen">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Name oder Benutzername"
+              className={fieldClass}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Nach Rolle filtern">
+            {roleFilters.map(([value, label, count]) => (
+              <Button
+                key={value}
+                aria-pressed={roleFilter === value}
+                onClick={() => setRoleFilter(value)}
+                className={roleFilter === value ? selectedClass : ''}
+              >
+                {label} ({count})
+              </Button>
+            ))}
+          </div>
 
-            return (
-              <React.Fragment key={acc.username}>
-                {roleFilter === 'EXPIRED' && category !== previousCategory && (
-                  <h3 className="md:col-span-2 border-b border-graphite-700 pb-1 text-sm font-bold text-graphite-300">
-                    {category}
-                  </h3>
-                )}
-                <div
-                  className={`p-4 rounded-lg border transition-all ${
-                    isExpired
-                      ? 'bg-no/10 border-no'
-                      : isLeader
-                        ? 'bg-raised border-control'
-                        : acc.isExternal
-                          ? 'bg-raised border-control'
-                          : 'bg-graphite-900 border-graphite-800'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <span className="font-bold text-fg text-sm">{acc.name}</span>
-                        {isDisabled && (
-                          <span className="rounded-md border border-no bg-no/10 px-2 py-0.5 text-sm font-bold text-no">
-                            Deaktiviert
-                          </span>
-                        )}
-                        {isLeader && (
-                          <span className="px-2 py-0.5 rounded-md bg-raised text-fg border border-control text-sm font-bold flex items-center gap-1">
-                            <Star className="w-2.5 h-2.5 text-fg" />
-                            Strategieführung
-                          </span>
-                        )}
-                        {acc.isExternal && (
-                          <span className="px-2 py-0.5 rounded-md bg-raised text-fg border border-control text-sm font-bold">
-                            Gast / Extern
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-sm text-graphite-400 font-mono block">{acc.username}</span>
-                    </div>
+          {filteredAccounts.length === 0 ? (
+            <p className="text-muted">Dazu gibt es kein Konto. Ändere die Suche oder den Filter.</p>
+          ) : (
+            <ul className="rounded-lg border border-line bg-panel">
+              {filteredAccounts.map((account) => (
+                <AccountRow
+                  key={account.id}
+                  account={account}
+                  newPassword={newPasswords[account.username.toLowerCase()]}
+                  isCopied={copiedId === account.username}
+                  isDeleting={deletingUsername === account.username}
+                  onCopy={() => handleCopyCredentials(account)}
+                  onSetPassword={(password) => handleUpdateUserPassword(account, password)}
+                  onToggleRole={() => void handleToggleStrategieRole(account.username)}
+                  onExtend={(hours) => void handleExtendUser(account.username, hours)}
+                  onSetExpiration={(value) => handleSetExpiration(account, value)}
+                  onDelete={() => void handleDeleteUser(account.username)}
+                />
+              ))}
+            </ul>
+          )}
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCredentials(acc)}
-                      className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-fg transition cursor-pointer"
-                      title="Zugangsdaten für WhatsApp/Signal kopieren"
-                    >
-                      {copiedId === acc.username ? (
-                        <Check className="w-4 h-4 text-ok" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
+          <details className="rounded-lg border border-line bg-panel">
+            <summary className="min-h-11 cursor-pointer px-4 py-3 text-[17px] font-semibold">
+              Mehrere Konten deaktivieren oder reaktivieren
+            </summary>
+            <div className="flex flex-col gap-4 border-t border-line p-4">
+              <p className="text-muted">Wie lange die Konten gültig sind, ändert sich dabei nicht.</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Welche Konten?">
+                {(
+                  [
+                    ['all', 'Alle Konten'],
+                    ['category', 'Eine Rolle'],
+                    ['individual', 'Einzelne Konten'],
+                  ] as const
+                ).map(([scope, label]) => (
+                  <Button
+                    key={scope}
+                    aria-pressed={accountStatusScope === scope}
+                    onClick={() => setAccountStatusScope(scope)}
+                    className={accountStatusScope === scope ? selectedClass : ''}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+
+              {accountStatusScope === 'category' && (
+                <Field label="Rolle">
+                  <select
+                    value={accountStatusCategory}
+                    onChange={(e) =>
+                      setAccountStatusCategory(e.target.value as typeof accountStatusCategory)
+                    }
+                    className={fieldClass}
+                  >
+                    <option value="gast">Gäste</option>
+                    <option value="mitglied">Mitglieder</option>
+                    <option value="strategie">Strategieführung</option>
+                  </select>
+                </Field>
+              )}
+
+              {accountStatusScope === 'individual' && (
+                <div className="flex flex-col gap-2">
+                  <Field label="Konto suchen">
+                    <input
+                      type="search"
+                      value={accountStatusSearch}
+                      onChange={(e) => setAccountStatusSearch(e.target.value)}
+                      className={fieldClass}
+                    />
+                  </Field>
+                  <div className="max-h-72 overflow-y-auto rounded-lg border border-line">
+                    {memberAccounts
+                      .filter(
+                        (account) =>
+                          account.name.toLocaleLowerCase('de').includes(statusQuery) ||
+                          account.username.toLocaleLowerCase('de').includes(statusQuery),
+                      )
+                      .sort((a, b) => comparePeopleByLastName(a.name, b.name))
+                      .map((account) => (
+                        <label
+                          key={account.username}
+                          className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2"
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-5 w-5 shrink-0"
+                            checked={selectedStatusUsernames.includes(account.username)}
+                            onChange={(e) =>
+                              setSelectedStatusUsernames((current) =>
+                                e.target.checked
+                                  ? [...new Set([...current, account.username])]
+                                  : current.filter((username) => username !== account.username),
+                              )
+                            }
+                          />
+                          <span className="min-w-0 flex-1 wrap-anywhere">{account.name}</span>
+                          <span className="text-[15px] text-muted">
+                            {account.isDisabled ? 'Deaktiviert' : 'Aktiv'}
+                          </span>
+                        </label>
+                      ))}
                   </div>
-
-                  {/* Password & Expiration Box */}
-                  <div className="mt-2 pt-2 border-t border-graphite-800/80 flex items-center justify-between text-sm gap-2 flex-wrap">
-                    {editingPasswordUser === acc.username ? (
-                      <div className="flex items-center gap-1.5 flex-1 min-w-[200px]">
-                        <input
-                          type="text"
-                          value={editingPasswordValue}
-                          onChange={(e) => setEditingPasswordValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdateUserPassword(acc.username);
-                            if (e.key === 'Escape') setEditingPasswordUser(null);
-                          }}
-                          autoFocus
-                          placeholder="Neues Passwort..."
-                          className="w-full px-2.5 py-1 rounded-lg bg-graphite-950 border border-accent-500 text-fg font-mono text-sm focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setEditingPasswordValue(generateRandomMemberPassword())}
-                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-fg transition cursor-pointer shrink-0"
-                          title="Zufälliges Passwort generieren"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleUpdateUserPassword(acc.username)}
-                          className="p-1.5 rounded-lg bg-ok hover:bg-ok text-page font-bold transition cursor-pointer shrink-0"
-                          title="Passwort speichern"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingPasswordUser(null)}
-                          className="p-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-400 hover:text-fg transition cursor-pointer shrink-0"
-                          title="Abbrechen"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex items-center gap-1.5 font-mono text-graphite-300 bg-graphite-950 px-2.5 py-1 rounded-lg border border-graphite-800">
-                          <Key className="w-3.5 h-3.5 text-fg shrink-0" />
-                          <span>
-                            {newPasswords[acc.username.toLowerCase()] ?? '🔒 In PocketBase geschützt'}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingPasswordUser(acc.username);
-                            setEditingPasswordValue('');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 hover:text-fg text-sm font-semibold transition cursor-pointer"
-                          title="Passwort ändern"
-                        >
-                          Ändern
-                        </button>
-                      </div>
-                    )}
-
-                    {acc.expiresAt ? (
-                      <div
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-sm font-medium ${
-                          isExpired
-                            ? 'bg-no/10 text-no border border-no'
-                            : 'bg-raised text-fg border border-control'
-                        }`}
-                      >
-                        <Clock className="w-3 h-3" />
-                        <span>
-                          {isExpired
-                            ? 'Abgelaufen'
-                            : `Bis ${new Date(acc.expiresAt).toLocaleDateString('de-AT')} · ${new Date(
-                                acc.expiresAt,
-                              ).toLocaleTimeString('de-AT', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })} Uhr`}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-graphite-500">Unbegrenzt</span>
-                    )}
-                  </div>
-
-                  {/* Strategy & Expiration Action Controls */}
-                  <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center justify-between text-sm gap-2 flex-wrap">
-                    {/* 1-Click Role Toggle: Zur Strategieführung ernennen */}
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStrategieRole(acc.username)}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold transition cursor-pointer border ${
-                        isLeader
-                          ? 'bg-raised hover:bg-raised text-fg border-control'
-                          : 'bg-graphite-800 hover:bg-raised text-graphite-400 hover:text-fg border-graphite-700 hover:border-control'
-                      }`}
-                      title={
-                        isLeader
-                          ? 'Strategieführungs-Rechte aufheben'
-                          : 'Zur Strategieführung ernennen'
-                      }
-                    >
-                      {isLeader ? (
-                        <>
-                          <StarOff className="w-3 h-3 text-fg" />
-                          <span>Strategieführung aufheben</span>
-                        </>
-                      ) : (
-                        <>
-                          <Star className="w-3 h-3 text-fg" />
-                          <span>Zur Strategieführung ernennen</span>
-                        </>
-                      )}
-                    </button>
-
-                    {/* Expiration extensions / deletion */}
-                    <div className="flex items-center gap-1 ml-auto">
-                      {acc.isExternal && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleExtendUser(acc.username, 6)}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-sm cursor-pointer"
-                            title="Um 6 Stunden verlängern"
-                          >
-                            +6 Std.
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleExtendUser(acc.username, 24)}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-sm cursor-pointer"
-                            title="Um 24 Stunden verlängern"
-                          >
-                            +24 Std.
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingExpirationUser(acc.username);
-                              setEditingExpirationValue(toDateTimeLocal(acc.expiresAt));
-                            }}
-                            className="px-2 py-1 rounded bg-graphite-800 hover:bg-graphite-700 text-graphite-300 text-sm cursor-pointer"
-                          >
-                            mehr...
-                          </button>
-                        </>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={deletingUsername === acc.username}
-                        onClick={() => handleDeleteUser(acc.username)}
-                        className="p-1 rounded text-graphite-500 hover:text-no hover:bg-no/10 disabled:opacity-50 transition cursor-pointer"
-                        title="Benutzerzugang löschen"
-                      >
-                        {deletingUsername === acc.username ? (
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin text-no" />
-                        ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                    {editingExpirationUser === acc.username && (
-                      <div className="w-full flex flex-wrap items-center gap-2">
-                        <input
-                          type="datetime-local"
-                          value={editingExpirationValue}
-                          onChange={(e) => setEditingExpirationValue(e.target.value)}
-                          className="px-2 py-1 rounded bg-graphite-950 border border-graphite-700 text-fg text-sm"
-                        />
-                        <button
-                          type="button"
-                          disabled={!editingExpirationValue}
-                          onClick={() => handleSetExpiration(acc.username, editingExpirationValue)}
-                          className="px-2 py-1 rounded bg-ok text-page text-sm disabled:opacity-50"
-                        >
-                          Speichern
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetExpiration(acc.username, null)}
-                          className="px-2 py-1 rounded bg-graphite-700 text-graphite-200 text-sm"
-                        >
-                          Unbegrenzt
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingExpirationUser(null)}
-                          className="px-2 py-1 rounded bg-graphite-800 text-graphite-400 text-sm"
-                        >
-                          Abbrechen
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <p className="text-[15px] text-muted">
+                    Ausgewählt: {selectedStatusUsernames.length}
+                  </p>
                 </div>
-              </React.Fragment>
-            );
-          })}
-        </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button variant="no" onClick={() => void handleSetAccountsDisabled(true)}>
+                  Deaktivieren
+                </Button>
+                <Button onClick={() => void handleSetAccountsDisabled(false)}>Reaktivieren</Button>
+              </div>
+            </div>
+          </details>
+        </>
       )}
 
-      {/* Tab 2: 2FA & Cloud */}
-      {activeTab === 'settings' && (
-        <AdminSecurityAnd2FASection onLogout={onLogout} />
-      )}
+      {activeTab === 'settings' && <AdminSecurityAnd2FASection onLogout={onLogout} />}
 
-      {/* Tab 3: Rollenbasierte Tab-Berechtigungen */}
       {activeTab === 'permissions' && (
         <AdminRolePermissionsSection
           settings={settings}
@@ -1059,50 +640,34 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
         />
       )}
 
-      {/* Modal: Ablaufzeit aller Gäste ändern */}
       {showBulkGuestExpirationModal && (
-        <div className="fixed inset-0 z-50 bg-graphite-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-6 max-w-md w-full text-fg space-y-4">
-            <h2 className="text-lg font-bold">Ablaufzeit aller Gäste ändern</h2>
-            <p className="text-sm text-graphite-400">
-              Das betrifft{' '}
-              {memberAccounts.filter((a) => a.isExternal || a.role === 'gast').length}{' '}
-              externe Gästekonten.
-            </p>
-
+        <Modal
+          title="Gültigkeit aller Gäste"
+          subtitle={`Das betrifft ${guestCount} ${guestCount === 1 ? 'Konto' : 'Konten'}.`}
+          maxWidth="lg"
+          onClose={() => setShowBulkGuestExpirationModal(false)}
+          footer={
+            <>
+              <Button onClick={() => void handleSetAllGuestExpiration(null)}>Unbegrenzt</Button>
+              <Button
+                variant="primary"
+                disabled={!bulkGuestExpirationValue}
+                onClick={() => void handleSetAllGuestExpiration(bulkGuestExpirationValue)}
+              >
+                Für alle festlegen
+              </Button>
+            </>
+          }
+        >
+          <Field label="Gültig bis">
             <input
               type="datetime-local"
               value={bulkGuestExpirationValue}
               onChange={(e) => setBulkGuestExpirationValue(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-graphite-950 border border-graphite-700 text-fg"
+              className={fieldClass}
             />
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={!bulkGuestExpirationValue}
-                onClick={() => handleSetAllGuestExpiration(bulkGuestExpirationValue)}
-                className="px-4 py-2 rounded-lg bg-accent-500 text-on-accent font-bold text-sm disabled:opacity-50"
-              >
-                Für alle Gäste festlegen
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetAllGuestExpiration(null)}
-                className="px-4 py-2 rounded-lg bg-graphite-800 text-graphite-200 text-sm"
-              >
-                Unbegrenzt
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowBulkGuestExpirationModal(false)}
-                className="px-4 py-2 rounded-lg bg-graphite-800 text-graphite-400 text-sm"
-              >
-                Abbrechen
-              </button>
-            </div>
-          </div>
-        </div>
+          </Field>
+        </Modal>
       )}
 
       <AdminCreateUserModal
@@ -1122,6 +687,6 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
         onChangeCustomExpiresAt={setCustomExpiresAt}
         onSubmit={handleCreateUser}
       />
-    </>
+    </div>
   );
 };

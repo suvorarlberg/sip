@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { fieldClass as twoFactorInputClass } from './ui/Field';
 import { downloadBackupCodesTxt, formatSecretForDisplay, getTotpUri } from '../utils/totp';
 
-export const twoFactorInputClass =
-  'w-full bg-graphite-950 border border-graphite-700 rounded-lg px-3 py-2.5 text-base text-fg focus:outline-none focus:border-accent-500';
+export { fieldClass as twoFactorInputClass } from './ui/Field';
+// Gleiches Aussehen wie Button (primary und secondary)
 export const twoFactorPrimaryClass =
-  'min-h-11 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm disabled:opacity-50 cursor-pointer';
+  'min-h-11 px-3.5 py-2 rounded-lg border border-accent-500 bg-accent-500 enabled:hover:bg-accent-400 text-on-accent text-[15px] font-semibold disabled:border-line disabled:bg-transparent disabled:text-muted cursor-pointer disabled:cursor-not-allowed';
 export const twoFactorSecondaryClass =
-  'min-h-11 px-4 py-2 rounded-lg border border-graphite-700 hover:bg-graphite-800 text-graphite-100 font-semibold text-sm disabled:opacity-50 cursor-pointer';
+  'min-h-11 px-3.5 py-2 rounded-lg border border-control enabled:hover:bg-raised text-fg text-[15px] font-medium disabled:border-line disabled:text-muted cursor-pointer disabled:cursor-not-allowed';
 
 interface QrStepProps {
   secret: string;
