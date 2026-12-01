@@ -1,24 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Archive,
-  Calendar,
-  Download,
-  Trash2,
-  Eye,
-  PlusCircle,
-  FileText,
-  Clock,
-  CheckCircle2,
-  X,
-  AlertTriangle,
-  Play,
-  FolderOpen,
-  Sparkles,
-  Check,
-  Upload,
-  HardDrive,
-  FileUp,
-} from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Button } from '../../components/ui/Button';
+import { Field, fieldClass, Notice } from '../../components/ui/Field';
+import { Modal } from '../../components/ui/Modal';
 import {
   SipArchivedSession,
   SipSession,
@@ -409,609 +392,305 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="bg-panel border border-line rounded-lg p-5 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="p-2 rounded-lg bg-raised text-fg border border-control">
-                <Archive className="w-5 h-5" />
-              </span>
-              <span className="text-sm font-bold uppercase tracking-wider text-fg">
-                Geschützter Bereich • Nur Strategieführung & Admin
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-fg">
-              SiP Sitzungs-Archiv & Protokolle
-            </h2>
-            <p className="text-sm text-graphite-300 mt-1 max-w-2xl leading-relaxed">
-              Hier werden vergangene Schüler:innenparlamente sicher gespeichert. Du kannst
-              historische Anträge und Wortmeldungen einsehen oder das lückenlose Audit-Protokoll
-              (wer hat wann was eingereicht/geändert) exportieren.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={handleArchiveNow}
-              disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-fg border border-control font-bold text-sm transition cursor-pointer shadow"
-              title="Sichert den aktuellen Stand der laufenden Sitzung im Archiv"
-            >
-              <Archive className="w-4 h-4" />
-              <span>Aktuelles SiP archivieren</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setNewSessionTitle(getNextSipTitle(currentSession.title));
-                setNewDriveFolderUrl('');
-                setShowNewSessionModal(true);
-              }}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Neues SiP starten...</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Archive List */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-graphite-200 uppercase tracking-wider">
-            Gespeicherte Sitzungen ({archives.length})
-          </h3>
-          <button
-            type="button"
-            onClick={loadArchives}
-            className="text-sm text-fg hover:text-fg font-semibold"
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[21px] font-bold">Archiv ({archives.length})</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void loadArchives()}>Aktualisieren</Button>
+          <Button disabled={isSubmitting} onClick={() => void handleArchiveNow()}>
+            Sitzung archivieren
+          </Button>
+          <Button
+            variant="primary"
+            disabled={isSubmitting}
+            onClick={() => {
+              setNewSessionTitle(getNextSipTitle(currentSession.title));
+              setNewDriveFolderUrl('');
+              setShowNewSessionModal(true);
+            }}
           >
-            Aktualisieren
-          </button>
+            Neue Sitzung
+          </Button>
         </div>
-
-        {loading ? (
-          <div className="p-8 text-center text-graphite-400 text-sm bg-graphite-900 rounded-lg border border-graphite-800">
-            Lade Archiv...
-          </div>
-        ) : archives.length === 0 ? (
-          <div className="p-10 text-center bg-graphite-900/60 rounded-lg border border-graphite-800 text-graphite-400">
-            <Archive className="w-10 h-10 mx-auto text-graphite-600 mb-2" />
-            <h4 className="font-bold text-graphite-200">Noch keine archivierten SiPs vorhanden</h4>
-            <p className="text-sm text-graphite-500 mt-1 max-w-md mx-auto">
-              Klicke oben auf <strong>„Aktuelles SiP archivieren“</strong> oder starte ein neues
-              SiP, um den bisherigen Verlauf hier dauerhaft zu sichern.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {archives.map((item) => (
-              <div
-                key={item.id}
-                className="bg-graphite-900/90 border border-graphite-800 hover:border-graphite-700 rounded-lg p-5 flex flex-col justify-between gap-4 transition"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-raised text-fg border border-control text-sm font-bold">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(item.archivedAt).toLocaleDateString('de-AT', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
-                      })}
-                    </span>
-                    <span className="text-sm text-graphite-500">
-                      Archiviert von: {item.archivedBy}
-                    </span>
-                  </div>
-
-                  <h4 className="text-base sm:text-lg font-bold text-fg mb-2 leading-snug">
-                    {item.sessionTitle}
-                  </h4>
-
-                  <div className="flex flex-wrap items-center gap-3 text-sm text-graphite-400">
-                    <span>📋 {item.antraegeCount} Anträge</span>
-                    <span>⏱️ {item.activityCount} Protokoll-Einträge</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 pt-3 border-t border-graphite-800">
-                  <button
-                    type="button"
-                    onClick={() => setInspectingArchive(item)}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-200 text-sm font-bold transition cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5 text-fg" />
-                    <span>Anschauen</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => downloadSipProtocol(item.sessionData)}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-raised hover:bg-raised border border-control text-fg text-sm font-bold transition cursor-pointer"
-                    title="Vollständiges Protokoll dieses SiPs als Textdatei exportieren"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Protokoll</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item.id, item.sessionTitle)}
-                    className="p-2 rounded-lg bg-graphite-800 hover:bg-no/10 text-graphite-400 hover:text-no transition cursor-pointer"
-                    title="Archivierten Eintrag löschen"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Modal: Neues SiP starten */}
-      {showNewSessionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-graphite-950/85 backdrop-blur-md animate-in fade-in overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-graphite-900 border-2 border-control rounded-lg p-5 sm:p-7 text-fg my-auto max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-graphite-800 shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-lg bg-raised text-fg border border-control flex items-center justify-center shrink-0">
-                  <PlusCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-lg text-fg">Neues SiP starten</h3>
-                  <span className="text-sm text-fg font-semibold">
-                    {isCurrentSessionAlreadyArchived
-                      ? 'Vorheriges SiP ist bereits archiviert'
-                      : 'Vorheriges SiP wird automatisch archiviert'}
-                  </span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewSessionModal(false)}
-                className="p-1.5 rounded-lg text-graphite-400 hover:text-fg hover:bg-graphite-800 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleConfirmNewSession}
-              className="flex-1 flex flex-col min-h-0 overflow-hidden"
+      {loading ? (
+        <p className="text-muted">Das Archiv wird geladen …</p>
+      ) : archives.length === 0 ? (
+        <p className="text-muted">Noch keine archivierten Sitzungen.</p>
+      ) : (
+        <ul className="rounded-lg border border-line bg-panel">
+          {archives.map((item) => (
+            <li
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-line px-4 py-3 last:border-b-0"
             >
-              <div className="flex-1 overflow-y-auto pr-1 sm:pr-2 space-y-4">
-                {isCurrentSessionAlreadyArchived ? (
-                  <div className="p-3.5 rounded-lg bg-ok/10 border border-ok text-sm text-ok flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-ok shrink-0 mt-0.5" />
-                    <span>
-                      Das bisherige SiP <strong>„{currentSession.title}“</strong> wurde bereits
-                      gesichert. Es ist keine neuerliche Archivierung erforderlich.
-                    </span>
-                  </div>
-                ) : (
-                  <div className="p-3.5 rounded-lg bg-raised border border-control text-sm text-fg flex items-start gap-2.5">
-                    <AlertTriangle className="w-4 h-4 text-fg shrink-0 mt-0.5" />
-                    <span>
-                      Das derzeitige SiP <strong>„{currentSession.title}“</strong> wird mit allen
-                      Claims, eingereichten Anträgen und Protokolleinträgen automatisch im Archiv
-                      gesichert.
-                    </span>
-                  </div>
-                )}
+              <div className="min-w-0 flex-1 basis-72">
+                <p className="text-[17px] font-semibold wrap-anywhere">{item.sessionTitle}</p>
+                <p className="text-[15px] text-muted">
+                  {new Date(item.archivedAt).toLocaleDateString('de-AT')}, von {item.archivedBy}.
+                  Anträge: {item.antraegeCount}, Protokolleinträge: {item.activityCount}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setInspectingArchive(item)}>Anschauen</Button>
+                <Button onClick={() => downloadSipProtocol(item.sessionData)}>Protokoll</Button>
+                <Button variant="no" onClick={() => void handleDelete(item.id, item.sessionTitle)}>
+                  Löschen
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-                {/* Titel des neuen SiP */}
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-sm font-bold text-graphite-300 uppercase tracking-wider">
-                      Name des neuen SiP:
-                    </label>
-                    <span className="text-sm text-fg font-medium">
-                      (Standard: 2 SiPs pro Schuljahr)
-                    </span>
-                  </div>
+      {showNewSessionModal && (
+        <Modal
+          title="Neue Sitzung starten"
+          maxWidth="4xl"
+          onClose={() => {
+            // Während des Speicherns oder Einlesens nicht schließen
+            if (!isSubmitting && !isProcessingFiles) setShowNewSessionModal(false);
+          }}
+        >
+          <form onSubmit={handleConfirmNewSession} className="flex flex-col gap-5">
+            <Notice>
+              {isCurrentSessionAlreadyArchived
+                ? `„${currentSession.title}“ ist schon im Archiv gespeichert.`
+                : `„${currentSession.title}“ wird zuerst mit allen Claims, Anträgen und dem Protokoll im Archiv gespeichert.`}
+            </Notice>
+
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-72">
+                <Field label="Name der neuen Sitzung">
                   <input
                     type="text"
                     required
                     value={newSessionTitle}
                     onChange={(e) => setNewSessionTitle(e.target.value)}
-                    placeholder="z.B. 1. Schüler:innenparlament (SiP) 2025/26"
-                    className="w-full px-4 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-control"
+                    className={fieldClass}
                   />
-                  <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                    <span className="text-sm text-graphite-400">Vorschlag:</span>
-                    <button
-                      type="button"
-                      onClick={() => setNewSessionTitle(getNextSipTitle(currentSession.title))}
-                      className="px-2.5 py-0.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-fg text-sm font-bold transition cursor-pointer border border-graphite-700"
-                    >
-                      {getNextSipTitle(currentSession.title)}
-                    </button>
-                  </div>
+                </Field>
+              </div>
+              <Button
+                className="min-h-12"
+                title={getNextSipTitle(currentSession.title)}
+                onClick={() => setNewSessionTitle(getNextSipTitle(currentSession.title))}
+              >
+                Vorschlag übernehmen
+              </Button>
+            </div>
+
+            {importSourceMode === 'local' && (
+              <section className="flex flex-col gap-3">
+                <h3 className="text-[17px] font-semibold">Unterlagen (freiwillig)</h3>
+                <UploadRow
+                  label="Antragsmappe (PDF)"
+                  selected={localAntragsmappeFile?.name}
+                  onRemove={() => {
+                    setLocalAntragsmappeFile(null);
+                    setImportResult(null);
+                  }}
+                >
+                  <FileInput
+                    label="Antragsmappe auswählen"
+                    accept=".pdf"
+                    onSelect={(file) => {
+                      setLocalAntragsmappeFile(file);
+                      setImportResult(null);
+                    }}
+                  />
+                </UploadRow>
+                <UploadRow
+                  label="Strategie (Word-Dateien)"
+                  selected={
+                    localStrategieFiles.length > 0
+                      ? `${localStrategieFolderName || 'Strategie'} (${localStrategieFiles.length})`
+                      : undefined
+                  }
+                  onRemove={() => {
+                    setLocalStrategieFiles([]);
+                    setLocalStrategieFolderName('');
+                    setImportResult(null);
+                  }}
+                >
+                  <input
+                    ref={folderInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      const wordFiles = files.filter((f) => {
+                        const n = f.name.toLowerCase();
+                        return (
+                          (n.endsWith('.docx') || n.endsWith('.doc')) &&
+                          !f.name.startsWith('~$') &&
+                          !f.name.startsWith('.')
+                        );
+                      });
+                      if (wordFiles.length > 0) {
+                        setLocalStrategieFiles(wordFiles);
+                        const folder =
+                          files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
+                        setLocalStrategieFolderName(folder);
+                        setImportResult(null);
+                      } else if (files.length > 0) {
+                        alert('Keine .docx Word-Dateien im gewählten Ordner gefunden.');
+                      }
+                    }}
+                  />
+                  <input
+                    ref={filesInputRef}
+                    type="file"
+                    multiple
+                    accept=".docx,.doc,.txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []).filter(
+                        (f) => !f.name.startsWith('~$') && !f.name.startsWith('.'),
+                      );
+                      if (files.length > 0) {
+                        setLocalStrategieFiles(files);
+                        setLocalStrategieFolderName(`${files.length} Word-Dateien`);
+                        setImportResult(null);
+                      }
+                    }}
+                  />
+                  <Button onClick={() => folderInputRef.current?.click()}>Ordner auswählen</Button>
+                  <Button onClick={() => filesInputRef.current?.click()}>Dateien auswählen</Button>
+                </UploadRow>
+                <UploadRow
+                  label="Geschäftsordnung (PDF)"
+                  selected={localGoFile?.name}
+                  onRemove={() => {
+                    setLocalGoFile(null);
+                    setImportResult(null);
+                  }}
+                >
+                  <FileInput
+                    label="Geschäftsordnung auswählen"
+                    accept=".pdf,application/pdf"
+                    onSelect={(file) => {
+                      setLocalGoFile(file);
+                      setImportResult(null);
+                    }}
+                  />
+                </UploadRow>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="min-w-0 flex-1 basis-64 text-[15px] text-muted">
+                    Die Dateien werden in deinem Browser eingelesen. Danach kannst du die Zuordnung
+                    prüfen. Gespeichert werden sie erst, wenn du die Sitzung startest.
+                  </p>
+                  <Button
+                    isLoading={isProcessingFiles}
+                    disabled={
+                      !localAntragsmappeFile && !localGoFile && localStrategieFiles.length === 0
+                    }
+                    onClick={() => void handleAnalyzeLocalFiles()}
+                  >
+                    Einlesen und prüfen
+                  </Button>
                 </div>
+              </section>
+            )}
 
-                {/* Import-Modus Auswahl: Lokaler Upload vs Google Drive */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-sm font-bold text-graphite-300 uppercase tracking-wider">
-                      Antragsmappe & Strategie importieren:
-                    </label>
-                    <div className="flex rounded-lg bg-graphite-950 p-1 border border-graphite-800">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImportSourceMode('local');
-                          setImportResult(null);
-                          setPendingHauptantraege([]);
-                          setPendingNebenantraege([]);
-                        }}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition cursor-pointer ${
-                          importSourceMode === 'local'
-                            ? 'bg-accent-500 text-graphite-950'
-                            : 'text-graphite-400 hover:text-fg'
-                        }`}
-                      >
-                        <HardDrive className="w-3.5 h-3.5" />
-                        <span>Lokaler Upload</span>
-                      </button>
-                    </div>
-                  </div>
+            {isProcessingFiles && importProgress && (
+              <div role="status" className="flex flex-col gap-2">
+                <p className="wrap-anywhere">{importProgress.statusText}</p>
+                <progress
+                  value={importProgress.percent}
+                  max={100}
+                  aria-label="Fortschritt"
+                  className="w-full"
+                />
+              </div>
+            )}
 
-                  {/* 1. LOKALER UPLOAD */}
-                  {importSourceMode === 'local' && (
-                    <div className="p-4 rounded-lg bg-page border border-line space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <HardDrive className="w-4 h-4 text-fg" />
-                          <span className="text-sm font-bold uppercase tracking-wider text-fg">
-                            Direkter Datei-Upload vom Computer (im Backend gespeichert)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {/* Box 1: Antragsmappe PDF */}
-                        <div className="p-3.5 rounded-lg bg-graphite-900/90 border border-graphite-800 flex flex-col justify-between gap-2.5">
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-sm font-bold text-fg flex items-center gap-1.5">
-                                <FileText className="w-4 h-4 text-fg" />
-                                <span>1. SiP Antragsmappe (.pdf)</span>
-                              </span>
-                              {localAntragsmappeFile && (
-                                <span className="text-sm bg-ok/10 text-ok border border-ok px-2 py-0.5 rounded-md font-bold">
-                                  Bereit
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-sm text-graphite-400 leading-relaxed">
-                              Offizielle Antragsmappe als PDF. Die Geschäftsordnung (GO) am Ende
-                              wird automatisch ignoriert.
-                            </p>
-                          </div>
-
-                          {localAntragsmappeFile ? (
-                            <div className="p-2.5 rounded-lg bg-graphite-950 border border-ok flex items-center justify-between gap-2">
-                              <div className="truncate min-w-0">
-                                <span className="text-sm font-bold text-ok block truncate">
-                                  📄 {localAntragsmappeFile.name}
-                                </span>
-                                <span className="text-sm text-graphite-400">
-                                  {(localAntragsmappeFile.size / 1024 / 1024).toFixed(2)} MB
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setLocalAntragsmappeFile(null);
-                                  setImportResult(null);
-                                }}
-                                className="p-1 rounded-lg text-graphite-400 hover:text-no hover:bg-graphite-900 cursor-pointer"
-                                title="Datei entfernen"
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ) : (
-                            <label className="flex flex-col items-center justify-center border border-dashed border-control hover:border-accent-400 bg-graphite-950/70 hover:bg-graphite-950 rounded-lg p-3 cursor-pointer transition group">
-                              <FileUp className="w-5 h-5 text-fg mb-1 group-hover:scale-110 transition-transform" />
-                              <span className="text-sm font-bold text-graphite-200">
-                                Antragsmappe auswählen
-                              </span>
-                              <span className="text-sm text-graphite-400">
-                                Klicken zum Durchsuchen (.pdf)
-                              </span>
-                              <input
-                                type="file"
-                                accept=".pdf"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) {
-                                    setLocalAntragsmappeFile(file);
-                                    setImportResult(null);
-                                  }
-                                }}
-                              />
-                            </label>
-                          )}
-                        </div>
-
-                        {/* Box 2: Strategieordner DOCX */}
-                        <div className="p-3.5 rounded-lg bg-graphite-900/90 border border-graphite-800 flex flex-col justify-between gap-2.5">
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-sm font-bold text-fg flex items-center gap-1.5">
-                                <FolderOpen className="w-4 h-4 text-fg" />
-                                <span>2. Strategieordner (.docx)</span>
-                              </span>
-                              {localStrategieFiles.length > 0 && (
-                                <span className="text-sm bg-raised text-fg border border-control px-2 py-0.5 rounded-md font-bold">
-                                  {localStrategieFiles.length} Datei(en)
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-sm text-graphite-400 leading-relaxed">
-                              Wähle den Ordner „Strategie“ als Ganzes oder markiere mehrere
-                              Word-Dateien.
-                            </p>
-                          </div>
-
-                          {localStrategieFiles.length > 0 ? (
-                            <div className="p-2.5 rounded-lg bg-graphite-950 border border-control flex items-center justify-between gap-2">
-                              <div className="truncate min-w-0">
-                                <span className="text-sm font-bold text-fg block truncate">
-                                  📁 {localStrategieFolderName || 'Strategieordner'}
-                                </span>
-                                <span className="text-sm text-graphite-400">
-                                  {localStrategieFiles.length} Word-Dateien erkannt
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setLocalStrategieFiles([]);
-                                  setLocalStrategieFolderName('');
-                                  setImportResult(null);
-                                }}
-                                className="p-1 rounded-lg text-graphite-400 hover:text-no hover:bg-graphite-900 cursor-pointer"
-                                title="Dateien entfernen"
-                              >
-                                <X className="w-4 h-4" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex gap-2">
-                              <input
-                                ref={folderInputRef}
-                                type="file"
-                                multiple
-                                className="hidden"
-                                onChange={(e) => {
-                                  const files = Array.from(e.target.files || []);
-                                  const wordFiles = files.filter((f) => {
-                                    const n = f.name.toLowerCase();
-                                    return (
-                                      (n.endsWith('.docx') || n.endsWith('.doc')) &&
-                                      !f.name.startsWith('~$') &&
-                                      !f.name.startsWith('.')
-                                    );
-                                  });
-                                  if (wordFiles.length > 0) {
-                                    setLocalStrategieFiles(wordFiles);
-                                    const folder =
-                                      files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
-                                    setLocalStrategieFolderName(folder);
-                                    setImportResult(null);
-                                  } else if (files.length > 0) {
-                                    alert('Keine .docx Word-Dateien im gewählten Ordner gefunden.');
-                                  }
-                                }}
-                              />
-                              <input
-                                ref={filesInputRef}
-                                type="file"
-                                multiple
-                                accept=".docx,.doc,.txt"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const files = Array.from(e.target.files || []).filter(
-                                    (f) => !f.name.startsWith('~$') && !f.name.startsWith('.'),
-                                  );
-                                  if (files.length > 0) {
-                                    setLocalStrategieFiles(files);
-                                    setLocalStrategieFolderName(`${files.length} Word-Dateien`);
-                                    setImportResult(null);
-                                  }
-                                }}
-                              />
-
-                              <button
-                                type="button"
-                                onClick={() => folderInputRef.current?.click()}
-                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-control hover:border-control bg-graphite-950/70 hover:bg-graphite-950 rounded-lg p-3 cursor-pointer transition group"
-                              >
-                                <FolderOpen className="w-5 h-5 text-fg mb-1 group-hover:scale-110 transition-transform" />
-                                <span className="text-sm font-bold text-graphite-200">
-                                  Ordner auswählen
-                                </span>
-                                <span className="text-sm text-graphite-400">Ganzer Ordner</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => filesInputRef.current?.click()}
-                                className="flex-1 flex flex-col items-center justify-center border border-dashed border-graphite-700 hover:border-graphite-500 bg-graphite-950/70 hover:bg-graphite-950 rounded-lg p-3 cursor-pointer transition group"
-                              >
-                                <FileUp className="w-5 h-5 text-graphite-400 mb-1 group-hover:scale-110 transition-transform" />
-                                <span className="text-sm font-bold text-graphite-300">
-                                  Dateien wählen
-                                </span>
-                                <span className="text-sm text-graphite-400">Einzelne .docx</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      <div className="rounded-lg border border-ok bg-graphite-900/90 p-3.5">
-                        <div className="mb-2 text-sm font-bold text-fg">
-                          Geschäftsordnung (GO, PDF)
-                        </div>
-
-                        {localGoFile ? (
-                          <div className="flex items-center justify-between gap-2 rounded-lg border border-ok bg-graphite-950 p-2.5">
-                            <span className="truncate text-sm text-ok">
-                              {localGoFile.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLocalGoFile(null);
-                                setImportResult(null);
-                              }}
-                              className="rounded-lg p-1 text-graphite-400 hover:bg-graphite-900 hover:text-no"
-                              aria-label="GO-Datei entfernen"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <input
-                            type="file"
-                            accept=".pdf,application/pdf"
-                            onChange={(event) => {
-                              const file = event.target.files?.[0];
-                              if (file) {
-                                setLocalGoFile(file);
-                                setImportResult(null);
-                              }
-                              event.target.value = '';
-                            }}
-                            className="block w-full text-sm text-graphite-300 file:mr-3 file:rounded-lg file:border-0 file:bg-ok/10 file:px-3 file:py-2 file:text-ok"
-                          />
-                        )}
-                      </div>
-                      {/* Analyse Button */}
-                      <div className="flex items-center justify-between pt-1">
-                        <p className="text-sm text-graphite-400">
-                          Dateien werden im Browser analysiert & anschließend sicher im
-                          PocketBase-Server gespeichert.
-                        </p>
-                        <button
-                          type="button"
-                          disabled={
-                            isProcessingFiles ||
-                            (!localAntragsmappeFile &&
-                              !localGoFile &&
-                              localStrategieFiles.length === 0)
+            {importResult && !isProcessingFiles && (
+                <StrategyMatchingReviewTable
+                  hauptantraege={pendingHauptantraege}
+                  nebenantraege={pendingNebenantraege}
+                  onChange={({ hauptantraege: nextH, nebenantraege: nextN, finalMotions }) => {
+                    setPendingHauptantraege(nextH);
+                    setPendingNebenantraege(nextN);
+                    setImportResult((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            hauptantraege: nextH,
+                            nebenantraege: nextN,
+                            antraege: finalMotions,
                           }
-                          onClick={handleAnalyzeLocalFiles}
-                          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-40 text-on-accent font-bold text-sm transition cursor-pointer shrink-0"
-                        >
-                          <Sparkles className="w-4 h-4" />
-                          <span>
-                            {isProcessingFiles ? 'Analysiere...' : 'Dateien analysieren & prüfen'}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                        : prev,
+                    );
+                  }}
+                />
+            )}
 
-                  {/* Gemeinsamer Ladebalken während Analyse / Upload */}
-                  {isProcessingFiles && importProgress && (
-                    <div className="p-4 rounded-lg bg-graphite-900/90 border border-control space-y-2.5 animate-in fade-in">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="font-bold text-fg flex items-center gap-1.5">
-                          <Sparkles className="w-4 h-4 text-fg animate-spin" />
-                          <span>
-                            {importProgress.currentMotionNumber
-                              ? `Lade Antrag ${importProgress.currentMotionNumber} von ${importProgress.totalMotions}...`
-                              : 'Verarbeitung läuft...'}
-                          </span>
-                        </span>
-                        <span className="font-mono font-bold text-fg bg-graphite-950 px-2 py-0.5 rounded-lg border border-control">
-                          {importProgress.percent}%
-                        </span>
-                      </div>
-
-                      <div className="w-full bg-graphite-950 rounded-full h-3 overflow-hidden border border-graphite-800 p-0.5">
-                        <div
-                          className="bg-accent-500 h-full rounded-full transition-all duration-200 ease-out"
-                          style={{ width: `${importProgress.percent}%` }}
-                        />
-                      </div>
-
-                      <p
-                        className="text-sm text-graphite-300 truncate"
-                        title={importProgress.statusText}
-                      >
-                        {importProgress.statusText}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Erfolgsmeldung & Interaktive Zuordnungs-Vorschau nach Upload / Analyse */}
-                  {importResult && !isProcessingFiles && (
-                    <div className="space-y-3.5 animate-in fade-in">
-                      <StrategyMatchingReviewTable
-                        hauptantraege={pendingHauptantraege}
-                        nebenantraege={pendingNebenantraege}
-                        onChange={({ hauptantraege: nextH, nebenantraege: nextN, finalMotions }) => {
-                          setPendingHauptantraege(nextH);
-                          setPendingNebenantraege(nextN);
-                          setImportResult((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  hauptantraege: nextH,
-                                  nebenantraege: nextN,
-                                  antraege: finalMotions,
-                                }
-                              : prev,
-                          );
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 mt-3 border-t border-graphite-800 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowNewSessionModal(false)}
-                  className="px-4 py-2 text-sm font-semibold text-graphite-400 hover:text-fg cursor-pointer"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
-                >
-                  {isSubmitting
-                    ? 'Wird initialisiert...'
-                    : isCurrentSessionAlreadyArchived
-                      ? 'Neues SiP initialisieren'
-                      : 'Altes SiP archivieren & Neues starten'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button disabled={isSubmitting} onClick={() => setShowNewSessionModal(false)}>
+                Abbrechen
+              </Button>
+              <Button type="submit" variant="primary" isLoading={isSubmitting}>
+                {isCurrentSessionAlreadyArchived
+                  ? 'Neue Sitzung starten'
+                  : 'Archivieren und neue Sitzung starten'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
-      {/* Modal: Archivierte Sitzung ansehen */}
       <ArchivedSessionInspectorModal
         archive={inspectingArchive}
         onClose={() => setInspectingArchive(null)}
       />
     </div>
+  );
+};
+
+const UploadRow: React.FC<{
+  label: string;
+  selected?: string;
+  onRemove: () => void;
+  children: React.ReactNode;
+}> = ({ label, selected, onRemove, children }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-page p-3">
+    <div className="min-w-0 flex-1 basis-60">
+      <p className="font-medium">{label}</p>
+      <p className="text-[15px] text-muted wrap-anywhere">
+        {selected ? `Ausgewählt: ${selected}` : 'Nichts ausgewählt'}
+      </p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {selected ? <Button onClick={onRemove}>Entfernen</Button> : children}
+    </div>
+  </div>
+);
+
+const FileInput: React.FC<{
+  label: string;
+  accept: string;
+  onSelect: (file: File) => void;
+}> = ({ label, accept, onSelect }) => {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={ref}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onSelect(file);
+          e.target.value = '';
+        }}
+      />
+      <Button aria-label={label} onClick={() => ref.current?.click()}>
+        Datei auswählen
+      </Button>
+    </>
   );
 };

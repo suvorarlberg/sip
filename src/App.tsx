@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
-import { LogOut, Wrench, Loader2, Moon, Sun } from 'lucide-react';
+import { Gavel, LogOut, Wrench, Loader2, Moon, Sun, Users } from 'lucide-react';
 import {
   AppSettings,
   DEFAULT_SIP_SETTINGS,
@@ -310,8 +310,18 @@ export const App: React.FC = () => {
             </Button>
           )}
           {canAccessAdminDashboard && (
-            <Button onClick={handleAdminButtonClick}>
-              {currentView === 'admin' ? 'Zur Sitzung' : 'Admin & Konten'}
+            <Button
+              onClick={handleAdminButtonClick}
+              aria-label={currentView === 'admin' ? 'Zur Sitzung' : 'Admin & Konten'}
+            >
+              {currentView === 'admin' ? (
+                <Gavel className="h-4 w-4 sm:hidden" aria-hidden="true" />
+              ) : (
+                <Users className="h-4 w-4 sm:hidden" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {currentView === 'admin' ? 'Zur Sitzung' : 'Admin & Konten'}
+              </span>
             </Button>
           )}
           <Button
