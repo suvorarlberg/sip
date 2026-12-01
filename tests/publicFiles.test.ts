@@ -1,0 +1,49 @@
+import './setup';
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+
+function listFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const file = path.join(dir, name);
+    return statSync(file).isDirectory() ? listFiles(file) : [file];
+  });
+}
+
+// Das Repo und alles in `src/` und `public/` sind öffentlich.
+describe('Keine internen Daten veröffentlichen', () => {
+  it('enthält in public/ nur Bilder und die Dateien für GitHub Pages', () => {
+    const unexpected = listFiles('public').filter(
+      (f) => !/\.(png|svg)$/.test(f) && !/(CNAME|\.nojekyll|\.DS_Store)$/.test(f),
+    );
+    assert.deepEqual(unexpected, []);
+  });
+
+  it('enthält im Code keine Passwort-Hashes und keine Links zu Drive-Ordnern', () => {
+    const found = listFiles('src')
+      .filter((f) => /\.(ts|tsx|css)$/.test(f))
+      .filter((f) =>
+        /sha256:[0-9a-f]{64}|drive\.google\.com\/drive\/folders\/[\w-]{15,}/.test(readFileSync(f, 'utf8')),
+      );
+    assert.deepEqual(found, []);
+  });
+
+  it('startet ohne echte Anträge, Notizen oder Links', async () => {
+    const { DEFAULT_SIP_SESSION: start } = await import('../src/sip/types');
+    assert.deepEqual(start.antraege, []);
+    assert.equal(start.strategyNotes, '');
+    assert.equal(start.driveFolderUrl, '');
+  });
+
+  it('schützt den privaten Ordner vor dem Hochladen', () => {
+    assert.match(readFileSync('.gitignore', 'utf8'), /^\/privat\/$/m);
+    assert.equal(existsSync('docs'), false);
+  });
+
+  it('zeigt schon vor dem Laden der App Anthrazit statt Blau', () => {
+    const html = readFileSync('index.html', 'utf8');
+    assert.match(html, /<body[^>]*background-color: #232426/);
+    assert.doesNotMatch(html, /slate-/);
+  });
+});

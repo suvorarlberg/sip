@@ -33,6 +33,10 @@ jobs:
       - name: Install Dependencies
         run: npm ci || npm install
 
+      # Schlägt ein Test fehl, wird nichts veröffentlicht
+      - name: Run Tests
+        run: npm test
+
       - name: Build Web App
         run: npm run build
 

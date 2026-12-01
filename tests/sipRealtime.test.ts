@@ -1,0 +1,147 @@
+import { fakeToken, useFakeServer, wait } from './setup';
+import assert from 'node:assert/strict';
+import { after, beforeEach, describe, it } from 'node:test';
+import { pb } from '../src/utils/pocketbaseSync';
+import { sipRealtime } from '../src/sip/sipRealtime';
+
+const LIVE = 'siplivestate000';
+const PENDING = 'sip_pending_session_sync_v1';
+const START = '2026-01-01T00:00:00.000Z';
+const vote = { type: 'KEINE', note: '', updatedAt: START, updatedBy: 'x', isPublished: false };
+const motion = (id: string, extra = {}) => ({
+  id, type: 'HAUPTANTRAG', title: id, content: '', author: 'x', isPreFab: false,
+  status: 'approved', createdAt: START, ...extra,
+});
+
+let rows: Record<string, any>;
+let version = 0;
+let delay = 0;
+let failSaves = 0;
+const nextUpdated = () => `2026-01-01 00:00:${String(++version).padStart(2, '0')}.000Z`;
+
+function startServer() {
+  useFakeServer(async (req) => {
+    await wait(delay);
+    // Wie auf dem echten Server: Neue Datensätze darf nur der Superuser anlegen
+    if (req.method === 'POST') return { status: 403, body: { status: 403 } };
+    const id = req.path.split('/records/')[1];
+    if (!id) return { status: 200, body: { items: Object.values(rows).map((r) => ({ id: r.id, updated: r.updated })) } };
+    if (!rows[id]) return { status: 404, body: { status: 404 } };
+    if (req.method === 'PATCH') {
+      if (failSaves > 0) {
+        failSaves--;
+        return { status: 500, body: { status: 500 } };
+      }
+      const base = req.headers.get('X-SiP-Base');
+      if (!base) return { status: 428, body: { status: 428 } };
+      if (base !== rows[id].updated) return { status: 409, body: { status: 409 } };
+      rows[id] = { ...rows[id], payload: req.body.payload, updated: nextUpdated() };
+    }
+    return { status: 200, body: structuredClone(rows[id]) };
+  });
+}
+
+const service = sipRealtime as any;
+const live = () => rows[LIVE].payload;
+
+describe('Live-Synchronisation', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delay = 0;
+    failSaves = 0;
+    const antraege = [motion('a1'), motion('a2'), motion('n1', { type: 'AAA', parentAntragId: 'a1' })];
+    const session = {
+      id: 's1', title: 'Test', strategyNotes: '', driveFolderUrl: '', activeAntragId: 'a1',
+      voteRecommendation: vote, antraege, memes: [], directMessages: [], activeDirectMessage: null,
+      activityLog: [], uploadedDocuments: [], updatedAt: START,
+    };
+    rows = {
+      currentsession0: { id: 'currentsession0', payload: session, updated: nextUpdated() },
+      [LIVE]: {
+        id: LIVE, updated: nextUpdated(),
+        payload: {
+          sessionId: 's1', title: 'Test', activeAntragId: 'a1', voteRecommendation: vote,
+          motionPatches: {}, customAntraege: [], deletedAntragIds: [], memes: [],
+          directMessages: [], activityLog: [], updatedAt: START,
+        },
+      },
+    };
+    pb.authStore.save(fakeToken('u1'), { id: 'u1', collectionName: 'users' } as any);
+    // Gerät auf den Serverstand setzen
+    clearTimeout(service.fullSessionSyncTimer);
+    Object.assign(service, {
+      currentSession: structuredClone(session), fullSessionSyncTimer: null, lastLocalMutationAt: 0,
+      lastKnownLiveServerUpdated: rows[LIVE].updated,
+      lastKnownSessionServerUpdated: rows.currentsession0.updated,
+      syncedBaseOverlay: structuredClone(live()), latestLiveOverlay: structuredClone(live()),
+      pendingLiveOverlay: null, isSyncingLiveOverlay: false, isSyncingToSupabase: false,
+      liveSyncFailures: 0, nextLiveSyncRetryAt: 0, fullChangeCount: 0, savedFullChangeCount: 0,
+    });
+    service.deletedAntragIds.clear();
+    startServer();
+  });
+
+  after(() => clearTimeout(service.fullSessionSyncTimer));
+
+  it('verliert keine zweite Änderung während eines langsamen Speicherns', async () => {
+    delay = 40;
+    const first = sipRealtime.decideAntrag('a1', 'ANGENOMMEN');
+    await wait(10);
+    await sipRealtime.undoDecision('a1', 'Test');
+    await first;
+    assert.equal(live().motionPatches.a1?.plenumResult ?? null, null);
+    assert.equal(localStorage.getItem(PENDING), null);
+  });
+
+  it('führt bei einem Konflikt beide Änderungen zusammen', async () => {
+    delay = 30;
+    const save = sipRealtime.claimAntrag('n1', 'Mia');
+    await wait(45);
+    // Ein anderes Gerät speichert zwischen Laden und Speichern
+    rows[LIVE] = {
+      ...rows[LIVE], updated: nextUpdated(),
+      payload: { ...live(), activeAntragId: 'a2', updatedAt: '2026-01-01T00:00:01.000Z' },
+    };
+    await save;
+    assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+    assert.equal(live().activeAntragId, 'a2');
+    assert.equal(sipRealtime.getSession().activeAntragId, 'a2');
+  });
+
+  it('merkt sich fehlgeschlagene Änderungen und holt sie nach', async () => {
+    failSaves = 2; // direkter Versuch und Ersatzversuch
+    await sipRealtime.claimAntrag('n1', 'Mia');
+    assert.equal(live().motionPatches.n1, undefined);
+    assert.ok(localStorage.getItem(PENDING));
+    Object.assign(service, { nextLiveSyncRetryAt: 0, lastLocalMutationAt: 0 });
+    await service.pollCloudChanges();
+    assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+    assert.equal(localStorage.getItem(PENDING), null);
+  });
+
+  it('überschreibt die laufende Sitzung nie mit dem leeren Startzustand', async () => {
+    Object.assign(service, {
+      currentSession: { ...service.currentSession, id: 'currentsession0', activeAntragId: null, antraege: [motion('zu-frueh')] },
+      syncedBaseOverlay: null, lastKnownLiveServerUpdated: '', lastKnownSessionServerUpdated: '',
+    });
+    await sipRealtime.claimAntrag('zu-frueh', 'Mia');
+    await wait(400);
+    assert.equal(live().sessionId, 's1');
+    assert.equal(live().activeAntragId, 'a1');
+    assert.equal(rows.currentsession0.payload.id, 's1');
+    assert.equal(rows.currentsession0.payload.antraege.length, 3);
+  });
+
+  it('schließt automatisch nur den erwarteten Antrag', async () => {
+    await sipRealtime.clearActiveAntrag(undefined, 'a2');
+    assert.equal(sipRealtime.getSession().activeAntragId, 'a1');
+    await sipRealtime.clearActiveAntrag(undefined, 'a1');
+    assert.equal(live().activeAntragId, null);
+  });
+
+  it('lässt die Sitzung stehen, wenn das Archivieren fehlschlägt', async () => {
+    await assert.rejects(sipRealtime.archiveAndClearCurrentSession());
+    assert.equal(sipRealtime.getSession().id, 's1');
+    assert.equal(sipRealtime.getSession().antraege.length, 3);
+  });
+});
