@@ -1,8 +1,8 @@
 # Server-Dateien für PocketBase (v0.40.6): 2FA und Speicherprüfung
 
 > Am 1.12.2026 lokal mit PocketBase v0.40.6 (macOS) getestet: 2FA mit vorhandenen Daten (54 Prüfungen),
-> vorläufige Passwörter (43 Prüfungen) und der Weg zurück zur vorherigen 2FA-Version. Auf dem echten Server
-> läuft bisher die Version vom 30.11.2026. Vor jedem PocketBase-Update erneut testen.
+> vorläufige Passwörter (43 Prüfungen) und der Weg zurück zur vorherigen 2FA-Version. Seit 1.12.2026 laufen
+> alle hier beschriebenen Teile auch auf dem echten Server. Vor jedem PocketBase-Update erneut testen.
 
 ## Inhalt
 
@@ -35,7 +35,7 @@ Bis die neue App online ist, klappt die Anmeldung mit den vorhandenen Passwörte
 einrichten“ klappt noch nicht. **Bis dahin keine Passwörter für Mitglieder oder Strategieführung setzen und
 keine Konten für sie anlegen:** Die alte App kann den Passwortwechsel nicht anzeigen, und sie kämen nicht hinein.
 
-## Rechte für Mitglieder und Gäste (noch nicht installieren)
+## Rechte für Mitglieder und Gäste (seit 1.12.2026 eingebaut)
 
 Gehört zu `sip_rights.pb.js`, `sip_rights_lib.js`, `sip_rights_store.js` und `1796137200_sip_rights.js`.
 Admin und Strategieführung arbeiten mit `sip_state`. Mitglieder und Gäste lesen nur die gefilterten Daten in
