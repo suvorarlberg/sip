@@ -95,6 +95,16 @@
     color: var(--color-fg);
   }
 
+  /* Überall groß genug zum Tippen */
+  button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  select,
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']) {
+    min-height: 2.75rem;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-fg);
     outline-offset: 2px;
@@ -104,6 +114,13 @@
     background-color: var(--color-accent-500);
     color: var(--color-on-accent);
   }
+}
+
+/* Ab 16 Pixeln vergrößert das iPhone die Seite beim Tippen nicht von selbst (bewusst ohne @layer) */
+input,
+select,
+textarea {
+  font-size: 1rem;
 }
 
 /* Custom scrollbar */

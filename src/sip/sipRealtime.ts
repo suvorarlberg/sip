@@ -382,7 +382,7 @@ class SipRealtimeService {
         'Antrag';
       this.triggerNotification({
         id: `claim_lost_${lost.antragId}_${lost.lostBy}`,
-        title: '⚠️ Claim bereits vergeben',
+        title: 'Claim bereits vergeben',
         message: `"${title}" wurde gleichzeitig von ${lost.wonBy} geclaimed und geht an ${lost.wonBy}. Der Claim von ${lost.lostBy} wurde nicht übernommen.`,
         type: 'claim',
         timestamp: new Date().toISOString(),
@@ -774,8 +774,8 @@ class SipRealtimeService {
           if (!oldA || oldA.claimedBy !== newA.claimedBy) {
             const claimNotif: SipNotification = {
               id: `claim_${newA.id}_${newA.claimedBy}`,
-              title: '📢 Antrag geclaimed!',
-              message: `${newA.claimedBy} hat "${newA.title}" geclaimed.`,
+              title: 'Antrag geclaimt',
+              message: `${newA.claimedBy} hat "${newA.title}" geclaimt.`,
               type: 'claim',
               timestamp: new Date().toISOString(),
               antragId: newA.id,
@@ -801,7 +801,7 @@ class SipRealtimeService {
       ) {
         const voteNotif: SipNotification = {
           id: `vote_${newRec.updatedAt || Date.now()}_${newRec.type}`,
-          title: `🗳️ Abstimmungsempfehlung: ${newRec.type}`,
+          title: `Abstimmungsempfehlung: ${newRec.type}`,
           message: newRec.note
             ? `Empfehlung: ${newRec.type} – ${newRec.note}`
             : `Empfehlung: ${newRec.type}`,
@@ -824,7 +824,7 @@ class SipRealtimeService {
           if (!oldCustomIds.has(newCustom.id)) {
             const submitNotif: SipNotification = {
               id: `submit_${newCustom.id}`,
-              title: '📝 Neuer Nebenantrag eingereicht',
+              title: 'Neuer Nebenantrag eingereicht',
               message: `${newCustom.author} hat einen neuen Antrag eingereicht: "${newCustom.title}"`,
               type: 'motion',
               timestamp: new Date().toISOString(),
@@ -844,8 +844,8 @@ class SipRealtimeService {
               id: `decision_${newA.id}_${newA.plenumResult}`,
               title:
                 newA.plenumResult === 'ANGENOMMEN'
-                  ? '🎉 Antrag angenommen!'
-                  : '❌ Antrag abgelehnt',
+                  ? 'Antrag angenommen!'
+                  : 'Antrag abgelehnt',
               message: `Antrag "${newA.title}" wurde vom Plenum ${newA.plenumResult === 'ANGENOMMEN' ? 'angenommen' : 'abgelehnt'}.`,
               type: newA.plenumResult === 'ANGENOMMEN' ? 'vote' : 'system',
               timestamp: new Date().toISOString(),
@@ -865,7 +865,7 @@ class SipRealtimeService {
       this.triggerDirectMessagePopup(newDirectMsg);
       const dmNotif: SipNotification = {
         id: `dm_${newDirectMsg.id}_${newDirectMsg.publishedAt || Date.now()}`,
-        title: `📢 ${newDirectMsg.title || 'Direktnachricht der Strategieführung'}`,
+        title: `${newDirectMsg.title || 'Direktnachricht der Strategieführung'}`,
         message: newDirectMsg.content,
         type: 'system',
         timestamp: new Date().toISOString(),
@@ -879,7 +879,7 @@ class SipRealtimeService {
         this.triggerBlurPopup(newlyActiveAntrag);
         const activeNotif: SipNotification = {
           id: `notif_${Date.now()}`,
-          title: '🚨 Neuer Antrag aufgerufen!',
+          title: 'Neuer Antrag aufgerufen!',
           message: `${newlyActiveAntrag.title} wird jetzt im Parlament verhandelt.`,
           type: 'motion',
           timestamp: new Date().toISOString(),
@@ -1031,7 +1031,7 @@ class SipRealtimeService {
     } catch (err: any) {
       this.triggerNotification({
         id: `action_failed_${Date.now()}`,
-        title: '⚠️ Nicht gespeichert',
+        title: 'Nicht gespeichert',
         message: err.message,
         type: 'system',
         timestamp: new Date().toISOString(),
@@ -1364,7 +1364,7 @@ class SipRealtimeService {
         this.triggerBlurPopup(targetAntrag);
         const activeNotif: SipNotification = {
           id: `notif_${Date.now()}`,
-          title: '🚨 Neuer Antrag aufgerufen!',
+          title: 'Neuer Antrag aufgerufen!',
           message: `${targetAntrag.title} wird jetzt im Parlament verhandelt.`,
           type: 'motion',
           timestamp: new Date().toISOString(),
@@ -1384,7 +1384,7 @@ class SipRealtimeService {
         this.notify();
         const voteNotif: SipNotification = {
           id: `notif_${Date.now()}`,
-          title: `🗳️ Abstimmungsempfehlung: ${msg.recommendation.type}`,
+          title: `Abstimmungsempfehlung: ${msg.recommendation.type}`,
           message:
             msg.recommendation.note || 'Die Strategieführung hat die Empfehlung aktualisiert.',
           type: 'vote',
@@ -1406,8 +1406,8 @@ class SipRealtimeService {
         this.notify();
         const claimNotif: SipNotification = {
           id: `notif_${Date.now()}`,
-          title: '📢 Antrag geclaimed!',
-          message: `${msg.claimedBy} hat "${msg.antragTitle}" geclaimed.`,
+          title: 'Antrag geclaimt',
+          message: `${msg.claimedBy} hat "${msg.antragTitle}" geclaimt.`,
           type: 'claim',
           timestamp: new Date().toISOString(),
           antragId: msg.antragId,
@@ -1441,7 +1441,7 @@ class SipRealtimeService {
           this.notify();
           const submitNotif: SipNotification = {
             id: `notif_${Date.now()}`,
-            title: '📝 Neuer Antrag eingereicht',
+            title: 'Neuer Antrag eingereicht',
             message: `${msg.antrag.author} hat einen neuen Antrag eingereicht.`,
             type: 'motion',
             timestamp: new Date().toISOString(),
@@ -1509,7 +1509,7 @@ class SipRealtimeService {
         this.triggerDirectMessagePopup(msg.message);
         const dmNotif: SipNotification = {
           id: `dm_${msg.message.id}_${msg.message.publishedAt || Date.now()}`,
-          title: `📢 ${msg.message.title || 'Direktnachricht der Strategieführung'}`,
+          title: `${msg.message.title || 'Direktnachricht der Strategieführung'}`,
           message: msg.message.content,
           type: 'system',
           timestamp: new Date().toISOString(),
@@ -2048,7 +2048,7 @@ class SipRealtimeService {
     if (fullRec.isPublished && fullRec.type !== 'KEINE') {
       this.triggerNotification({
         id: `notif_${Date.now()}`,
-        title: '📢 Offizielle Abstimmungsempfehlung!',
+        title: 'Offizielle Abstimmungsempfehlung!',
         message: `Empfehlung: ${fullRec.type}${fullRec.note ? ` – ${fullRec.note}` : ''}`,
         type: 'vote',
         timestamp: ts,
@@ -2093,8 +2093,8 @@ class SipRealtimeService {
 
     this.triggerNotification({
       id: `notif_${Date.now()}`,
-      title: '📢 Antrag geclaimed!',
-      message: `${memberName} hat "${target.title}" geclaimed.`,
+      title: 'Antrag geclaimt',
+      message: `${memberName} hat "${target.title}" geclaimt.`,
       type: 'claim',
       timestamp: claimedAt,
       antragId,
@@ -3129,7 +3129,7 @@ class SipRealtimeService {
     if (this.liveSyncFailures === 2) {
       this.triggerNotification({
         id: `sync_failed_${Date.now()}`,
-        title: '⚠️ Änderung nicht gespeichert',
+        title: 'Änderung nicht gespeichert',
         message:
           'Deine letzte Änderung ist noch nicht auf dem Server. Die App versucht es weiter. Bitte prüfe die Internetverbindung oder melde dich neu an.',
         type: 'system',

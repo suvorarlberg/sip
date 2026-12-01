@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { X, Send, FilePlus, Info } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Field, fieldClass, Notice } from '../../components/ui/Field';
+import { Modal } from '../../components/ui/Modal';
 import type { MemberAccount } from '../../types';
 import { ANTRAG_TYPE_CONFIG, AntragType, SipAntrag } from '../types';
 import { AssigneeOptions } from './AssignPicker';
@@ -65,7 +67,9 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
         author: currentUserName,
         isActive: false,
         parentAntragId: parentAntrag?.id,
-        ...(isStrategieLeader ? { claimedBy: claimedBy.trim() || null } : {}),
+        ...(isStrategieLeader
+          ? { claimedBy: type === 'HAUPTANTRAG' ? null : claimedBy.trim() || null }
+          : {}),
       });
     } catch (err: any) {
       // Fenster offen lassen, damit der Text nicht verloren geht
@@ -76,176 +80,98 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
     onClose();
   }
 
+  const types = (Object.keys(ANTRAG_TYPE_CONFIG) as AntragType[]).filter(
+    (t) => t !== 'HAUPTANTRAG' || (!parentAntrag && canSubmitMainMotion),
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite-950/80 backdrop-blur-md animate-in fade-in">
-      <div className="relative w-full max-w-xl bg-graphite-900 border border-graphite-800 rounded-lg p-6 sm:p-7 text-fg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-graphite-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-raised text-fg border border-control">
-              <FilePlus className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold">Neuen Antrag einreichen</h2>
-              <p className="text-sm text-graphite-400">Als {currentUserName} verfassen</p>
-            </div>
+    <Modal
+      title="Neuer Antrag"
+      subtitle={parentAntrag ? `Zu: ${parentAntrag.title}` : undefined}
+      onClose={onClose}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 text-[15px] text-muted">Antragstyp</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {types.map((t) => {
+              const isSelected = type === t;
+              return (
+                <Button
+                  key={t}
+                  aria-pressed={isSelected}
+                  title={ANTRAG_TYPE_CONFIG[t].label}
+                  onClick={() => {
+                    // Vorschlag anpassen, aber nie einen selbst geschriebenen Titel
+                    if (title === suggestTitle(type, parentAntrag)) {
+                      setTitle(suggestTitle(t, parentAntrag));
+                    }
+                    setType(t);
+                  }}
+                  className={isSelected ? 'border-fg bg-raised font-semibold ring-1 ring-fg' : ''}
+                >
+                  {ANTRAG_TYPE_CONFIG[t].shortLabel}
+                </Button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-lg text-graphite-400 hover:text-fg hover:bg-graphite-800 transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <p className="text-[15px] text-muted">{ANTRAG_TYPE_CONFIG[type].label}</p>
+        </fieldset>
+
+        <Field label="Titel">
+          <input
+            type="text"
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className={fieldClass}
+          />
+        </Field>
+        <Field label="Text">
+          <textarea
+            required
+            rows={5}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="Was soll geändert, ergänzt oder gestrichen werden, und warum?"
+            className={fieldClass}
+          />
+        </Field>
+        <Field label="Zeile, Absatz oder Paragraf (freiwillig)">
+          <input
+            type="text"
+            value={lineOrParagraph}
+            onChange={(e) => setLineOrParagraph(e.target.value)}
+            placeholder="zum Beispiel Zeile 45 bis 48"
+            className={fieldClass}
+          />
+        </Field>
+        {isStrategieLeader && type !== 'HAUPTANTRAG' && (
+          <Field label="Zuweisen an (freiwillig)">
+            <select
+              value={claimedBy}
+              onChange={(e) => setClaimedBy(e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Niemand</option>
+              <AssigneeOptions people={assignees} />
+            </select>
+          </Field>
+        )}
+
+        <p className="text-[15px] text-muted">
+          {isStrategieLeader
+            ? 'Der Antrag wird sofort freigegeben.'
+            : 'Die Strategieführung prüft den Antrag. Erst nach der Freigabe sehen ihn alle.'}
+        </p>
+        {errorMsg && <Notice tone="no">{errorMsg}</Notice>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={onClose}>Abbrechen</Button>
+          <Button type="submit" variant="primary" isLoading={isSaving}>
+            {isSaving ? 'Wird gespeichert …' : isStrategieLeader ? 'Antrag speichern' : 'Einreichen'}
+          </Button>
         </div>
-
-        {parentAntrag && (
-          <div className="mb-4 p-3 rounded-lg bg-raised border border-control flex items-center gap-2.5 text-sm text-fg">
-            <Info className="w-4 h-4 shrink-0 text-fg" />
-            <span>
-              Bezieht sich auf aktuellen Antrag: <strong>{parentAntrag.title}</strong>
-            </span>
-          </div>
-        )}
-
-        {errorMsg && (
-          <div className="mb-4 p-3 rounded-lg bg-no/10 border border-no text-sm text-no">
-            {errorMsg}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Antragstyp Auswahl */}
-          <div>
-            <label className="block text-sm font-semibold uppercase tracking-wider text-graphite-300 mb-2">
-              Antragstyp wählen
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(Object.keys(ANTRAG_TYPE_CONFIG) as AntragType[])
-                .filter((t) => {
-                  // GO-Anträge sind keine Nebenanträge und können nicht als Nebenantrag geschrieben werden
-                  if (t === 'HAUPTANTRAG' && (parentAntrag || !canSubmitMainMotion)) {
-                    return false;
-                  }
-                  return true;
-                })
-                .map((t) => {
-                  const conf = ANTRAG_TYPE_CONFIG[t];
-                  const isSelected = type === t;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        // Vorschlag anpassen, aber nie einen selbst geschriebenen Titel
-                        if (title === suggestTitle(type, parentAntrag)) {
-                          setTitle(suggestTitle(t, parentAntrag));
-                        }
-                        setType(t);
-                      }}
-                      className={`py-2 px-2.5 rounded-lg text-left border transition cursor-pointer flex flex-col justify-between ${
-                        isSelected
-                          ? 'bg-raised border-accent-400 text-fg'
-                          : 'bg-graphite-800/60 border-graphite-700 hover:border-graphite-600 text-graphite-300'
-                      }`}
-                    >
-                      <span className="font-bold text-sm">{conf.shortLabel}</span>
-                      <span className="text-sm text-graphite-400 line-clamp-1">{conf.label}</span>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-
-          {/* Zeile / Paragraf */}
-          <div>
-            <label className="block text-sm font-semibold text-graphite-300 mb-1">
-              Bezug (Zeile, Absatz oder Paragraf)
-            </label>
-            <input
-              type="text"
-              value={lineOrParagraph}
-              onChange={(e) => setLineOrParagraph(e.target.value)}
-              placeholder="z.B. Zeile 45-48 oder § 4 Abs. 2 (optional)"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-            />
-          </div>
-
-          {isStrategieLeader && (
-            <div>
-              <label className="block text-sm font-semibold text-graphite-300 mb-1">
-                Optional zuweisen an
-              </label>
-              <select
-                value={claimedBy}
-                onChange={(e) => setClaimedBy(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-              >
-                <option value="">Ungeclaimt lassen</option>
-                <AssigneeOptions people={assignees} />
-              </select>
-            </div>
-          )}
-
-          {/* Titel */}
-          <div>
-            <label className="block text-sm font-semibold text-graphite-300 mb-1">
-              Antragstitel / Kurzbeschreibung *
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="z.B. ÄA zu Antrag 3: Streichung der Pflichtklausel"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-            />
-          </div>
-
-          {/* Ausformulierung */}
-          <div>
-            <label className="block text-sm font-semibold text-graphite-300 mb-1">
-              Genaue Formulierung / Text des Antrags *
-            </label>
-            <textarea
-              required
-              rows={4}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Formuliere hier den genauen Text, der geändert, ergänzt oder gestrichen werden soll, sowie die Begründung..."
-              className="w-full px-3.5 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-            />
-          </div>
-
-          {/* Hinweis zur Freigabe */}
-          <div className="p-3 rounded-lg bg-graphite-800/80 border border-graphite-700/80 flex items-start gap-2.5 text-sm text-graphite-300">
-            <Info className="w-4 h-4 text-fg shrink-0 mt-0.5" />
-            <span>
-              {isStrategieLeader
-                ? 'Du bist als Strategieführung eingeloggt: Der Antrag wird direkt freigegeben.'
-                : 'Eingereichte Anträge werden zunächst der Strategieführung zur Prüfung & redaktionellen Bearbeitung vorgelegt, bevor sie im Plenum freigeschaltet werden.'}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-graphite-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-lg text-sm font-medium text-graphite-400 hover:text-fg hover:bg-graphite-800 transition"
-            >
-              Abbrechen
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="flex items-center gap-2 px-5 py-2.5 disabled:opacity-60 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm transition cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>{isSaving ? 'Wird eingereicht…' : 'Antrag einreichen'}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };

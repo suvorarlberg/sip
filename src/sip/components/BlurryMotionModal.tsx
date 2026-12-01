@@ -1,6 +1,7 @@
 import React from 'react';
-import { Eye, Clock, AlertCircle, FileText, CheckCircle2 } from 'lucide-react';
-import { ANTRAG_TYPE_CONFIG, SipAntrag } from '../types';
+import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
+import { SipAntrag } from '../types';
 
 interface BlurryMotionModalProps {
   antrag: SipAntrag;
@@ -8,109 +9,30 @@ interface BlurryMotionModalProps {
   onDismiss: () => void;
 }
 
+/** Erscheint bei Mitgliedern und Gästen, sobald ein Hauptantrag aufgerufen wird */
 export const BlurryMotionModal: React.FC<BlurryMotionModalProps> = ({
   antrag,
   onViewNow,
   onDismiss,
-}) => {
-  const typeConfig = ANTRAG_TYPE_CONFIG[antrag.type] || ANTRAG_TYPE_CONFIG.SONSTIGES;
-
-
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-graphite-950/80 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="relative w-full max-w-lg bg-graphite-900/95 border-2 border-control rounded-lg p-6 sm:p-8 text-fg overflow-hidden">
-        {/* Glow Effects */}
-        <div className="absolute -top-24 -left-24 w-48 h-48 bg-raised rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-24 w-48 h-48 bg-raised rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col items-center text-center">
-          {/* Badge & Icon */}
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-raised border border-control text-fg mb-4 animate-bounce">
-            <AlertCircle className="w-8 h-8" />
-          </div>
-
-          <span className="text-sm font-bold uppercase tracking-wider text-fg mb-1">
-            Plenum aufgerufen
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-fg mb-3">
-            Neuer Antrag aufgerufen!
-          </h2>
-
-          <p className="text-graphite-300 text-sm mb-5">
-            Die Strategieführung hat soeben einen neuen Antrag im Plenum zur Behandlung aktiviert:
-          </p>
-
-          {/* Antrag Preview Box */}
-          <div className="w-full text-left bg-graphite-950/70 border border-graphite-800 rounded-lg p-4 mb-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-bold border ${typeConfig.badgeColor}`}
-              >
-                {typeConfig.shortLabel} • {typeConfig.label}
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-fg bg-raised border border-control px-2 py-0.5 rounded-lg">
-                  Antragsteller:in: <strong className="text-fg">{antrag.author}</strong>
-                </span>
-                {antrag.lineOrParagraph && (
-                  <span className="text-sm font-semibold px-2 py-0.5 rounded bg-graphite-800 text-graphite-300 border border-graphite-700">
-                    📍 {antrag.lineOrParagraph}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <h3 className="font-bold text-base text-graphite-100 mb-1.5 leading-snug">
-              {antrag.title}
-            </h3>
-
-            {antrag.forderungspunkte && antrag.forderungspunkte.length > 0 ? (
-              <div className="mb-2">
-                <span className="text-sm font-bold text-fg block mb-1">
-                  🎯 {antrag.forderungspunkte.length} konkrete Forderungspunkte:
-                </span>
-                <p className="text-sm text-graphite-300 line-clamp-2">
-                  • {antrag.forderungspunkte[0]}
-                  {antrag.forderungspunkte.length > 1 ? ` (+ ${antrag.forderungspunkte.length - 1} weitere)` : ''}
-                </p>
-              </div>
-            ) : (
-              <p className="text-sm text-graphite-400 line-clamp-3 italic">
-                "{antrag.content}"
-              </p>
-            )}
-
-            {antrag.claimedBy && (
-              <div className="mt-3 pt-2.5 border-t border-graphite-800/80 flex items-center gap-1.5 text-sm text-ok font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Bereits geclaimed von: <strong>{antrag.claimedBy}</strong></span>
-              </div>
-            )}
-          </div>
-
-          {/* Buttons: Jetzt ansehen vs. Später */}
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={onViewNow}
-              className="flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold transition transform hover:-translate-y-0.5 cursor-pointer text-sm sm:text-base"
-            >
-              <Eye className="w-4 h-4" />
-              <span>Jetzt ansehen</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-graphite-800/80 hover:bg-graphite-700/80 border border-graphite-700 text-graphite-300 hover:text-fg font-medium transition cursor-pointer text-sm sm:text-base"
-            >
-              <Clock className="w-4 h-4" />
-              <span>Später</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+}) => (
+  <Modal
+    title="Neuer Antrag aufgerufen"
+    maxWidth="lg"
+    onClose={onDismiss}
+    footer={
+      <>
+        <Button className="flex-1" onClick={onDismiss}>
+          Später
+        </Button>
+        <Button variant="primary" className="flex-1" onClick={onViewNow}>
+          Jetzt ansehen
+        </Button>
+      </>
+    }
+  >
+    <h3 className="text-[23px] leading-tight font-bold text-balance wrap-anywhere">
+      {antrag.title}
+    </h3>
+    <p className="mt-2 text-muted">Hauptantrag von {antrag.author}</p>
+  </Modal>
+);
