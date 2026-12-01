@@ -44,6 +44,11 @@ export function normalizeUsernameForComparison(rawUsername: string): string {
 }
 
 /** Zufälliges Passwort, z. B. SIP-aB3d-Ef5g-Hj7k. Ohne leicht verwechselbare Zeichen. */
+/** Konten, die im Admin-Bereich sichtbar sind. Admins gehören nie dazu, siehe sip_admin_protect.pb.js */
+export function getManageableAccounts(accounts: MemberAccount[]): MemberAccount[] {
+  return accounts.filter((account) => account.role !== 'admin');
+}
+
 export function generateRandomMemberPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   const limit = 256 - (256 % chars.length); // gleichmäßige Verteilung

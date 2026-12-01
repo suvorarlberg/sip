@@ -7,7 +7,7 @@ import {
   changeTemporaryPassword,
   refreshPocketBaseSession,
 } from '../src/utils/pocketbaseAuth';
-import { generateRandomMemberPassword } from '../src/types';
+import { generateRandomMemberPassword, getManageableAccounts } from '../src/types';
 
 const record = (extra = {}) => ({
   id: 'u1', collectionId: 'users', collectionName: 'users', email: 'mia@schuelerunion.at',
@@ -117,5 +117,14 @@ describe('Anmeldung', () => {
     useFakeServer(() => ({ status: 401, body: { status: 401 } }));
     assert.equal(await refreshPocketBaseSession(), null);
     assert.equal(pb.authStore.token, '');
+  });
+});
+
+describe('Benutzerliste im Admin-Bereich', () => {
+  it('enthält nie Admin-Konten', () => {
+    const accounts = ['admin', 'strategie', 'mitglied', 'gast', 'admin'].map((role, i) => ({
+      id: String(i), name: role, username: `${role}${i}`, role: role as any,
+    }));
+    assert.deepEqual(getManageableAccounts(accounts).map((a) => a.role), ['strategie', 'mitglied', 'gast']);
   });
 });
