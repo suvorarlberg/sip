@@ -33,7 +33,7 @@ export const MainMotionSection: React.FC<MainMotionSectionProps> = ({
         <h2 id="main-motions-title" className="text-[21px] font-bold">
           {hasActiveMotion ? 'Weitere Hauptanträge' : 'Hauptanträge'} ({motions.length})
         </h2>
-        {onNewMotion && <Button onClick={onNewMotion}>Neuer Hauptantrag</Button>}
+        {onNewMotion && <Button onClick={onNewMotion}>Neuer Antrag/Wortmeldung</Button>}
       </div>
       <label className="flex flex-col gap-1 text-[15px] text-muted">
         Hauptanträge suchen

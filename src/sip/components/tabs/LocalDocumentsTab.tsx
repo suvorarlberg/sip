@@ -3,19 +3,23 @@ import { ExternalLink } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { SipUploadedDocument } from '../../types';
 import { openSipDocument } from '../../utils/sipDocumentService';
+import { GoUpload } from '../GoUpload';
 import { SipPdfViewer } from '../SipPdfViewer';
 
 export interface LocalDocumentsTabProps {
   uploadedDocuments: SipUploadedDocument[];
   isStrictAdmin: boolean;
   onOpenParser: () => void;
+  /** Fehlt, wenn die Person nichts hochladen darf */
+  onUploadGo?: (file: File) => Promise<void>;
 }
 
 const DocumentGroup: React.FC<{
   title: string;
   documents: SipUploadedDocument[];
   empty: string;
-}> = ({ title, documents, empty }) => (
+  children?: React.ReactNode;
+}> = ({ title, documents, empty, children }) => (
   <section className="flex flex-col gap-3 rounded-lg border border-line bg-panel p-4">
     <h2 className="text-[17px] font-semibold">{title}</h2>
     {documents.length === 0 && <p className="text-muted">{empty}</p>}
@@ -30,6 +34,7 @@ const DocumentGroup: React.FC<{
         <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
       </Button>
     ))}
+    {children}
   </section>
 );
 
@@ -37,6 +42,7 @@ export const LocalDocumentsTab: React.FC<LocalDocumentsTabProps> = ({
   uploadedDocuments = [],
   isStrictAdmin,
   onOpenParser,
+  onUploadGo,
 }) => {
   const byType = (type: SipUploadedDocument['doc_type']) =>
     uploadedDocuments.filter((doc) => doc.doc_type === type);
@@ -68,7 +74,9 @@ export const LocalDocumentsTab: React.FC<LocalDocumentsTabProps> = ({
           title="Geschäftsordnung"
           documents={byType('go')}
           empty="Noch keine Geschäftsordnung."
-        />
+        >
+          {onUploadGo && <GoUpload hasGo={byType('go').length > 0} onUpload={onUploadGo} />}
+        </DocumentGroup>
       </div>
       {preview?.url && (
         <section className="flex flex-col gap-3">

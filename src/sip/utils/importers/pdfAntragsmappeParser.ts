@@ -58,7 +58,7 @@ export function parseAntragsmappeText(rawText: string): {
   let lastAuthorLineIdx = -1;
   for (let i = 0; i < rawAllLines.length; i++) {
     if (
-      /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?)\s*[:\-]/i.test(
+      /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
         rawAllLines[i].trim(),
       )
     ) {
@@ -104,7 +104,7 @@ export function parseAntragsmappeText(rawText: string): {
     const authorIndices: number[] = [];
     for (let i = 0; i < cleanedDocLines.length; i++) {
       if (
-        /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?)\s*[:\-]/i.test(
+        /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
           cleanedDocLines[i],
         )
       ) {
@@ -212,7 +212,7 @@ export function parseAntragsmappeText(rawText: string): {
     if (lines.length === 0) continue;
 
     const authorLineIndex = lines.findIndex((l) =>
-      /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?)\s*[:\-]/i.test(
+      /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]/i.test(
         l,
       ),
     );
@@ -265,7 +265,7 @@ export function parseAntragsmappeText(rawText: string): {
     let extraAuthorLineIndex = -1;
     if (authorLineIndex >= 0) {
       const match = lines[authorLineIndex].match(
-        /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?)\s*[:\-]\s*(.+)$/i,
+        /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]\s*(.+)$/i,
       );
       if (match && match[1]) {
         author = match[1].replace(/^[^\wÄÖÜäöüß]+/, '').trim();
@@ -280,7 +280,7 @@ export function parseAntragsmappeText(rawText: string): {
       }
     } else {
       const authorMatch = strippedBlock.match(
-        /(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?)\s*[:\-]\s*([^\r\n]+)/i,
+        /(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?)\s*[:\-]\s*([^\r\n]+)/i,
       );
       if (authorMatch && authorMatch[1]) {
         author = authorMatch[1].replace(/^[^\wÄÖÜäöüß]+/, '').trim();
@@ -290,7 +290,7 @@ export function parseAntragsmappeText(rawText: string): {
 
     let cleanTitle = cleanPdfKerningArtifacts(headerLine)
       .replace(
-        /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von)\s*[:\-].*$/i,
+        /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von)\s*[:\-].*$/i,
         '',
       )
       .replace(

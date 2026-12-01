@@ -18,18 +18,27 @@ import {
   mergeHauptAndNebenantraege,
 } from '../utils/sipAutoImporter';
 import { Modal, Button, Badge, GlassCard, Notice, Tabs } from '../../components/ui';
+import { GoUpload } from './GoUpload';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
 
 interface MotionParserModalProps {
   onClose: () => void;
   onImport: (antraege: SipAntrag[], strategyNotes?: string) => void;
   initialDriveUrl?: string;
+  hasGo: boolean;
+  onUploadGo?: (file: File) => Promise<void>;
 }
 
-export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, onImport }) => {
+export const MotionParserModal: React.FC<MotionParserModalProps> = ({
+  onClose,
+  onImport,
+  hasGo,
+  onUploadGo,
+}) => {
   const [activeMode, setActiveMode] = useState<'local_files' | 'raw_text'>('local_files');
   const [antragsmappeFile, setAntragsmappeFile] = useState<File | null>(null);
   const [strategieFiles, setStrategieFiles] = useState<File[]>([]);
+  const [goFile, setGoFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const [isProcessing, setIsProcessing] = useState(false);
@@ -47,6 +56,9 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
     const classified = classifySiPFolderFiles(files);
     if (classified.antragsmappeFile) {
       setAntragsmappeFile(classified.antragsmappeFile);
+    }
+    if (classified.goFileFile) {
+      setGoFile(classified.goFileFile);
     }
     if (classified.strategieFiles.length > 0) {
       setStrategieFiles((prev) => {
@@ -302,6 +314,22 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
               </GlassCard>
             </div>
 
+            {onUploadGo && (
+              <GlassCard padding="sm">
+                <p className="text-[17px] font-semibold text-fg">Geschäftsordnung</p>
+                <p className="mt-1 mb-3 text-[15px] text-muted">
+                  Lade die GO mit dem Knopf hier hoch. Sie gehört nicht zum Import, die Anträge
+                  ändern sich dadurch nicht.
+                </p>
+                <GoUpload
+                  key={goFile?.name}
+                  hasGo={hasGo}
+                  onUpload={onUploadGo}
+                  file={goFile}
+                />
+              </GlassCard>
+            )}
+
             {importProgress && (
               <div className="bg-graphite-950 border border-graphite-800 rounded-lg p-4 space-y-2">
                 <div className="flex items-center justify-between text-sm">
@@ -335,6 +363,13 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({ onClose, o
           <Notice tone="no">
             Der Import ersetzt alle bisherigen Anträge dieser Sitzung. Auch ihre Claims und Ergebnisse
             werden gelöscht.
+          </Notice>
+        )}
+
+        {activeMode === 'local_files' && hasAnalyzed && unmatchedCount > 0 && (
+          <Notice tone="no">
+            Noch ohne Hauptantrag: {unmatchedCount}. Ordne diese Einträge vor dem Import zu, sonst
+            erscheinen sie nicht in der Sitzung.
           </Notice>
         )}
 

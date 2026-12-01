@@ -51,14 +51,34 @@ function isPlaceholderClaim(candidate: string): boolean {
   return false;
 }
 
+const FULL_WORD_CODES: Record<string, string> = {
+  abänderungsantrag: 'ÄA',
+  änderungsantrag: 'ÄA',
+  erweiterungsantrag: 'EA',
+  streichungsantrag: 'SA',
+  wortmeldung: 'WM',
+};
+
 function matchSubMotionHeaderLine(line: string): {
   type: AntragType;
   numSuffix?: string;
   meta: string;
   inlineText: string;
 } | null {
-  const trimmed = line.trim();
+  let trimmed = line.trim();
   if (!trimmed) return null;
+
+  // „1. EA: …“ ist ein Nebenantrag und keine Überschrift eines Hauptantrags. Ohne Doppelpunkt oder
+  // Klammer bleibt es eine Überschrift, zum Beispiel „1. EA Projekte fördern“.
+  trimmed = trimmed.replace(
+    /^\d{1,2}[.)]\s*(?=\[?(?:AÄA|ÄA|AÄ|EA|SA|WM|Abänderungsantrag|Änderungsantrag|Erweiterungsantrag|Streichungsantrag|Wortmeldung)\s*\d*\]?\s*(?:\([^)]*\)\s*)?(?::|$))/i,
+    '',
+  );
+  // Ausgeschriebene Wörter wie die Kürzel behandeln, aber nicht mitten in einem normalen Satz
+  trimmed = trimmed.replace(
+    /^((?:(?:→|->|•|-)\s*)?(?:mögliche[rs]?\s+)?)(abänderungsantrag|änderungsantrag|erweiterungsantrag|streichungsantrag|wortmeldung)(?=\s*\d*\s*(?:\([^)]*\)\s*)?(?:(?:zu\s+|zur\s+)?(?:fp|forderungspunkt|zeile)\s*\d+\s*)?(?::|$))/i,
+    (_all, prefix: string, word: string) => prefix + FULL_WORD_CODES[word.toLowerCase()],
+  );
 
   if (
     /^(?:(?:sa\s+)?unterstützende\s+wm|wm\s+(?:zu|von)\s+|allgemein\s+zum\s+fp)\b/i.test(trimmed)
@@ -372,7 +392,7 @@ export function parseStrategieSubMotions(rawText: string): {
       /^(?:mögliche\s+gegenargumente|wichtige\s+bildungspolitische\s+infos|auszug\s+aus\s+der\s+lbvo|rechtliche\s+grundlagen|hilfreiche\s+strategien)\b/i.test(
         line,
       ) ||
-      /^(?:antrags?steller(?:_?innen|_?in|:?innen|:?in)?|eingereicht\s*von|autor(?:_?in|:?in)?|antragstext|siehe\s+sip-?antragsmappe|strategie(?:\s*\(extern\))?|gegenwehr|info(?:rmation|s)?)\s*[:\-]/i.test(
+      /^(?:antrags?stell(?:er(?:[_:*\/]?-?in(?:nen)?)?|ende[rn]?)|(?:eingereicht|eingebracht)\s*von|autor(?:[_:*\/]?-?in(?:nen)?)?|antragstext|siehe\s+sip-?antragsmappe|strategie(?:\s*\(extern\))?|gegenwehr|info(?:rmation|s)?)\s*[:\-]/i.test(
         line,
       ) ||
       /^(?:mögliche\s+df|interne\s+df|df|direktfrage|direkte\s+frage|mögliche\s+problemstellung|problem(?:stellung)?)\s*(?:\d+|\([^)]*\))?\s*[:\-]/i.test(

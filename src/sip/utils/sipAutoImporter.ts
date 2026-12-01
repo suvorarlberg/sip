@@ -146,6 +146,13 @@ export function combineAntragsmappeAndStrategie(
   };
 }
 
+/** „GO 2026.pdf“ oder „Geschäftsordnung.pdf“, aber nicht „Logo.pdf“ oder eine Antragsmappe */
+export function isGoFileName(fileName: string): boolean {
+  const name = fileName.normalize('NFC').toLowerCase();
+  if (!name.endsWith('.pdf') || name.includes('antragsmappe')) return false;
+  return /gesch(?:ä|ae)ftsordnung/.test(name) || /(?:^|[^a-zäöüß])go(?:[^a-zäöüß]|$)/.test(name);
+}
+
 export function classifySiPFolderFiles(files: File[] | FileList): {
   antragsmappeFile?: File;
   strategieFiles: File[];
@@ -153,9 +160,7 @@ export function classifySiPFolderFiles(files: File[] | FileList): {
   goFileFile?: File;
 } {
   const fileArray = Array.from(files);
-  const goFileFile = fileArray.find(
-    (file) => file.name.includes('GO') && /\.pdf$/i.test(file.name),
-  );
+  const goFileFile = fileArray.find((file) => isGoFileName(file.name));
   let antragsmappeFile: File | undefined;
   const strategieFiles: File[] = [];
   const unrecognizedFiles: File[] = [];

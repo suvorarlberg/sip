@@ -345,6 +345,11 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     setCurrentSubTab(firstVisibleTab ?? 'antraege');
   }, [currentSubTab, tabAccess]);
 
+  const uploadGo =
+    isStrategyView && canEditTab('go')
+      ? (file: File) => sipRealtime.uploadGoDocument(file, settings)
+      : undefined;
+
   // Nur auf hasGo achten, nicht auf die Liste: Sonst löst jedes Nachladen das nächste aus.
   const hasGo = Boolean(session.uploadedDocuments?.some((doc) => doc.doc_type === 'go'));
   useEffect(() => {
@@ -913,6 +918,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
             onClose={() => setShowParserModal(false)}
             onImport={handleImportAntraege}
             initialDriveUrl={session.driveFolderUrl}
+            hasGo={hasGo}
+            onUploadGo={uploadGo}
           />
         )}
 
@@ -1205,6 +1212,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 uploadedDocuments={session.uploadedDocuments || []}
                 isStrictAdmin={isStrictAdmin}
                 onOpenParser={() => setShowParserModal(true)}
+                onUploadGo={uploadGo}
               />
             )}
 
@@ -1213,11 +1221,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               <GeschaeftsordnungTab
                 uploadedDocuments={session.uploadedDocuments}
                 onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
-                onUpload={
-                  isStrategyView && canEditTab('go')
-                    ? (file) => sipRealtime.uploadGoDocument(file, settings)
-                    : undefined
-                }
+                onUpload={uploadGo}
               />
             )}
 
