@@ -64,38 +64,38 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
   const renderPresetIcon = (type: AntragType) => {
     switch (type) {
       case 'AAA':
-        return <Edit3 className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <Edit3 className="w-3.5 h-3.5 text-muted" />;
       case 'EA':
-        return <Plus className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <Plus className="w-3.5 h-3.5 text-muted" />;
       case 'SA':
-        return <MinusCircle className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <MinusCircle className="w-3.5 h-3.5 text-muted" />;
       case 'ENDE_DEBATTE':
-        return <Square className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <Square className="w-3.5 h-3.5 text-muted" />;
       case 'ENDE_REDNER':
-        return <MicOff className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <MicOff className="w-3.5 h-3.5 text-muted" />;
       case 'WM':
       default:
-        return <MessageSquare className="w-3.5 h-3.5 text-[#9A9790]" />;
+        return <MessageSquare className="w-3.5 h-3.5 text-muted" />;
     }
   };
 
   if (!activeAntrag) {
     return (
-      <div className="flex w-full flex-col items-center rounded-lg border border-[#36383E] bg-[#2B2C2F] p-6 text-center text-[#F4F2ED]">
+      <div className="flex w-full flex-col items-center rounded-lg border border-line bg-panel p-6 text-center text-fg">
         <div className="relative mx-auto mb-3 h-10 w-10">
-          <div className="flex h-full w-full items-center justify-center rounded-md bg-[#323438] text-[#C6C3BC]">
+          <div className="flex h-full w-full items-center justify-center rounded-md bg-raised text-muted">
             <Radio className="h-5 w-5" />
           </div>
-          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[#34D399]" />
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-ok" />
         </div>
 
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9A9790] mb-1">
+        <span className="text-sm font-semibold uppercase tracking-wider text-muted mb-1">
           Plenum bereit
         </span>
-        <h3 className="text-base sm:text-lg font-semibold text-[#F4F2ED] mb-1.5">
+        <h3 className="text-base sm:text-lg font-semibold text-fg mb-1.5">
           Warte auf Aufruf der Strategieführung...
         </h3>
-        <p className="text-xs text-[#9A9790] max-w-md mx-auto mb-4 leading-relaxed">
+        <p className="text-sm text-muted max-w-md mx-auto mb-4 leading-relaxed">
           Sobald die Strategieführung den nächsten Antrag im Plenum aufruft, ploppt dieser
           automatisch mit Vollbild-Overlay auf deinem Bildschirm auf.
         </p>
@@ -104,7 +104,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
           <button
             type="button"
             onClick={() => onOpenNewAntragWithPreset(null)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Antrag / Wortmeldung vorab vorbereiten</span>
@@ -112,36 +112,36 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
         )}
 
         {warteraumAntraege.length > 0 && (
-          <div className="w-full max-w-2xl mt-6 pt-5 border-t border-[#36383E] text-left">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9A9790] mb-3">
+          <div className="w-full max-w-2xl mt-6 pt-5 border-t border-line text-left">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-muted mb-3">
               Aus dem Plenum eingereichte Anträge:
             </h4>
             <div className="space-y-2">
               {warteraumAntraege.map((a) => (
                 <div
                   key={a.id}
-                  className="p-3 rounded-md bg-[#232426] text-xs"
+                  className="p-3 rounded-md bg-page text-sm"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-semibold text-[#F4F2ED]">{a.title}</span>
+                    <span className="font-semibold text-fg">{a.title}</span>
                     {a.status === 'pending_approval' ? (
-                      <span className="inline-flex items-center gap-1 text-[#C6C3BC] text-[11px] font-medium">
-                        <Clock className="w-3 h-3 text-[#9A9790]" />
+                      <span className="inline-flex items-center gap-1 text-muted text-sm font-medium">
+                        <Clock className="w-3 h-3 text-muted" />
                         <span>Bestätigung ausstehend</span>
                       </span>
                     ) : a.status === 'approved' ? (
-                      <span className="inline-flex items-center gap-1 text-[#6EE7B7] text-[11px] font-medium">
-                        <Check className="w-3 h-3 text-[#34D399]" />
+                      <span className="inline-flex items-center gap-1 text-ok text-sm font-medium">
+                        <Check className="w-3 h-3 text-ok" />
                         <span>{a.isEditedByAdmin ? 'Geändert von Strategieführung' : 'Bestätigt'}</span>
                       </span>
                     ) : a.status === 'rejected' ? (
-                      <span className="inline-flex items-center gap-1 text-[#FCA5A5] text-[11px] font-medium">
-                        <X className="w-3 h-3 text-[#F87171]" />
+                      <span className="inline-flex items-center gap-1 text-no text-sm font-medium">
+                        <X className="w-3 h-3 text-no" />
                         <span>Abgelehnt</span>
                       </span>
                     ) : null}
                   </div>
-                  <span className="text-[11px] text-[#9A9790]">
+                  <span className="text-sm text-muted">
                     Antragsteller:in: {a.author}
                   </span>
                 </div>
@@ -162,47 +162,47 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
       className="space-y-6"
     >
       <div
-        className={`relative rounded-lg p-4 sm:p-5 overflow-hidden border bg-[#2B2C2F] text-[#F4F2ED] transition-colors duration-150 ${
+        className={`relative rounded-lg p-4 sm:p-5 overflow-hidden border bg-panel text-fg transition-colors duration-150 ${
           activeAntrag.plenumResult === 'ANGENOMMEN'
-            ? 'border-[#10B981]/40'
+            ? 'border-ok/40'
             : activeAntrag.plenumResult === 'ABGELEHNT'
-              ? 'border-[#EF4444]/40'
-              : 'border-[#36383E]'
+              ? 'border-no/40'
+              : 'border-line'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 pb-3 border-b border-[#36383E]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 pb-3 border-b border-line">
           <div className="flex flex-wrap items-center gap-2">
             {activeAntrag.plenumResult === 'ANGENOMMEN' ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#10B981]/15 text-[#6EE7B7] text-xs font-semibold uppercase tracking-wider">
-                <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[2.5]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-ok/15 text-ok text-sm font-semibold uppercase tracking-wider">
+                <Check className="w-3.5 h-3.5 text-ok stroke-[2.5]" />
                 <span>Vom Plenum ANGENOMMEN</span>
               </span>
             ) : activeAntrag.plenumResult === 'ABGELEHNT' ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#EF4444]/15 text-[#FCA5A5] text-xs font-semibold uppercase tracking-wider">
-                <X className="w-3.5 h-3.5 text-[#F87171] stroke-[2.5]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-no/15 text-no text-sm font-semibold uppercase tracking-wider">
+                <X className="w-3.5 h-3.5 text-no stroke-[2.5]" />
                 <span>Vom Plenum ABGELEHNT</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#E6E4DD]">
-                <span className="w-2 h-2 rounded-full bg-[#34D399]" />
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-fg">
+                <span className="w-2 h-2 rounded-full bg-ok" />
                 <span>Aktuell im Plenum aufgerufen</span>
               </span>
             )}
 
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#323438] text-[#C6C3BC]">
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium bg-raised text-muted">
               {ANTRAG_TYPE_CONFIG[activeAntrag.type]?.shortLabel} •{' '}
               {ANTRAG_TYPE_CONFIG[activeAntrag.type]?.label}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-[#9A9790]">
+          <div className="flex items-center gap-2 text-sm text-muted">
             <span>
-              Antragsteller:in: <strong className="text-[#C6C3BC] font-medium">{activeAntrag.author}</strong>
+              Antragsteller:in: <strong className="text-muted font-medium">{activeAntrag.author}</strong>
             </span>
             {activeAntrag.lineOrParagraph && (
               <>
-                <span className="text-[#454850]">•</span>
-                <span className="font-mono text-[#9A9790]">
+                <span className="text-muted">•</span>
+                <span className="font-mono text-muted">
                   {activeAntrag.lineOrParagraph}
                 </span>
               </>
@@ -210,15 +210,15 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
           </div>
         </div>
 
-        <h2 className="text-base sm:text-lg font-semibold text-[#F4F2ED] mb-3 leading-snug">
+        <h2 className="text-base sm:text-lg font-semibold text-fg mb-3 leading-snug">
           {activeAntrag.title}
         </h2>
 
         <div>
           <div className="flex items-center justify-between gap-3 mb-1.5">
             <div className="flex items-center gap-1.5">
-              <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
-              <h3 className="text-xs font-medium text-[#9A9790]">
+              <Mic className="w-3.5 h-3.5 text-muted" />
+              <h3 className="text-sm font-medium text-muted">
                 {activeAntrag.rede
                   ? `Antragstext (${activeAntrag.author})`
                   : 'Antragstext'}
@@ -233,13 +233,13 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
                   setHasCopiedHeroRede(true);
                   setTimeout(() => setHasCopiedHeroRede(false), 2000);
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] text-xs font-medium transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-control bg-transparent hover:bg-raised text-muted hover:text-fg text-sm font-medium transition-colors cursor-pointer"
                 title="Antragstext kopieren"
               >
                 {hasCopiedHeroRede ? (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
-                    <span className="text-[#F4F2ED]">Rede kopiert!</span>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-ok" />
+                    <span className="text-fg">Rede kopiert!</span>
                   </>
                 ) : (
                   <>
@@ -253,7 +253,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
 
           <div
             onClick={() => setIsHeroTextExpanded(!isHeroTextExpanded)}
-            className={`text-[#C6C3BC] text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-[#F4F2ED] transition-colors ${
+            className={`text-muted text-sm leading-relaxed whitespace-pre-wrap font-sans cursor-pointer hover:text-fg transition-colors ${
               isHeroTextExpanded ? '' : 'line-clamp-2'
             }`}
           >
@@ -263,7 +263,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
           <button
             type="button"
             onClick={() => setIsHeroTextExpanded(!isHeroTextExpanded)}
-            className="mt-2 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] flex items-center gap-1 cursor-pointer transition-colors"
+            className="mt-2 text-sm font-medium text-muted hover:text-fg flex items-center gap-1 cursor-pointer transition-colors"
           >
             {isHeroTextExpanded ? (
               <>
@@ -280,9 +280,9 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
         </div>
 
         {activeAntrag.forderungspunkte && activeAntrag.forderungspunkte.length > 0 && (
-          <div className="mt-4 pt-3.5 border-t border-[#36383E]">
-            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#E6E4DD] mb-2">
-              <Target className="w-4 h-4 text-[#9A9790] shrink-0" />
+          <div className="mt-4 pt-3.5 border-t border-line">
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-fg mb-2">
+              <Target className="w-4 h-4 text-muted shrink-0" />
               <span>
                 Daher fordert das Vorarlberger Schüler:innenparlament (
                 {activeAntrag.forderungspunkte.length}):
@@ -290,8 +290,8 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
             </div>
             <ul className="space-y-1.5">
               {activeAntrag.forderungspunkte.map((fp, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-[#C6C3BC]">
-                  <span className="text-[#9A9790] font-semibold text-xs shrink-0 mt-0.5">
+                <li key={idx} className="flex items-start gap-2.5 text-sm text-muted">
+                  <span className="text-muted font-semibold text-sm shrink-0 mt-0.5">
                     {idx + 1}.
                   </span>
                   <span className="leading-relaxed">{fp}</span>
@@ -304,15 +304,15 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
 
       {/* Nebenanträge zur laufenden Debatte (ohne äußeren Kasten) */}
       <div className="space-y-4 pt-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#34363C]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-line">
           <div>
-            <h3 className="text-base font-semibold text-[#F4F2ED] flex items-center gap-2">
+            <h3 className="text-base font-semibold text-fg flex items-center gap-2">
               <span>Nebenanträge zur laufenden Debatte</span>
-              <span className="px-2 py-0.5 rounded bg-[#2B2C2F] border border-[#383A40] text-[#C6C3BC] text-xs font-medium">
+              <span className="px-2 py-0.5 rounded bg-panel border border-line text-muted text-sm font-medium">
                 {visibleSubAntraege.length}
               </span>
             </h3>
-            <p className="text-xs text-[#9A9790] mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               Direkt hier claimen oder eigenen Zusatzantrag einbringen
             </p>
           </div>
@@ -320,7 +320,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
 
         {canSubmitAntrag && (
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9A9790]">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-muted">
               Eigenen Nebenantrag oder Wortmeldung erstellen
             </h4>
 
@@ -344,13 +344,13 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
                       parentAntrag: activeAntrag,
                     })
                   }
-                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
                     {renderPresetIcon(type)}
                     <span>{title}</span>
                   </span>
-                  <span className="text-[11px] text-[#9A9790] mt-0.5">{desc}</span>
+                  <span className="text-sm text-muted mt-0.5">{desc}</span>
                 </button>
               ))}
             </div>
@@ -358,21 +358,21 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
         )}
 
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="mr-1.5 text-xs font-medium text-[#9A9790]">Nebenanträge filtern:</span>
+          <span className="mr-1.5 text-sm font-medium text-muted">Nebenanträge filtern:</span>
           {(
             ['ALL', 'AAA', 'EA', 'SA', 'ENDE_DEBATTE', 'ENDE_REDNER', 'WM', 'UNCLAIMED'] as const
           ).map((type) => {
             const active = subAntragTypeFilter === type;
             const colors = active
-              ? 'bg-[#36383E] text-[#F4F2ED] border-[#4A4D55] font-semibold'
-              : 'bg-transparent text-[#9A9790] border-transparent hover:bg-[#2B2C2F] hover:text-[#F4F2ED] font-medium';
+              ? 'bg-raised text-fg border-control font-semibold'
+              : 'bg-transparent text-muted border-transparent hover:bg-panel hover:text-fg font-medium';
             return (
               <button
                 key={type}
                 type="button"
                 onClick={() => onChangeSubAntragTypeFilter(type)}
                 aria-pressed={active}
-                className={`rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer ${colors}`}
+                className={`rounded-md border px-2.5 py-1 text-sm transition-colors cursor-pointer ${colors}`}
               >
                 {type === 'ALL'
                   ? 'Alle Typen'
@@ -385,7 +385,7 @@ export const MemberPlenumView: React.FC<MemberPlenumViewProps> = ({
         </div>
 
         {visibleSubAntraege.length === 0 ? (
-          <div className="py-6 text-center text-[#9A9790] text-xs border-t border-[#34363C]">
+          <div className="py-6 text-center text-muted text-sm border-t border-line">
             Keine Nebenanträge dieses Typs vorhanden
           </div>
         ) : (

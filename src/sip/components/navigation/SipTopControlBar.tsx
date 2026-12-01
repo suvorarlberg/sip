@@ -31,9 +31,9 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="pb-4 border-b border-[#34363C] flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pb-4 border-b border-line flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded bg-[#F4F2ED] p-1 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded bg-white p-1 flex items-center justify-center shrink-0">
             <img
               src={suLogo}
               alt="Schülerunion Vorarlberg"
@@ -41,11 +41,11 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
             />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-semibold text-[#F4F2ED] tracking-tight">
+            <h1 className="text-lg sm:text-xl font-semibold text-fg tracking-tight">
               {sessionTitle}
             </h1>
-            <div className="flex items-center gap-2 text-xs text-[#9A9790] mt-0.5">
-              <span>Angemeldet als <strong className="text-[#C6C3BC] font-medium">{currentUserName}</strong></span>
+            <div className="flex items-center gap-2 text-sm text-muted mt-0.5">
+              <span>Angemeldet als <strong className="text-muted font-medium">{currentUserName}</strong></span>
             </div>
           </div>
         </div>
@@ -54,21 +54,21 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
           {/* Status counters without double-nested boxes */}
           <div className="flex items-center gap-2 mr-1">
             <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#10B981]/10 text-[#6EE7B7] text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-ok/10 text-ok text-sm font-medium"
               title="Anzahl vom Plenum angenommener Anträge"
             >
-              <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[2.5]" />
+              <Check className="w-3.5 h-3.5 text-ok stroke-[2.5]" />
               <span className="font-semibold">{acceptedCount}</span>
-              <span className="text-[11px] hidden sm:inline">Angenommen</span>
+              <span className="text-sm hidden sm:inline">Angenommen</span>
             </div>
 
             <div
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EF4444]/10 text-[#FCA5A5] text-xs font-medium"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-no/10 text-no text-sm font-medium"
               title="Anzahl vom Plenum abgelehnter Anträge"
             >
-              <X className="w-3.5 h-3.5 text-[#F87171] stroke-[2.5]" />
+              <X className="w-3.5 h-3.5 text-no stroke-[2.5]" />
               <span className="font-semibold">{rejectedCount}</span>
-              <span className="text-[11px] hidden sm:inline">Abgelehnt</span>
+              <span className="text-sm hidden sm:inline">Abgelehnt</span>
             </div>
           </div>
 
@@ -76,16 +76,16 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
             <button
               type="button"
               onClick={onExportProtocol}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#3A3C42] bg-transparent hover:bg-[#2B2C2F] text-xs text-[#C6C3BC] hover:text-[#F4F2ED] font-medium transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-control bg-transparent hover:bg-panel text-sm text-muted hover:text-fg font-medium transition-colors cursor-pointer"
               title="Sitzungsprotokoll & Audit-Log als Textdatei herunterladen"
             >
-              <Download className="w-3.5 h-3.5 text-[#9A9790]" />
+              <Download className="w-3.5 h-3.5 text-muted" />
               <span>Protokoll exportieren</span>
             </button>
           )}
 
           {isStrategieLeader ? (
-            <div className="flex items-center gap-0.5 rounded-md border border-[#36383E] bg-[#27282B] p-0.5">
+            <div className="flex items-center gap-0.5 rounded-md border border-line bg-panel p-0.5">
               {(
                 [
                   ['strategy', 'Strategieführung'],
@@ -98,10 +98,10 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
                   type="button"
                   onClick={() => onSelectViewMode(mode)}
                   aria-pressed={viewMode === mode}
-                  className={`rounded px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+                  className={`rounded px-2.5 py-1 text-sm transition-colors cursor-pointer ${
                     viewMode === mode
-                      ? 'bg-[#36383E] text-[#F4F2ED] font-semibold'
-                      : 'text-[#9A9790] hover:text-[#F4F2ED] font-medium'
+                      ? 'bg-raised text-fg font-semibold'
+                      : 'text-muted hover:text-fg font-medium'
                   }`}
                 >
                   {label}
@@ -114,19 +114,19 @@ export const SipTopControlBar: React.FC<SipTopControlBarProps> = ({
 
       {isStrategyView && (
         <div className="relative">
-          <Search className="w-4 h-4 text-[#9A9790] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Anträge durchsuchen (nach Zeile, Titel, Stichwort, Redner:in, Antragsteller:in)..."
-            className="w-full pl-9 pr-9 py-2 rounded-md bg-[#2B2C2F] border border-[#36383E] text-[#F4F2ED] placeholder-[#9A9790] text-xs sm:text-sm focus:outline-none focus:border-[#52555E] transition-colors"
+            className="w-full pl-9 pr-9 py-2 rounded-md bg-panel border border-line text-fg placeholder-muted text-sm focus:outline-none focus:border-control transition-colors"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-muted hover:text-fg hover:bg-raised transition-colors cursor-pointer"
               title="Suche zurücksetzen"
             >
               <X className="w-4 h-4" />

@@ -1,46 +1,103 @@
 @import "tailwindcss";
 
 /*
- * SiP Design-Tokens
- * Eine Farbwelt für die ganze App: warmes Graphit + SuVo-Gelb.
- * graphite-* ersetzt das frühere slate-*, accent-* ersetzt sky-* / indigo-*.
- * Die Hex-Werte entsprechen denen der Sitzungsansicht.
+ * SiP Design-Farben
+ * Dunkel ist Standard. Hell überschreibt dieselben Namen (html[data-theme='light']), deshalb
+ * brauchen Bausteine keine eigenen Regeln für Hell und Dunkel.
+ * Gelb (accent) ist nur eine Fläche oder Markierung, nie Textfarbe. Darauf steht immer on-accent.
+ * Text auf gefüllten Flächen in ok oder no: text-page.
  */
 @theme {
+  --color-page: #232426;
+  --color-panel: #2b2c2f;
+  --color-raised: #3a3c41;
+  --color-line: #44464d;
+  --color-control: #85878f;
+  --color-fg: #f4f2ed;
+  --color-muted: #b9b6af;
+  --color-ok: #6ee7b7;
+  --color-no: #fca5a5;
+
+  /* Rollen (Option B): auch in der Helligkeit unterscheidbar, immer mit Symbol und Text */
+  --color-role-strategie: #8ec5ff;
+  --color-role-strategie-text: #10263d;
+  --color-role-strategie-line: #8ec5ff;
+  --color-role-mitglied: #45474f;
+  --color-role-mitglied-text: #f4f2ed;
+  --color-role-mitglied-line: #85878f;
+  --color-role-gast: #8a4f17;
+  --color-role-gast-text: #ffffff;
+  --color-role-gast-line: #d99a5b;
+
+  /* Abgestufte Grautöne für Bereiche, die noch keine der Namen oben nutzen */
   --color-graphite-50: #f4f2ed;
   --color-graphite-100: #e6e4dd;
   --color-graphite-200: #d6d3cc;
   --color-graphite-300: #c6c3bc;
-  --color-graphite-400: #9a9790;
-  --color-graphite-500: #75736d;
-  --color-graphite-600: #55565b;
-  --color-graphite-700: #3e4047;
-  --color-graphite-800: #323438;
+  --color-graphite-400: #b9b6af;
+  --color-graphite-500: #a19e97;
+  --color-graphite-600: #85878f;
+  --color-graphite-700: #55575f;
+  --color-graphite-800: #3a3c41;
   --color-graphite-900: #2b2c2f;
   --color-graphite-950: #232426;
 
-  --color-accent-50: #fffbe6;
-  --color-accent-100: #fff4bf;
-  --color-accent-200: #ffea80;
-  --color-accent-300: #ffe04d;
   --color-accent-400: #ffd51f;
   --color-accent-500: #feca00;
-  --color-accent-600: #e0b200;
-  --color-accent-700: #b38e00;
-  --color-accent-800: #806500;
-  --color-accent-900: #4d3d00;
-  --color-accent-950: #2e2400;
-
-  /* Text auf Gelb */
   --color-on-accent: #1e1f22;
 }
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+
+    --color-page: #f5f4f0;
+    --color-panel: #ffffff;
+    --color-raised: #ebe9e3;
+    --color-line: #d2cfc7;
+    --color-control: #77746d;
+    --color-fg: #232426;
+    --color-muted: #5c5a55;
+    --color-ok: #04633f;
+    --color-no: #a31919;
+
+    --color-role-strategie: #174a7c;
+    --color-role-strategie-text: #ffffff;
+    --color-role-strategie-line: #174a7c;
+    --color-role-mitglied: #e1dfd8;
+    --color-role-mitglied-text: #232426;
+    --color-role-mitglied-line: #77746d;
+    --color-role-gast: #ffc27d;
+    --color-role-gast-text: #3d2200;
+    --color-role-gast-line: #8a4f17;
+
+    --color-graphite-50: #232426;
+    --color-graphite-100: #2f3033;
+    --color-graphite-200: #3d3e41;
+    --color-graphite-300: #4a4945;
+    --color-graphite-400: #5c5a55;
+    --color-graphite-500: #65635d;
+    --color-graphite-600: #77746d;
+    --color-graphite-700: #b5b1a8;
+    --color-graphite-800: #ebe9e3;
+    --color-graphite-900: #ffffff;
+    --color-graphite-950: #f5f4f0;
+  }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    background-color: var(--color-graphite-950);
-    color: var(--color-graphite-50);
+    background-color: var(--color-page);
+    color: var(--color-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-fg);
+    outline-offset: 2px;
   }
 
   ::selection {

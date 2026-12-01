@@ -21,32 +21,33 @@ export interface BadgeProps {
   children?: React.ReactNode;
 }
 
+const NEUTRAL = 'bg-transparent text-fg border-control';
 const BADGE_VARIANTS: Record<BadgeVariant, string> = {
-  default: 'bg-graphite-800/80 text-graphite-300 border-graphite-700',
-  indigo: 'bg-accent-500/15 text-accent-300 border-accent-500/35',
-  sky: 'bg-accent-500/15 text-accent-300 border-accent-500/35',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-  rose: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
-  purple: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
-  cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+  default: NEUTRAL,
+  indigo: NEUTRAL,
+  sky: NEUTRAL,
+  emerald: 'bg-transparent text-ok border-ok',
+  amber: NEUTRAL,
+  rose: 'bg-transparent text-no border-no',
+  purple: NEUTRAL,
+  cyan: NEUTRAL,
 };
 
 const DOT_COLORS: Record<BadgeVariant, string> = {
-  default: 'bg-graphite-400',
-  indigo: 'bg-accent-400',
-  sky: 'bg-accent-400',
-  emerald: 'bg-emerald-400',
-  amber: 'bg-amber-400',
-  rose: 'bg-rose-400',
-  purple: 'bg-purple-400',
-  cyan: 'bg-cyan-400',
+  default: 'bg-control',
+  indigo: 'bg-control',
+  sky: 'bg-control',
+  emerald: 'bg-ok',
+  amber: 'bg-control',
+  rose: 'bg-no',
+  purple: 'bg-control',
+  cyan: 'bg-control',
 };
 
 const BADGE_SIZES = {
-  xs: 'px-2 py-0.5 text-[10px] rounded-md gap-1',
-  sm: 'px-2.5 py-0.5 text-xs rounded-lg gap-1.5',
-  md: 'px-3 py-1 text-xs rounded-xl gap-1.5',
+  xs: 'px-2 py-0.5 text-sm rounded-md gap-1',
+  sm: 'px-2.5 py-0.5 text-sm rounded-lg gap-1.5',
+  md: 'px-3 py-1 text-sm rounded-lg gap-1.5',
 };
 
 export const Badge: React.FC<BadgeProps> = ({

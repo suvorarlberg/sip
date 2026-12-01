@@ -171,57 +171,57 @@ export const ANTRAG_TYPE_CONFIG: Record<
   HAUPTANTRAG: {
     label: 'Hauptantrag',
     shortLabel: 'Hauptantrag',
-    badgeColor: 'bg-accent-500/20 text-accent-300 border-accent-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Offizieller Hauptantrag / Beschlussantrag im Plenum',
   },
 
   DIREKTE_FRAGE: {
     label: 'direkte Frage',
     shortLabel: 'DF',
-    badgeColor: 'bg-accent-500/20 text-accent-300 border-accent-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'direkte Frage an den/die Antragssteller/in',
   },
 
   WM: {
     label: 'Wortmeldung',
     shortLabel: 'WM',
-    badgeColor: 'bg-graphite-700/60 text-graphite-100 border-graphite-500/60',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Allgemeine Wortmeldung zur laufenden Debatte',
   },
   AAA: {
     label: 'Abänderungsantrag',
     shortLabel: 'ÄA',
-    badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Änderung an einer bestimmten Textpassage / Zeile',
   },
   EA: {
     label: 'Erweiterungsantrag',
     shortLabel: 'EA',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Ergänzung eines neuen Punktes oder Absatzes',
   },
   SA: {
     label: 'Streichungsantrag',
     shortLabel: 'SA',
-    badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Vollständige Streichung eines Absatzes oder Satzes',
   },
   ENDE_DEBATTE: {
     label: 'Antrag auf Ende der Debatte',
     shortLabel: 'Ende Debatte',
-    badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Sofortige Beendigung der Debatte zur Abstimmung',
   },
   ENDE_REDNER: {
     label: 'Antrag auf Ende der Redner:innenliste',
     shortLabel: 'Schluss Redner:innen',
-    badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Schließung der Redeliste, nur noch eingetragene Redner:innen',
   },
   SONSTIGES: {
     label: 'Sonstiger Antrag / GO-Antrag',
     shortLabel: 'GO / Sonst.',
-    badgeColor: 'bg-graphite-700 text-graphite-300 border-graphite-600',
+    badgeColor: 'bg-transparent text-fg border-control',
     description: 'Geschäftsordnungsantrag oder sonstiger Antrag',
   },
 };

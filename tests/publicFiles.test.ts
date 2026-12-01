@@ -43,7 +43,11 @@ describe('Keine internen Daten veröffentlichen', () => {
 
   it('zeigt schon vor dem Laden der App Anthrazit statt Blau', () => {
     const html = readFileSync('index.html', 'utf8');
-    assert.match(html, /<body[^>]*background-color: #232426/);
+    assert.match(html, /body \{[^}]*background-color: #232426/);
+    // Hell wird gesetzt, bevor die App lädt
+    assert.match(html, /data-theme='light'\] body \{[^}]*background-color: #f5f4f0/);
+    assert.ok(html.indexOf('sip_theme_v1') < html.indexOf('src="/src/main.tsx"'));
+    assert.doesNotMatch(html, /user-scalable=no|maximum-scale/);
     assert.doesNotMatch(html, /slate-/);
   });
 });

@@ -214,7 +214,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
     }
     if (unavailable) {
       return (
-        <p className="text-sm text-amber-300">
+        <p className="text-sm text-fg">
           2FA ist gerade nicht verfügbar. Bitte prüfe die Verbindung und ob die Server-Dateien
           installiert sind.
         </p>
@@ -226,7 +226,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
     const devices = status.devices;
     if (!devices) {
       return (
-        <p className="text-sm text-amber-300">
+        <p className="text-sm text-fg">
           2FA ist aktiv. Damit du Geräte verwalten kannst, müssen zuerst die neuen Server-Dateien
           installiert werden.
         </p>
@@ -291,26 +291,26 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
 
   return (
     <div className="space-y-4">
-      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-white space-y-3 max-w-xl">
+      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-fg space-y-3 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-accent-400" />
+          <Smartphone className="w-4 h-4 text-fg" />
           Zwei-Faktor-Anmeldung
         </h2>
         {renderTwoFactor()}
-        {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
-        {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+        {notice && <p role="status" className="text-sm text-ok">{notice}</p>}
+        {error && <p role="alert" className="text-sm text-no">{error}</p>}
       </section>
 
-      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-white space-y-2 max-w-xl">
+      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-fg space-y-2 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
-          <Database className="w-4 h-4 text-accent-400" />
+          <Database className="w-4 h-4 text-fg" />
           PocketBase
         </h2>
         <p className="text-sm text-graphite-300 leading-relaxed">
           Konten, Rollen und Passwörter liegen in der Collection <code>users</code>. Admin-Rollen
           werden im PocketBase-Dashboard vergeben.
         </p>
-        <code className="text-xs text-graphite-400 break-all">{POCKETBASE_URL}</code>
+        <code className="text-sm text-graphite-400 break-all">{POCKETBASE_URL}</code>
       </section>
     </div>
   );

@@ -45,22 +45,22 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-graphite-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-6 shadow-2xl max-w-md w-full text-white space-y-4 animate-in fade-in zoom-in-95">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-6 max-w-md w-full text-fg space-y-4 animate-in fade-in zoom-in-95">
         <div className="flex items-center justify-between pb-2 border-b border-graphite-800">
-          <h2 className="text-lg font-black flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-accent-400" />
+          <h2 className="text-lg font-bold flex items-center gap-2">
+            <UserPlus className="w-5 h-5 text-fg" />
             <span>Neuen Zugang erstellen</span>
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-graphite-400 hover:text-white hover:bg-graphite-800 cursor-pointer"
+            className="p-1 rounded-lg text-graphite-400 hover:text-fg hover:bg-graphite-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-3 text-xs sm:text-sm">
+        <form onSubmit={onSubmit} className="space-y-3 text-sm">
           <div>
             <label className="block text-graphite-300 font-semibold mb-1">Vollständiger Name *</label>
             <input
@@ -69,7 +69,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
               value={newName}
               onChange={(e) => onChangeName(e.target.value)}
               placeholder="Vor- und Nachname"
-              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white"
+              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg"
             />
           </div>
 
@@ -78,7 +78,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
             <select
               value={newRole}
               onChange={(e) => onChangeRole(e.target.value as 'gast' | 'mitglied' | 'strategie')}
-              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white"
+              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg"
             >
               <option value="gast">Externer Gast (mit Ablaufzeit)</option>
               <option value="mitglied">Reguläres SiP-Mitglied</option>
@@ -95,7 +95,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
               value={newUsername}
               onChange={(e) => onChangeUsername(e.target.value)}
               placeholder="automatisch generiert"
-              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white font-mono text-xs"
+              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg font-mono text-sm"
             />
           </div>
 
@@ -105,7 +105,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
               <button
                 type="button"
                 onClick={() => onChangePassword(generateRandomMemberPassword())}
-                className="text-[11px] text-accent-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-sm text-fg hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Neu generieren</span>
@@ -116,7 +116,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
               required
               value={newPassword}
               onChange={(e) => onChangePassword(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white font-mono font-bold"
+              className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg font-mono font-bold"
             />
           </div>
 
@@ -124,7 +124,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
             <label className="block text-graphite-300 font-semibold mb-1">
               Gültigkeitsdauer (Ablaufzeit)
             </label>
-            <div className="grid grid-cols-4 gap-1.5 text-xs mb-2">
+            <div className="grid grid-cols-4 gap-1.5 text-sm mb-2">
               {(['2h', '6h', '12h', '24h', '48h', 'never', 'custom'] as const).map((preset) => (
                 <button
                   key={preset}
@@ -132,7 +132,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
                   onClick={() => onChangePreset(preset)}
                   className={`py-1.5 px-2 rounded-lg font-semibold transition cursor-pointer ${
                     expirationPreset === preset
-                      ? 'bg-accent-500 text-graphite-950 shadow-md'
+                      ? 'bg-accent-500 text-graphite-950'
                       : 'bg-graphite-950 text-graphite-400 hover:bg-graphite-800 border border-graphite-800'
                   }`}
                 >
@@ -150,7 +150,7 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
                 type="datetime-local"
                 value={customExpiresAt}
                 onChange={(e) => onChangeCustomExpiresAt(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white text-xs"
+                className="w-full px-3 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg text-sm"
               />
             )}
           </div>
@@ -158,14 +158,14 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
           <div className="flex items-center gap-2 pt-2">
             <button
               type="submit"
-              className="flex-1 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold cursor-pointer"
+              className="flex-1 py-2.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold cursor-pointer"
             >
               Zugang jetzt erstellen
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-graphite-300 cursor-pointer"
+              className="px-4 py-2.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-graphite-300 cursor-pointer"
             >
               Abbrechen
             </button>

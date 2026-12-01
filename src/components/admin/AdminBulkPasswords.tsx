@@ -286,7 +286,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="bulk-password-title"
-        className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 max-w-xl w-full max-h-full overflow-y-auto text-white space-y-4"
+        className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 max-w-xl w-full max-h-full overflow-y-auto text-fg space-y-4"
       >
         <h2 id="bulk-password-title" className="text-lg font-bold">
           Neue Passwörter setzen

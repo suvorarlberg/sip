@@ -27,12 +27,12 @@ export const AdminRolePermissionsSection: React.FC<AdminRolePermissionsSectionPr
   onTabPermissionChange,
 }) => {
   return (
-    <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white space-y-4">
+    <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-6 text-fg space-y-4">
       <h2 className="text-lg font-bold">Rollenbasierte Tab-Berechtigungen</h2>
 
       <div className="space-y-4">
         {roleKeys.map((role) => (
-          <div key={role} className="rounded-2xl border border-graphite-700 p-4">
+          <div key={role} className="rounded-lg border border-graphite-700 p-4">
             <h3 className="mb-3 text-sm font-bold uppercase text-graphite-300">{role}</h3>
 
             <div className="grid gap-2">
@@ -43,11 +43,11 @@ export const AdminRolePermissionsSection: React.FC<AdminRolePermissionsSectionPr
                 return (
                   <div
                     key={`${role}-${tab}`}
-                    className="flex items-center justify-between rounded-xl border border-graphite-700 bg-graphite-950 p-2"
+                    className="flex items-center justify-between rounded-lg border border-graphite-700 bg-graphite-950 p-2"
                   >
-                    <span className="text-xs font-semibold text-graphite-300">{tabLabels[tab]}</span>
+                    <span className="text-sm font-semibold text-graphite-300">{tabLabels[tab]}</span>
                     <div className="flex items-center gap-3">
-                      <label className="flex items-center gap-1 text-xs text-graphite-300">
+                      <label className="flex items-center gap-1 text-sm text-graphite-300">
                         <input
                           type="checkbox"
                           checked={access.visible}
@@ -58,7 +58,7 @@ export const AdminRolePermissionsSection: React.FC<AdminRolePermissionsSectionPr
                         sichtbar
                       </label>
 
-                      <label className="flex items-center gap-1 text-xs text-graphite-300">
+                      <label className="flex items-center gap-1 text-sm text-graphite-300">
                         <input
                           type="checkbox"
                           checked={access.editable}

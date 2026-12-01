@@ -848,33 +848,33 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     setCurrentSubTab('antraege');
   }
   return (
-    <div className="w-full min-h-full bg-[#232426] text-[#F4F2ED]">
+    <div className="w-full min-h-full bg-page text-fg">
       <div className="max-w-5xl mx-auto px-3 sm:px-6 space-y-6">
         {/* Toast Notification for Claims / Recommendations / Submissions */}
         {activeToast && (
           <div
-            className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-[#2B2C2F] border border-[#383A40] text-[#F4F2ED] rounded-lg p-3.5"
+            className="fixed bottom-5 right-5 z-50 max-w-sm w-full bg-panel border border-line text-fg rounded-lg p-3.5"
           >
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-md shrink-0 bg-[#323438] text-[#C6C3BC]">
+              <div className="p-2 rounded-md shrink-0 bg-raised text-muted">
                 {activeToast.type === 'claim' ? (
-                  <UserCheck className="w-4 h-4 text-[#34D399]" />
+                  <UserCheck className="w-4 h-4 text-ok" />
                 ) : activeToast.type === 'vote' ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
+                  <CheckCircle2 className="w-4 h-4 text-ok" />
                 ) : (
-                  <Radio className="w-4 h-4 text-[#C6C3BC]" />
+                  <Radio className="w-4 h-4 text-muted" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h4 className="text-xs sm:text-sm font-semibold leading-snug text-[#F4F2ED]">
+                <h4 className="text-sm font-semibold leading-snug text-fg">
                   {activeToast.title}
                 </h4>
-                <p className="text-xs text-[#C6C3BC] mt-0.5 leading-relaxed">{activeToast.message}</p>
+                <p className="text-sm text-muted mt-0.5 leading-relaxed">{activeToast.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveToast(null)}
-                className="p-1 rounded-md text-[#9A9790] hover:text-[#F4F2ED] hover:bg-[#323438] transition-colors shrink-0 cursor-pointer"
+                className="p-1 rounded-md text-muted hover:text-fg hover:bg-raised transition-colors shrink-0 cursor-pointer"
                 title="Schließen"
               >
                 <X className="w-4 h-4" />
@@ -916,46 +916,46 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         {/* Bestätigungsfenster: Antrag im Plenum aufrufen */}
         {confirmActivateAntrag && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-            <div className="relative w-full max-w-lg bg-[#2B2C2F] border border-[#383A40] rounded-lg p-5 text-[#F4F2ED]">
+            <div className="relative w-full max-w-lg bg-panel border border-line rounded-lg p-5 text-fg">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-md bg-[#323438] text-[#E6E4DD] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-md bg-raised text-fg flex items-center justify-center shrink-0">
                   <Play className="w-4 h-4 fill-current" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-[#F4F2ED]">Antrag im Plenum aufrufen?</h3>
-                  <p className="text-xs text-[#9A9790]">
+                  <h3 className="text-base font-semibold text-fg">Antrag im Plenum aufrufen?</h3>
+                  <p className="text-sm text-muted">
                     Wird auf allen Geräten der Delegierten live geschaltet
                   </p>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-md bg-[#232426] space-y-1.5 mb-4">
+              <div className="p-3.5 rounded-md bg-page space-y-1.5 mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#323438] text-[#C6C3BC]">
+                  <span className="px-2 py-0.5 rounded text-sm font-medium bg-raised text-muted">
                     {ANTRAG_TYPE_CONFIG[confirmActivateAntrag.type]?.shortLabel}
                   </span>
                   {confirmActivateAntrag.lineOrParagraph && (
-                    <span className="text-xs text-[#9A9790] font-mono">
+                    <span className="text-sm text-muted font-mono">
                       {confirmActivateAntrag.lineOrParagraph}
                     </span>
                   )}
                   {confirmActivateAntrag.claimedBy && (
-                    <span className="inline-flex items-center gap-1 text-xs text-[#C6C3BC] font-medium ml-auto">
-                      <Mic className="w-3 h-3 text-[#9A9790]" />
+                    <span className="inline-flex items-center gap-1 text-sm text-muted font-medium ml-auto">
+                      <Mic className="w-3 h-3 text-muted" />
                       <span>{confirmActivateAntrag.claimedBy}</span>
                     </span>
                   )}
                 </div>
-                <h4 className="font-semibold text-sm text-[#F4F2ED]">
+                <h4 className="font-semibold text-sm text-fg">
                   {confirmActivateAntrag.title}
                 </h4>
-                <p className="text-xs text-[#9A9790] line-clamp-3">
+                <p className="text-sm text-muted line-clamp-3">
                   "{confirmActivateAntrag.content}"
                 </p>
               </div>
 
-              <div className="p-3 rounded-md bg-[#232426] text-xs text-[#C6C3BC] mb-5 flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#9A9790]" />
+              <div className="p-3 rounded-md bg-page text-sm text-muted mb-5 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-muted" />
                 <span className="leading-relaxed">
                   Soll dieser Antrag nun auf allen Geräten angezeigt werden? Das
                   Blurry-Vollbildoverlay öffnet sich sofort auf allen Bildschirmen im Plenum.
@@ -966,7 +966,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmActivateAntrag(null)}
-                  className="px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-md text-sm font-medium border border-control bg-transparent hover:bg-raised text-muted hover:text-fg transition-colors cursor-pointer"
                 >
                   Abbrechen
                 </button>
@@ -979,7 +979,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                       await handleActivateAntrag(target.id);
                     }
                   }}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm transition-colors cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Ja, auf allen Geräten aufrufen</span>
@@ -991,9 +991,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
         {showCloseConfirmation && closeConfirmationAntrag && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-            <div className="w-full max-w-md rounded-lg border border-[#383A40] bg-[#2B2C2F] p-5 text-[#F4F2ED]">
-              <h3 className="mb-1.5 text-base font-semibold text-[#F4F2ED]">Schließ-Timer starten?</h3>
-              <p className="mb-5 text-xs sm:text-sm text-[#C6C3BC]">
+            <div className="w-full max-w-md rounded-lg border border-line bg-panel p-5 text-fg">
+              <h3 className="mb-1.5 text-base font-semibold text-fg">Schließ-Timer starten?</h3>
+              <p className="mb-5 text-sm text-muted">
                 „{closeConfirmationAntrag.title}“ wird nach dem Timer geschlossen. Möchtest du den
                 Timer starten?{' '}
               </p>
@@ -1004,14 +1004,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     setShowCloseConfirmation(false);
                     setCloseConfirmationAntragId(null);
                   }}
-                  className="rounded-md px-3.5 py-2 text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                  className="rounded-md px-3.5 py-2 text-sm font-medium border border-control bg-transparent hover:bg-raised text-muted hover:text-fg transition-colors cursor-pointer"
                 >
                   Nein, offen lassen
                 </button>
                 <button
                   type="button"
                   onClick={() => void confirmClearActiveAntrag()}
-                  className="rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E1F22] transition-colors cursor-pointer"
+                  className="rounded-md bg-accent-500 hover:bg-accent-400 px-3.5 py-2 text-sm font-semibold text-on-accent transition-colors cursor-pointer"
                 >
                   Ja, Timer starten
                 </button>
@@ -1084,12 +1084,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               role="dialog"
               aria-modal="true"
               aria-labelledby="subantrag-order-title"
-              className="w-full max-w-xl rounded-lg border border-[#383A40] bg-[#2B2C2F] p-5 text-[#F4F2ED]"
+              className="w-full max-w-xl rounded-lg border border-line bg-panel p-5 text-fg"
             >
-              <h2 id="subantrag-order-title" className="mb-1 text-base font-semibold text-[#F4F2ED]">
+              <h2 id="subantrag-order-title" className="mb-1 text-base font-semibold text-fg">
                 Nebenanträge verschieben
               </h2>
-              <p className="mb-4 text-xs text-[#9A9790]">
+              <p className="mb-4 text-sm text-muted">
                 Ziehe die Überschriften in die gewünschte Reihenfolge.
               </p>
 
@@ -1134,13 +1134,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                         setDraggedSubAntragId(null);
                         setDropTarget(null);
                       }}
-                      className={`relative cursor-grab rounded-md bg-[#232426] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#F4F2ED] hover:bg-[#323438] transition-colors active:cursor-grabbing ${
+                      className={`relative cursor-grab rounded-md bg-page px-3.5 py-2.5 text-sm font-medium text-fg hover:bg-raised transition-colors active:cursor-grabbing ${
                         draggedSubAntragId === antrag.id ? 'opacity-40' : ''
                       } ${
                         dropTarget?.id === antrag.id
                           ? dropTarget.after
-                            ? 'border-b-2 border-b-[#FECA00]'
-                            : 'border-t-2 border-t-[#FECA00]'
+                            ? 'border-b-2 border-b-accent-500'
+                            : 'border-t-2 border-t-accent-500'
                           : ''
                       }`}
                     >
@@ -1154,14 +1154,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsSubAntragOrderModalOpen(false)}
-                  className="rounded-md px-3.5 py-2 text-xs sm:text-sm font-medium border border-[#3E4047] bg-transparent hover:bg-[#323438] text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                  className="rounded-md px-3.5 py-2 text-sm font-medium border border-control bg-transparent hover:bg-raised text-muted hover:text-fg transition-colors cursor-pointer"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="button"
                   onClick={() => void saveSubAntragOrder()}
-                  className="rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#1E1F22] transition-colors cursor-pointer"
+                  className="rounded-md bg-accent-500 hover:bg-accent-400 px-3.5 py-2 text-sm font-semibold text-on-accent transition-colors cursor-pointer"
                 >
                   Speichern
                 </button>
@@ -1205,7 +1205,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     setNewAntragPreset(null);
                     setShowNewAntragModal(true);
                   }}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#FECA00] hover:bg-[#FECA00]/90 text-[#1E1F22] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-2 rounded-md bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Neuen Antrag schreiben</span>
@@ -1219,9 +1219,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     setEditingDirectMessageDraft(null);
                     setShowDirectMessageModal(true);
                   }}
-                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] text-[#C6C3BC] hover:text-[#F4F2ED] font-medium text-xs sm:text-sm transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-control bg-transparent hover:bg-panel text-muted hover:text-fg font-medium text-sm transition-colors cursor-pointer"
                 >
-                  <Megaphone className="w-4 h-4 text-[#9A9790]" />
+                  <Megaphone className="w-4 h-4 text-muted" />
                   <span>Direktnachricht schreiben</span>
                 </button>
               )}
@@ -1230,9 +1230,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 <button
                   type="button"
                   onClick={openSubAntragOrderModal}
-                  className="flex items-center gap-1.5 rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3.5 py-2 text-xs sm:text-sm font-medium text-[#C6C3BC] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 rounded-md border border-control bg-transparent hover:bg-panel px-3.5 py-2 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
                 >
-                  <Edit3 className="h-4 w-4 text-[#9A9790]" />
+                  <Edit3 className="h-4 w-4 text-muted" />
                   <span>Verschieben</span>
                 </button>
               )}
@@ -1272,34 +1272,34 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                         className="space-y-6"
                       >
                         <div
-                          className={`border rounded-lg p-4 sm:p-5 bg-[#2B2C2F] flex flex-col gap-3 transition-colors duration-150 ${
+                          className={`border rounded-lg p-4 sm:p-5 bg-panel flex flex-col gap-3 transition-colors duration-150 ${
                             activeAntrag.plenumResult === 'ANGENOMMEN'
-                              ? 'border-[#10B981]/40'
+                              ? 'border-ok/40'
                               : activeAntrag.plenumResult === 'ABGELEHNT'
-                                ? 'border-[#EF4444]/40'
-                                : 'border-[#36383E]'
+                                ? 'border-no/40'
+                                : 'border-line'
                           }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="flex items-start sm:items-center gap-3">
                               <span className="relative flex h-4 w-4 shrink-0 items-center justify-center mt-0.5 sm:mt-0">
                                 {activeAntrag.plenumResult === 'ANGENOMMEN' ? (
-                                  <Check className="w-4 h-4 text-[#34D399] stroke-[2.5]" />
+                                  <Check className="w-4 h-4 text-ok stroke-[2.5]" />
                                 ) : activeAntrag.plenumResult === 'ABGELEHNT' ? (
-                                  <X className="w-4 h-4 text-[#F87171] stroke-[2.5]" />
+                                  <X className="w-4 h-4 text-no stroke-[2.5]" />
                                 ) : (
-                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34D399]"></span>
+                                  <span className="relative inline-flex rounded-full h-2 w-2 bg-ok"></span>
                                 )}
                               </span>
                               <div>
                                 <div className="flex items-center gap-2">
                                   <span
-                                    className={`text-[11px] font-semibold uppercase tracking-wider ${
+                                    className={`text-sm font-semibold uppercase tracking-wider ${
                                       activeAntrag.plenumResult === 'ANGENOMMEN'
-                                        ? 'text-[#6EE7B7]'
+                                        ? 'text-ok'
                                         : activeAntrag.plenumResult === 'ABGELEHNT'
-                                          ? 'text-[#FCA5A5]'
-                                          : 'text-[#9A9790]'
+                                          ? 'text-no'
+                                          : 'text-muted'
                                     }`}
                                   >
                                     {activeAntrag.plenumResult === 'ANGENOMMEN'
@@ -1309,12 +1309,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                         : 'Aktuell auf allen Geräten im Plenum aktiv'}
                                   </span>
                                 </div>
-                                <h3 className="text-base sm:text-lg font-semibold text-[#F4F2ED] mt-0.5">
+                                <h3 className="text-base sm:text-lg font-semibold text-fg mt-0.5">
                                   {activeAntrag.title}
                                 </h3>
                                 {activeAntrag.claimedBy && (
-                                  <p className="inline-flex items-center gap-1.5 text-xs text-[#C6C3BC] font-medium mt-1">
-                                    <Mic className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <p className="inline-flex items-center gap-1.5 text-sm text-muted font-medium mt-1">
+                                    <Mic className="w-3.5 h-3.5 text-muted" />
                                     <span>Redner:in: {activeAntrag.claimedBy}</span>
                                   </p>
                                 )}
@@ -1328,18 +1328,18 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleDecideAntrag(activeAntrag.id, 'ANGENOMMEN')}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#6EE7B7] border border-[#10B981]/35 font-semibold text-xs transition-colors cursor-pointer"
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-ok/15 hover:bg-ok/25 text-ok border border-ok/35 font-semibold text-sm transition-colors cursor-pointer"
                                   >
-                                    <Check className="w-3.5 h-3.5 text-[#34D399] stroke-[2.5]" />
+                                    <Check className="w-3.5 h-3.5 text-ok stroke-[2.5]" />
                                     <span>ANGENOMMEN</span>
                                   </button>
 
                                   <button
                                     type="button"
                                     onClick={() => handleDecideAntrag(activeAntrag.id, 'ABGELEHNT')}
-                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-[#EF4444]/12 hover:bg-[#EF4444]/20 text-[#FCA5A5] border border-[#EF4444]/35 font-semibold text-xs transition-colors cursor-pointer"
+                                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-no/12 hover:bg-no/20 text-no border border-no/35 font-semibold text-sm transition-colors cursor-pointer"
                                   >
-                                    <X className="w-3.5 h-3.5 text-[#F87171] stroke-[2.5]" />
+                                    <X className="w-3.5 h-3.5 text-no stroke-[2.5]" />
                                     <span>ABGELEHNT</span>
                                   </button>
                                 </>
@@ -1349,20 +1349,20 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     type="button"
                                     onClick={() => handleUndoDecision(activeAntrag.id)}
                                     title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
-                                    className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                    className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
                                   >
                                     Rückgängig
                                   </button>
                                   <button
                                     type="button"
                                     onClick={handleClearActiveAntrag}
-                                    className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                    className="rounded-md border border-control bg-transparent hover:bg-raised px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors cursor-pointer"
                                   >
                                     Schließen
                                   </button>
                                 </>
                               ) : (
-                                <span className="rounded-md bg-[#232426] px-3 py-1.5 text-xs font-medium text-[#C6C3BC]">
+                                <span className="rounded-md bg-page px-3 py-1.5 text-sm font-medium text-muted">
                                   Schließt in {decisionRemainingSeconds}s...
                                 </span>
                               )}
@@ -1372,15 +1372,15 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
                         {/* Nebenanträge zu diesem aktiven Hauptantrag (ohne zusätzlichen äußeren Kasten) */}
                         <div className="space-y-4 pt-2">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#34363C]">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-line">
                             <div>
-                              <h3 className="text-base font-semibold text-[#F4F2ED] flex items-center gap-2">
+                              <h3 className="text-base font-semibold text-fg flex items-center gap-2">
                                 <span>Nebenanträge zur laufenden Debatte</span>
-                                <span className="px-2 py-0.5 rounded bg-[#2B2C2F] border border-[#383A40] text-[#C6C3BC] text-xs font-medium">
+                                <span className="px-2 py-0.5 rounded bg-panel border border-line text-muted text-sm font-medium">
                                   {visibleSubAntraege.length}
                                 </span>
                               </h3>
-                              <p className="text-xs text-[#9A9790] mt-0.5">
+                              <p className="text-sm text-muted mt-0.5">
                                 Zusatzanträge & Wortmeldungen zu {activeAntrag.title} (ÄA, EA, SA,
                                 WM)
                               </p>
@@ -1390,7 +1390,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                           {/* Option, eigene Nebenanträge zu erstellen (ohne verschachtelte graue Box) */}
                           {canEditTab('antraege') && !isGuestPreview && (
                             <div className="space-y-2">
-                              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#9A9790]">
+                              <h4 className="text-sm font-semibold uppercase tracking-wider text-muted">
                                 Eigenen Nebenantrag oder Wortmeldung erstellen
                               </h4>
 
@@ -1404,13 +1404,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <Edit3 className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <Edit3 className="w-3.5 h-3.5 text-muted" />
                                     <span>ÄA</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Abänderungsantrag
                                   </span>
                                 </button>
@@ -1424,13 +1424,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <HelpCircle className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <HelpCircle className="w-3.5 h-3.5 text-muted" />
                                     <span>Direkte Frage</span>
                                   </span>
-                                  <span className="mt-0.5 text-[11px] text-[#9A9790]">
+                                  <span className="mt-0.5 text-sm text-muted">
                                     Frage zum Hauptantrag
                                   </span>
                                 </button>
@@ -1444,13 +1444,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <Plus className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <Plus className="w-3.5 h-3.5 text-muted" />
                                     <span>EA</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Erweiterungsantrag
                                   </span>
                                 </button>
@@ -1464,13 +1464,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <MinusCircle className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <MinusCircle className="w-3.5 h-3.5 text-muted" />
                                     <span>SA</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Streichungsantrag
                                   </span>
                                 </button>
@@ -1484,13 +1484,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <Square className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <Square className="w-3.5 h-3.5 text-muted" />
                                     <span>Ende der Debatte</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Debatte beenden
                                   </span>
                                 </button>
@@ -1504,13 +1504,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <MicOff className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <MicOff className="w-3.5 h-3.5 text-muted" />
                                     <span>Ende Redner:innenliste</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Redeliste schließen
                                   </span>
                                 </button>
@@ -1524,13 +1524,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                     });
                                     setShowNewAntragModal(true);
                                   }}
-                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-[#2B2C2F] hover:bg-[#323438] border border-[#36383E] hover:border-[#464952] text-[#F4F2ED] transition-colors text-left cursor-pointer"
+                                  className="flex flex-col items-start justify-center p-3 rounded-md bg-panel hover:bg-raised border border-line hover:border-control text-fg transition-colors text-left cursor-pointer"
                                 >
-                                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
-                                    <MessageSquare className="w-3.5 h-3.5 text-[#9A9790]" />
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
+                                    <MessageSquare className="w-3.5 h-3.5 text-muted" />
                                     <span>WM</span>
                                   </span>
-                                  <span className="text-[11px] text-[#9A9790] mt-0.5">
+                                  <span className="text-sm text-muted mt-0.5">
                                     Wortmeldung
                                   </span>
                                 </button>
@@ -1540,7 +1540,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
                           {/* Filterleiste ohne zusätzlichen Kasten */}
                           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                            <span className="mr-1.5 text-xs font-medium text-[#9A9790]">
+                            <span className="mr-1.5 text-sm font-medium text-muted">
                               Nebenanträge filtern:
                             </span>
 
@@ -1559,8 +1559,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                               const active = subAntragTypeFilter === type;
 
                               const colors = active
-                                ? 'bg-[#36383E] text-[#F4F2ED] border-[#4A4D55] font-semibold'
-                                : 'bg-transparent text-[#9A9790] border-transparent hover:bg-[#2B2C2F] hover:text-[#F4F2ED] font-medium';
+                                ? 'bg-raised text-fg border-control font-semibold'
+                                : 'bg-transparent text-muted border-transparent hover:bg-panel hover:text-fg font-medium';
 
                               return (
                                 <button
@@ -1568,7 +1568,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                   type="button"
                                   onClick={() => setSubAntragTypeFilter(type)}
                                   aria-pressed={active}
-                                  className={`rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer ${colors}`}
+                                  className={`rounded-md border px-2.5 py-1 text-sm transition-colors cursor-pointer ${colors}`}
                                 >
                                   {type === 'ALL'
                                     ? 'Alle Typen'
@@ -1582,7 +1582,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
                           {/* Liste der Nebenanträge */}
                           {visibleSubAntraege.length === 0 ? (
-                            <div className="py-6 text-center text-[#9A9790] text-xs border-t border-[#34363C]">
+                            <div className="py-6 text-center text-muted text-sm border-t border-line">
                               Keine Nebenanträge dieses Typs vorhanden
                             </div>
                           ) : (
@@ -1614,7 +1614,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                               onClick={() =>
                                                 handleDecideAntrag(antrag.id, 'ANGENOMMEN')
                                               }
-                                              className="rounded-md bg-[#10B981]/15 hover:bg-[#10B981]/25 border border-[#10B981]/30 px-3 py-1.5 text-xs font-semibold text-[#6EE7B7] transition-colors cursor-pointer"
+                                              className="rounded-md bg-ok/15 hover:bg-ok/25 border border-ok/30 px-3 py-1.5 text-sm font-semibold text-ok transition-colors cursor-pointer"
                                             >
                                               Angenommen
                                             </button>
@@ -1623,7 +1623,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                               onClick={() =>
                                                 handleDecideAntrag(antrag.id, 'ABGELEHNT')
                                               }
-                                              className="rounded-md bg-[#EF4444]/12 hover:bg-[#EF4444]/20 border border-[#EF4444]/30 px-3 py-1.5 text-xs font-medium text-[#FCA5A5] transition-colors cursor-pointer"
+                                              className="rounded-md bg-no/12 hover:bg-no/20 border border-no/30 px-3 py-1.5 text-sm font-medium text-no transition-colors cursor-pointer"
                                             >
                                               Abgelehnt
                                             </button>
@@ -1636,14 +1636,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                                   settings,
                                                 )
                                               }
-                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
                                             >
                                               Nicht aufgerufen
                                             </button>
                                           </>
                                         ) : antrag.notCalled ? (
                                           <>
-                                            <span className="px-2.5 py-1 text-xs font-medium text-[#9A9790]">
+                                            <span className="px-2.5 py-1 text-sm font-medium text-muted">
                                               Nicht aufgerufen
                                             </span>
                                             <button
@@ -1656,7 +1656,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                                 )
                                               }
                                               title="Markierung „Nicht aufgerufen“ zurücknehmen"
-                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
                                             >
                                               Rückgängig
                                             </button>
@@ -1667,7 +1667,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                               type="button"
                                               onClick={() => handleUndoDecision(antrag.id)}
                                               title="Entscheidung zurücknehmen (z. B. nach einem Fehlklick)"
-                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#2B2C2F] px-3 py-1.5 text-xs font-medium text-[#9A9790] hover:text-[#F4F2ED] transition-colors cursor-pointer"
+                                              className="rounded-md border border-control bg-transparent hover:bg-panel px-3 py-1.5 text-sm font-medium text-muted hover:text-fg transition-colors cursor-pointer"
                                             >
                                               Rückgängig
                                             </button>
@@ -1677,13 +1677,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                                                 setCloseConfirmationAntragId(antrag.id);
                                                 setShowCloseConfirmation(true);
                                               }}
-                                              className="rounded-md border border-[#3E4047] bg-transparent hover:bg-[#323438] px-3.5 py-1.5 text-xs font-semibold text-[#F4F2ED] transition-colors cursor-pointer"
+                                              className="rounded-md border border-control bg-transparent hover:bg-raised px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors cursor-pointer"
                                             >
                                               Schließen
                                             </button>
                                           </>
                                         ) : (
-                                          <span className="text-xs font-medium text-[#9A9790]">
+                                          <span className="text-sm font-medium text-muted">
                                             Schließt in{' '}
                                             {Math.max(
                                               0,
@@ -1708,8 +1708,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     )}
                     {hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length > 0 ? (
                       <div className="space-y-3 pt-2">
-                        <div className="pb-2 border-b border-[#34363C]">
-                          <h3 className="text-sm font-semibold text-[#E6E4DD]">
+                        <div className="pb-2 border-b border-line">
+                          <h3 className="text-sm font-semibold text-fg">
                             Weitere Hauptanträge ({hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id).length})
                           </h3>
                         </div>
@@ -1733,7 +1733,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                           ))}
                       </div>
                     ) : (
-                      <div className="py-6 text-center text-xs text-[#9A9790] border-t border-[#34363C]">
+                      <div className="py-6 text-center text-sm text-muted border-t border-line">
                         Keine weiteren offenen Hauptanträge.
                       </div>
                     )}
@@ -1823,10 +1823,10 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         </div>
 
         {/* Footer */}
-        <footer className="pt-6 pb-2 text-center text-xs text-[#9A9790] border-t border-[#323438] flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
+        <footer className="pt-6 pb-2 text-center text-sm text-muted border-t border-line flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
           <span>Schüler:innenparlament (SiP)</span>
-          <span className="hidden sm:inline text-[#383A40]">•</span>
-          <span className="text-[#C6C3BC] font-medium">© Elias Mathis</span>
+          <span className="hidden sm:inline text-muted">•</span>
+          <span className="text-muted font-medium">© Elias Mathis</span>
         </footer>
       </div>
     </div>

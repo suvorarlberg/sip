@@ -70,25 +70,21 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
 
   return (
     <div className="relative min-h-screen bg-graphite-950 text-graphite-100 flex flex-col justify-between overflow-hidden selection:bg-accent-500 selection:text-on-accent">
-      {/* Background Glow & Ambient Elements */}
-      <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-accent-500/15 via-accent-500/20 to-purple-600/10 rounded-full blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-10 w-[450px] h-[450px] bg-accent-600/10 rounded-full blur-[100px]" />
-
       {/* Header Bar */}
       <header className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <img
             src={suLogo}
             alt="Logo"
-            className="w-9 h-9 object-contain drop-shadow-md brightness-110"
+            className="w-9 h-9 rounded-md bg-white p-1 object-contain"
             onError={(e) => {
               // Hide image if missing
               (e.target as HTMLElement).style.display = 'none';
             }}
           />
           <div>
-            <span className="font-bold tracking-tight text-white text-base">SiP Parlament</span>
-            <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-accent-950/80 border border-accent-500/30 text-accent-300">
+            <span className="font-bold tracking-tight text-fg text-base">SiP Parlament</span>
+            <span className="ml-2 text-sm font-semibold px-2 py-0.5 rounded-full bg-raised border border-control text-fg">
               System Update
             </span>
           </div>
@@ -97,9 +93,9 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
         <button
           onClick={handleManualRefresh}
           disabled={isRefreshing}
-          className="flex items-center gap-2 text-xs font-medium text-graphite-400 hover:text-white bg-graphite-900/60 hover:bg-graphite-800/80 border border-graphite-800 rounded-lg px-3 py-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+          className="flex items-center gap-2 text-sm font-medium text-graphite-400 hover:text-fg bg-graphite-900/60 hover:bg-graphite-800/80 border border-graphite-800 rounded-lg px-3 py-1.5 transition-all active:scale-95 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-accent-400' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-fg' : ''}`} />
           <span>Status aktualisieren</span>
         </button>
       </header>
@@ -107,39 +103,25 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       {/* Main Content Card */}
       <main className="relative z-10 max-w-3xl mx-auto px-6 py-8 flex flex-col items-center text-center">
         {/* Pulsing Status Badge */}
-        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium tracking-wide mb-8 animate-pulse">
-          <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md border border-control text-fg text-sm font-medium mb-8">
+          <span className="w-2 h-2 rounded-full bg-accent-500"></span>
           Geplante Wartungs- und Optimierungsarbeiten
         </div>
 
-        {/* Central Icon */}
-        <div className="relative mb-6">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-accent-500/20 to-accent-500/10 border border-accent-500/30 flex items-center justify-center shadow-xl">
-            <Wrench className="w-10 h-10 text-accent-400" />
-          </div>
-          <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-graphite-900 border border-accent-400/40 flex items-center justify-center shadow">
-            <Sparkles className="w-4 h-4 text-accent-400" />
-          </div>
-        </div>
-
         {/* Heading & Subtitle */}
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-4">
-          Das{' '}
-          <span className="bg-gradient-to-r from-accent-400 via-accent-300 to-purple-400 bg-clip-text text-transparent">
-            SiP-Portal
-          </span>{' '}
-          wird umgebaut.
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-fg mb-4">
+          Das SiP-Portal wird umgebaut.
         </h1>
 
         {/* Status Info Box */}
-        <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-graphite-900/80 border border-graphite-800 text-xs text-graphite-300">
-          <Clock className="w-4 h-4 text-accent-400 shrink-0" />
+        <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-lg bg-graphite-900/80 border border-graphite-800 text-sm text-graphite-300">
+          <Clock className="w-4 h-4 text-fg shrink-0" />
           <span>Voraussichtliche Wiederverfügbarkeit: Bevor Jerry heiratet</span>
         </div>
       </main>
 
       {/* Footer & Admin Bypass Option */}
-      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-graphite-900 text-xs text-graphite-500">
+      <footer className="relative z-10 w-full max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-graphite-900 text-sm text-graphite-500">
         <p>© {new Date().getFullYear()} Schüler:innenparlament • Alle Rechte vorbehalten</p>
 
         <div className="flex items-center gap-4">
@@ -156,9 +138,9 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       {/* Admin Bypass Modal */}
       {showAdminBypass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-graphite-900 border border-graphite-800 rounded-2xl p-6 max-w-sm w-full max-h-full overflow-y-auto shadow-2xl">
+          <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-6 max-w-sm w-full max-h-full overflow-y-auto">
             {showRecovery ? (
-              <div className="text-white">
+              <div className="text-fg">
                 <TwoFactorRecovery
                   username={bypassUser.trim()}
                   password={bypassKey}
@@ -173,11 +155,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
               </div>
             ) : (
               <>
-            <h3 className="text-base font-semibold text-white mb-2 flex items-center gap-2">
-              <Lock className="w-4 h-4 text-accent-400" />
+            <h3 className="text-base font-semibold text-fg mb-2 flex items-center gap-2">
+              <Lock className="w-4 h-4 text-fg" />
               Wartung umgehen (Admin)
             </h3>
-            <p className="text-xs text-graphite-400 mb-4">
+            <p className="text-sm text-graphite-400 mb-4">
               Melde dich mit einem Admin-Konto an, um das SiP-System trotz Wartungsmodus zu betreten.
             </p>
             <form onSubmit={handleBypassSubmit} className="space-y-3">
@@ -187,7 +169,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                 placeholder="Benutzername"
                 value={bypassUser}
                 onChange={(e) => setBypassUser(e.target.value)}
-                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
+                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-fg placeholder-graphite-600 focus:outline-none focus:border-accent-500"
               />
               <input
                 type="password"
@@ -198,7 +180,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   setBypassKey(e.target.value);
                   setBypassError(null);
                 }}
-                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
+                className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-fg placeholder-graphite-600 focus:outline-none focus:border-accent-500"
                 autoFocus
               />
               {needsCode && (
@@ -209,15 +191,15 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                   value={bypassCode}
                   onChange={(e) => setBypassCode(e.target.value)}
                   autoFocus
-                  className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-white placeholder-graphite-600 focus:outline-none focus:border-accent-500"
+                  className="w-full bg-graphite-950 border border-graphite-800 rounded-lg px-3.5 py-2 text-sm text-fg placeholder-graphite-600 focus:outline-none focus:border-accent-500"
                 />
               )}
-              {bypassError && <p className="text-xs text-rose-400">{bypassError}</p>}
+              {bypassError && <p className="text-sm text-no">{bypassError}</p>}
               {needsCode && setupAllowed && (
                 <button
                   type="button"
                   onClick={() => setShowRecovery(true)}
-                  className="w-full min-h-11 rounded-lg border border-graphite-700 px-3 py-2 text-sm text-white hover:bg-graphite-800 cursor-pointer"
+                  className="w-full min-h-11 rounded-lg border border-graphite-700 px-3 py-2 text-sm text-fg hover:bg-graphite-800 cursor-pointer"
                 >
                   Kein Gerät und keine Notfallcodes mehr? 2FA neu einrichten
                 </button>
@@ -230,14 +212,14 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
                     setBypassError(null);
                     setBypassKey('');
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-graphite-400 hover:text-white hover:bg-graphite-800 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-sm font-medium text-graphite-400 hover:text-fg hover:bg-graphite-800 cursor-pointer"
                 >
                   Abbrechen
                 </button>
                 <button
                   type="submit"
                   disabled={isChecking}
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-accent-600 hover:bg-accent-500 text-on-accent flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg text-sm font-medium bg-accent-500 hover:bg-accent-400 text-on-accent flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Freischalten</span>
                   <ArrowRight className="w-3.5 h-3.5" />

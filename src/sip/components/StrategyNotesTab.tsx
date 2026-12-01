@@ -70,15 +70,15 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Top Card: Strategy Guide */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-7 shadow-xl text-white">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-7 text-fg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-graphite-800">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-accent-500/20 text-accent-400 border border-accent-500/30">
+            <div className="p-2.5 rounded-lg bg-raised text-fg border border-control">
               <Target className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-lg sm:text-xl font-bold">SiP-Strategie & Leitfaden</h2>
-              <p className="text-xs text-graphite-400">
+              <p className="text-sm text-graphite-400">
                 Zentrale Taktik und Beschlussziele der Strategieführung
               </p>
             </div>
@@ -88,9 +88,9 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
             <button
               type="button"
               onClick={() => setIsEditing(!isEditing)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-xs sm:text-sm font-medium text-graphite-200 transition cursor-pointer self-start sm:self-auto"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 border border-graphite-700 text-sm font-medium text-graphite-200 transition cursor-pointer self-start sm:self-auto"
             >
-              <Edit2 className="w-3.5 h-3.5 text-accent-400" />
+              <Edit2 className="w-3.5 h-3.5 text-fg" />
               <span>{isEditing ? 'Abbrechen' : 'Strategie bearbeiten'}</span>
             </button>
           )}
@@ -99,14 +99,14 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
         {isEditing && isStrategieLeader ? (
           <form onSubmit={handleSave} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-graphite-300 mb-1">
+              <label className="block text-sm font-semibold text-graphite-300 mb-1">
                 Strategie-Text (Markdown & Formatierung möglich):
               </label>
               <textarea
                 rows={10}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                className="w-full px-4 py-3 rounded-2xl bg-graphite-950 border border-graphite-700 text-white font-mono text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-accent-500"
+                className="w-full px-4 py-3 rounded-lg bg-graphite-950 border border-graphite-700 text-fg font-mono text-sm leading-relaxed focus:outline-none focus:border-accent-500"
               />
             </div>
 
@@ -117,13 +117,13 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                   setText(strategyNotes);
                   setIsEditing(false);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-medium text-graphite-400 hover:text-white"
+                className="px-4 py-2 rounded-lg text-sm font-medium text-graphite-400 hover:text-fg"
               >
                 Abbrechen
               </button>
               <button
                 type="submit"
-                className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs sm:text-sm shadow-md cursor-pointer"
+                className="flex items-center gap-1.5 px-5 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>Strategie für alle speichern</span>
@@ -131,28 +131,28 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
             </div>
           </form>
         ) : (
-          <div className="prose prose-invert max-w-none text-xs sm:text-sm leading-relaxed text-graphite-300 whitespace-pre-wrap bg-graphite-950/50 p-5 rounded-2xl border border-graphite-800/80">
+          <div className="prose prose-invert max-w-none text-sm leading-relaxed text-graphite-300 whitespace-pre-wrap bg-graphite-950/50 p-5 rounded-lg border border-graphite-800/80">
             {strategyNotes || 'Noch keine Strategienotizen hinterlegt.'}
           </div>
         )}
       </div>
 
       {/* Speaker / Claimed Motions Matrix */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-7 shadow-xl text-white">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-7 text-fg">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+          <div className="p-2.5 rounded-lg bg-ok/10 text-ok border border-ok">
             <Users className="w-6 h-6" />
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold">Redner:innen & Claim-Matrix</h3>
-            <p className="text-xs text-graphite-400">
+            <p className="text-sm text-graphite-400">
               Übersicht, welche Personen welche Anträge im Plenum vortragen
             </p>
           </div>
         </div>
 
         {claimedAntraege.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-graphite-950/50 border border-graphite-800 text-graphite-400 text-xs">
+          <div className="p-6 text-center rounded-lg bg-graphite-950/50 border border-graphite-800 text-graphite-400 text-sm">
             Bislang wurden noch keine Anträge von Mitgliedern geclaimed.
           </div>
         ) : (
@@ -160,23 +160,23 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
             {claimedAntraege.map((item) => (
               <div
                 key={item.id}
-                className="p-3.5 rounded-2xl bg-graphite-950/80 border border-graphite-800 flex items-start justify-between gap-3"
+                className="p-3.5 rounded-lg bg-graphite-950/80 border border-graphite-800 flex items-start justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-bold text-emerald-400">
+                    <span className="text-sm font-bold text-ok">
                       👤 {item.claimedBy}
                     </span>
                     {item.lineOrParagraph && (
-                      <span className="text-[10px] text-graphite-500">
+                      <span className="text-sm text-graphite-500">
                         ({item.lineOrParagraph})
                       </span>
                     )}
                   </div>
-                  <h4 className="text-xs font-semibold text-white line-clamp-1">
+                  <h4 className="text-sm font-semibold text-fg line-clamp-1">
                     {item.title}
                   </h4>
-                  <p className="text-[11px] text-graphite-400 line-clamp-2 mt-0.5">
+                  <p className="text-sm text-graphite-400 line-clamp-2 mt-0.5">
                     {item.content}
                   </p>
                 </div>
@@ -187,26 +187,26 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
       </div>
 
       {/* Zusatz- & GO-Anträge Block (ÄA, EA, SA, WM, Ende der Debatte, Ende der Rednerliste) */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-7 shadow-xl text-white">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-7 text-fg">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2.5 rounded-2xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
+          <div className="p-2.5 rounded-lg bg-raised text-fg border border-control">
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-bold flex items-center gap-2">
               <span>Zusatz- & GO-Anträge zum Claimen</span>
-              <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-xs font-bold border border-purple-500/30">
+              <span className="px-2 py-0.5 rounded-full bg-raised text-fg text-sm font-bold border border-control">
                 {zusatzUndGoAntraege.length}
               </span>
             </h3>
-            <p className="text-xs text-graphite-400">
+            <p className="text-sm text-graphite-400">
               ÄA, EA, SA, WM, Antrag auf Ende der Debatte & Schluss der Redner:innenliste
             </p>
           </div>
         </div>
 
         {zusatzUndGoAntraege.length === 0 ? (
-          <div className="p-6 text-center rounded-2xl bg-graphite-950/50 border border-graphite-800 text-graphite-400 text-xs">
+          <div className="p-6 text-center rounded-lg bg-graphite-950/50 border border-graphite-800 text-graphite-400 text-sm">
             Keine Zusatz- oder GO-Anträge vorhanden.
           </div>
         ) : (
@@ -217,28 +217,28 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
               return (
                 <div
                   key={item.id}
-                  className="p-4 rounded-2xl bg-graphite-950/80 border border-graphite-800 flex flex-col justify-between gap-3"
+                  className="p-4 rounded-lg bg-graphite-950/80 border border-graphite-800 flex flex-col justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${typeConf.badgeColor}`}>
+                      <span className={`px-2 py-0.5 rounded text-sm font-bold border ${typeConf.badgeColor}`}>
                         {typeConf.shortLabel}
                       </span>
                       {item.claimedBy ? (
-                        <span className={`inline-flex items-center gap-1 text-xs font-bold ${isClaimedByMe ? 'text-emerald-400' : 'text-accent-400'}`}>
+                        <span className={`inline-flex items-center gap-1 text-sm font-bold ${isClaimedByMe ? 'text-ok' : 'text-fg'}`}>
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {isClaimedByMe ? 'Von dir geclaimed' : `👤 ${item.claimedBy}`}
                         </span>
                       ) : (
-                        <span className="text-xs text-amber-400 font-semibold italic">
+                        <span className="text-sm text-fg font-semibold italic">
                           🟢 Noch frei
                         </span>
                       )}
                     </div>
-                    <h4 className="text-xs sm:text-sm font-bold text-white mb-1">
+                    <h4 className="text-sm font-bold text-fg mb-1">
                       {item.title}
                     </h4>
-                    <p className="text-xs text-graphite-400 line-clamp-2">
+                    <p className="text-sm text-graphite-400 line-clamp-2">
                       {item.content}
                     </p>
                   </div>
@@ -251,7 +251,7 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onClaim(item.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-xs shadow transition cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-bold text-sm shadow transition cursor-pointer"
                           >
                             <UserCheck className="w-3.5 h-3.5" />
                             <span>Redezeit claimen</span>
@@ -260,7 +260,7 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onUnclaim(item.id)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-graphite-800 hover:bg-rose-500/20 text-graphite-300 hover:text-rose-300 border border-graphite-700 text-xs transition cursor-pointer"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-no/10 text-graphite-300 hover:text-no border border-graphite-700 text-sm transition cursor-pointer"
                           >
                             <UserX className="w-3.5 h-3.5" />
                             <span>Claim abgeben</span>
@@ -285,10 +285,10 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                                     }
                                   }
                                 }}
-                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-accent-300 border border-accent-500/30 text-xs font-semibold cursor-pointer transition"
+                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-fg border border-control text-sm font-semibold cursor-pointer transition"
                                 title={`Claim an andere Person neu vergeben (aktuell: ${item.claimedBy})`}
                               >
-                                <UserCheck className="w-3.5 h-3.5 text-accent-400" />
+                                <UserCheck className="w-3.5 h-3.5 text-fg" />
                                 <span>Neu vergeben</span>
                               </button>
 
@@ -299,10 +299,10 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                                     onUnclaim(item.id);
                                   }
                                 }}
-                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-graphite-800 hover:bg-rose-500/20 text-graphite-300 hover:text-rose-300 border border-graphite-700 hover:border-rose-500/40 text-xs font-semibold cursor-pointer transition"
+                                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-graphite-800 hover:bg-no/10 text-graphite-300 hover:text-no border border-graphite-700 hover:border-no text-sm font-semibold cursor-pointer transition"
                                 title={`Claim von ${item.claimedBy} entziehen`}
                               >
-                                <UserX className="w-3.5 h-3.5 text-rose-400" />
+                                <UserX className="w-3.5 h-3.5 text-no" />
                                 <span>Claim entziehen</span>
                               </button>
                             </>
@@ -321,7 +321,7 @@ export const StrategyNotesTab: React.FC<StrategyNotesTabProps> = ({
                                   }
                                 }
                               }}
-                              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-accent-600 hover:bg-accent-500 text-on-accent text-xs font-bold cursor-pointer transition"
+                              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent text-sm font-bold cursor-pointer transition"
                               title="Claim an Delegierte:n vergeben"
                             >
                               <UserCheck className="w-3.5 h-3.5" />

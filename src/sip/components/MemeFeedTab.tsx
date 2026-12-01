@@ -113,14 +113,14 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Upload Box */}
-      <div className="bg-graphite-900 border border-graphite-800 rounded-3xl p-5 sm:p-6 shadow-xl text-white">
+      <div className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 sm:p-6 text-fg">
         <div className="flex items-center gap-2.5 mb-3">
-          <div className="p-2 rounded-xl bg-pink-500/20 text-pink-400 border border-pink-500/30">
+          <div className="p-2 rounded-lg bg-raised text-fg border border-control">
             <Smile className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-base font-bold">SiP Meme-Chat & Lockerung</h3>
-            <p className="text-xs text-graphite-400">
+            <p className="text-sm text-graphite-400">
               Lade ein Meme hoch – sichtbar für alle Mitglieder & die Strategieführung!
             </p>
           </div>
@@ -128,7 +128,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
 
         <form onSubmit={handlePostMeme} className="space-y-3">
           {postError && (
-            <p role="alert" className="text-sm text-rose-300">
+            <p role="alert" className="text-sm text-no">
               {postError}
             </p>
           )}
@@ -138,17 +138,17 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Spruch / Caption zum Meme eingeben..."
-              className="w-full px-4 py-2.5 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-sm focus:outline-none focus:border-pink-500"
+              className="w-full px-4 py-2.5 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-control"
             />
           </div>
 
           {/* Image Preview if selected */}
           {selectedFilePreview && (
-            <div className="relative inline-block rounded-2xl overflow-hidden border border-graphite-700 max-h-48">
+            <div className="relative inline-block rounded-lg overflow-hidden border border-graphite-700 max-h-48">
               <img
                 src={selectedFilePreview}
                 alt="Meme Vorschau"
-                className="max-h-48 object-cover rounded-xl"
+                className="max-h-48 object-cover rounded-lg"
               />
               <button
                 type="button"
@@ -157,7 +157,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
                   setImageUrl('');
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="absolute top-2 right-2 px-2 py-1 bg-black/70 hover:bg-black rounded-lg text-xs text-white"
+                className="absolute top-2 right-2 px-2 py-1 bg-black/70 hover:bg-black rounded-lg text-sm text-white"
               >
                 Entfernen
               </button>
@@ -172,7 +172,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://... (Bild-URL)"
-                className="w-full px-3.5 py-2 rounded-xl bg-graphite-950 border border-graphite-800 text-white placeholder-graphite-500 text-xs sm:text-sm focus:outline-none focus:border-pink-500"
+                className="w-full px-3.5 py-2 rounded-lg bg-graphite-950 border border-graphite-800 text-fg placeholder-graphite-500 text-sm focus:outline-none focus:border-control"
               />
             </div>
           )}
@@ -189,18 +189,18 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-xs font-medium text-graphite-300 hover:text-white transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-sm font-medium text-graphite-300 hover:text-fg transition cursor-pointer"
               >
-                <Upload className="w-3.5 h-3.5 text-pink-400" />
+                <Upload className="w-3.5 h-3.5 text-fg" />
                 <span>Bild hochladen</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowUrlInput(!showUrlInput)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-graphite-800 hover:bg-graphite-700 text-xs font-medium text-graphite-300 hover:text-white transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-sm font-medium text-graphite-300 hover:text-fg transition cursor-pointer"
               >
-                <Link2 className="w-3.5 h-3.5 text-accent-400" />
+                <Link2 className="w-3.5 h-3.5 text-fg" />
                 <span>Bild-URL</span>
               </button>
             </div>
@@ -208,7 +208,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
             <button
               type="submit"
               disabled={isPosting || (!selectedFilePreview && !imageUrl.trim())}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 disabled:opacity-40 text-white font-bold text-xs sm:text-sm shadow-md transition cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-60 text-on-accent font-bold text-sm transition cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Meme posten</span>
@@ -220,10 +220,10 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
       {/* Meme Feed */}
       <div className="space-y-4">
         {memes.length === 0 ? (
-          <div className="p-8 text-center bg-graphite-900/50 rounded-3xl border border-graphite-800 text-graphite-400">
+          <div className="p-8 text-center bg-graphite-900/50 rounded-lg border border-graphite-800 text-graphite-400">
             <Smile className="w-10 h-10 mx-auto text-graphite-600 mb-2" />
             <p className="text-sm font-medium">Noch keine Memes geteilt.</p>
-            <p className="text-xs text-graphite-500 mt-1">
+            <p className="text-sm text-graphite-500 mt-1">
               Sei die erste Person und lockere das Parlament auf! 😄
             </p>
           </div>
@@ -231,19 +231,19 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
           memes.map((meme) => (
             <div
               key={meme.id}
-              className="bg-graphite-900 border border-graphite-800 rounded-3xl overflow-hidden shadow-xl text-white"
+              className="bg-graphite-900 border border-graphite-800 rounded-lg overflow-hidden text-fg"
             >
               {/* Header */}
               <div className="p-4 flex items-center justify-between border-b border-graphite-800/80">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-500 to-purple-500 flex items-center justify-center font-bold text-xs text-white">
+                  <div className="w-8 h-8 rounded-full bg-raised flex items-center justify-center font-bold text-sm text-fg">
                     {meme.author.slice(0, 2).toUpperCase()}
                   </div>
                   <div>
-                    <span className="font-bold text-xs sm:text-sm text-graphite-200">
+                    <span className="font-bold text-sm text-graphite-200">
                       {meme.author}
                     </span>
-                    <span className="text-[11px] text-graphite-500 block">
+                    <span className="text-sm text-graphite-500 block">
                       {new Date(meme.createdAt).toLocaleTimeString([], {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -261,7 +261,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
                         onDeleteMeme(meme.id);
                       }
                     }}
-                    className="p-1.5 rounded-xl bg-graphite-800 hover:bg-rose-500/20 text-graphite-400 hover:text-rose-400 border border-graphite-700/60 hover:border-rose-500/40 transition cursor-pointer"
+                    className="p-1.5 rounded-lg bg-graphite-800 hover:bg-no/10 text-graphite-400 hover:text-no border border-graphite-700/60 hover:border-no transition cursor-pointer"
                     title="Meme aus dem Feed löschen (Strategieführung)"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -282,7 +282,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
               {/* Caption */}
               {meme.caption && (
                 <div className="p-4 border-b border-graphite-800/80">
-                  <p className="text-xs sm:text-sm text-graphite-100 font-medium leading-relaxed">
+                  <p className="text-sm text-graphite-100 font-medium leading-relaxed">
                     {meme.caption}
                   </p>
                 </div>
@@ -304,15 +304,15 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
                             ? `Reagiert von: ${userList.join(', ')}`
                             : 'Reagieren'
                         }
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold transition cursor-pointer border ${
                           hasReacted
-                            ? 'bg-pink-500/20 border-pink-500/50 text-pink-300'
+                            ? 'bg-raised border-control text-fg'
                             : 'bg-graphite-800/60 border-graphite-700/60 hover:bg-graphite-700/60 text-graphite-300'
                         }`}
                       >
                         <span>{emoji}</span>
                         {userList.length > 0 && (
-                          <span className="text-[11px] opacity-90">{userList.length}</span>
+                          <span className="text-sm opacity-90">{userList.length}</span>
                         )}
                       </button>
                     );

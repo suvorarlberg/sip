@@ -111,7 +111,7 @@ export const TwoFactorRecovery: React.FC<TwoFactorRecoveryProps> = ({
       <h2 className="font-bold">2FA neu einrichten</h2>
       {renderStep()}
       {error && (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-no">
           {error}
         </p>
       )}

@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { downloadBackupCodesTxt, formatSecretForDisplay, getTotpUri } from '../utils/totp';
 
 export const twoFactorInputClass =
-  'w-full bg-graphite-950 border border-graphite-700 rounded-lg px-3 py-2.5 text-base text-white focus:outline-none focus:border-accent-500';
+  'w-full bg-graphite-950 border border-graphite-700 rounded-lg px-3 py-2.5 text-base text-fg focus:outline-none focus:border-accent-500';
 export const twoFactorPrimaryClass =
   'min-h-11 px-4 py-2 rounded-lg bg-accent-500 hover:bg-accent-400 text-on-accent font-semibold text-sm disabled:opacity-50 cursor-pointer';
 export const twoFactorSecondaryClass =

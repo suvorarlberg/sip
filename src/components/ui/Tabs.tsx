@@ -22,7 +22,7 @@ export function Tabs<T extends string = string>({
 }: TabsProps<T>) {
   return (
     <div
-      className={`inline-flex items-center gap-1 p-1 bg-graphite-900/90 border border-graphite-800 rounded-xl overflow-x-auto max-w-full ${className}`}
+      className={`inline-flex items-center gap-1 p-1 bg-graphite-900/90 border border-graphite-800 rounded-lg overflow-x-auto max-w-full ${className}`}
     >
       {options.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -31,19 +31,19 @@ export function Tabs<T extends string = string>({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
               isActive
-                ? 'bg-accent-600 text-on-accent'
-                : 'text-graphite-400 hover:text-white hover:bg-graphite-800/60'
+                ? 'bg-raised text-fg ring-2 ring-fg ring-inset'
+                : 'text-graphite-400 hover:text-fg hover:bg-graphite-800/60'
             }`}
           >
             {tab.icon}
             <span>{tab.label}</span>
             {typeof tab.badgeCount === 'number' && (
               <span
-                className={`px-1.5 py-0.5 text-[10px] rounded-full font-bold ${
+                className={`px-1.5 py-0.5 text-sm rounded-full font-bold ${
                   isActive
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-page text-fg border border-control'
                     : 'bg-graphite-800 text-graphite-300 border border-graphite-700'
                 }`}
               >

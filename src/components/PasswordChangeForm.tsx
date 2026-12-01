@@ -70,7 +70,7 @@ export const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-no">
           {error}
         </p>
       )}
