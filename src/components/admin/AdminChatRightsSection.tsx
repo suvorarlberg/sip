@@ -15,9 +15,6 @@ interface StoredRights {
 
 const RIGHTS = Object.keys(CHAT_RIGHT_LABELS) as Right[];
 const ROLES: SipRoleKey[] = ['strategie', 'mitglied', 'gast'];
-// Nachrichten an alle stehen in sip_state, das nur Admin und Strategieführung speichern dürfen
-const LEADER_ONLY: Right[] = ['broadcast', 'deleteBroadcast'];
-const isLeaderRole = (role?: string) => role === 'strategie' || role === 'admin';
 
 function roleValue(stored: StoredRights, role: SipRoleKey, right: Right): boolean {
   const value = stored.roles[role]?.[right];
@@ -120,7 +117,6 @@ export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = (
       </div>
       <p className="max-w-[65ch] text-muted">
         Der Server prüft diese Rechte. Chats lesen können nur die Personen darin, auch Admins nicht.
-        Nachrichten an alle können nur Strategieführung und Admins bekommen.
       </p>
 
       <div className="overflow-x-auto rounded-lg border border-line">
@@ -145,10 +141,8 @@ export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = (
                 </th>
                 {ROLES.map((role) => {
                   const unavailable =
-                    (LEADER_ONLY.includes(right) && !isLeaderRole(role)) ||
-                    (right !== 'chat' &&
-                      !LEADER_ONLY.includes(right) &&
-                      !roleValue(stored, role, 'chat'));
+                    ['startDirect', 'createGroup', 'deleteChats'].includes(right) &&
+                    !roleValue(stored, role, 'chat');
                   return (
                     <td key={role} className="p-3">
                       <input
@@ -187,9 +181,7 @@ export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = (
         </Field>
         {person && (
           <div className="flex flex-col gap-2">
-            {RIGHTS.filter(
-              (right) => !LEADER_ONLY.includes(right) || isLeaderRole(person.role),
-            ).map((right) => {
+            {RIGHTS.map((right) => {
               const own = stored.users[person.id]?.[right];
               const value = typeof own === 'boolean' ? (own ? 'yes' : 'no') : 'role';
               const fromRole = person.role

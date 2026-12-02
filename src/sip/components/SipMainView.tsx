@@ -765,11 +765,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               setShowDirectMessageModal(false);
               setEditingDirectMessageDraft(null);
             }}
-            onSaveDraft={handleSaveDirectMessageDraft}
+            onSaveDraft={isStrategieLeader ? handleSaveDirectMessageDraft : undefined}
             onPublishNow={handlePublishDirectMessage}
-            onPublishExisting={handlePublishExistingDirectMessage}
+            onPublishExisting={isStrategieLeader ? handlePublishExistingDirectMessage : undefined}
             onDeleteMessage={chatRights.deleteBroadcast ? handleDeleteDirectMessage : undefined}
             onClearActiveOverlay={handleClearActiveDirectMessage}
+            defaultTitle={isStrategieLeader ? undefined : `Mitteilung von ${currentUserName}`}
           />
         )}
 
@@ -846,17 +847,20 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     </p>
                   </section>
                 )}
-                {isStrategyView && canEditTab('antraege') && chatRights.broadcast && (
-                  <Button
-                    className="min-h-12"
-                    onClick={() => {
-                      setEditingDirectMessageDraft(null);
-                      setShowDirectMessageModal(true);
-                    }}
-                  >
-                    <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
-                  </Button>
-                )}
+                {/* Leitung in ihrer Ansicht, alle anderen nur mit diesem Recht in der eigenen */}
+                {((isStrategyView && canEditTab('antraege')) ||
+                  (!isStrategieLeader && chatRights.broadcast)) &&
+                  chatRights.broadcast && (
+                    <Button
+                      className="min-h-12"
+                      onClick={() => {
+                        setEditingDirectMessageDraft(null);
+                        setShowDirectMessageModal(true);
+                      }}
+                    >
+                      <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
+                    </Button>
+                  )}
               </div>
 
               <div className="flex min-w-0 flex-col gap-8">

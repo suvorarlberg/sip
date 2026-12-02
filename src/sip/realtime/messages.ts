@@ -95,6 +95,17 @@ export abstract class RealtimeMessages extends RealtimeMotions {
     },
     settings?: AppSettings,
   ): Promise<SipDirectMessage> {
+    // Mitglieder und Gäste mit diesem Recht senden über den Server
+    if (this.access !== 'leader') {
+      await this.sendParticipantAction({
+        type: 'broadcast',
+        title: data.title,
+        content: data.content,
+        priority: data.priority,
+      });
+      const sent = this.currentSession.activeDirectMessage;
+      return sent ?? ({ ...data, id: '', status: 'published' } as unknown as SipDirectMessage);
+    }
     this.lastLocalMutationAt = Date.now();
     const ts = this.nextTimestamp();
     const existingList = this.currentSession.directMessages || [];
@@ -203,6 +214,9 @@ export abstract class RealtimeMessages extends RealtimeMotions {
   }
 
   public async deleteDirectMessage(messageId: string, settings?: AppSettings): Promise<void> {
+    if (this.access !== 'leader') {
+      return this.sendParticipantAction({ type: 'deleteBroadcast', messageId });
+    }
     this.lastLocalMutationAt = Date.now();
     const ts = this.nextTimestamp();
     const nextList = (this.currentSession.directMessages || []).filter((m) => m.id !== messageId);
@@ -237,6 +251,9 @@ export abstract class RealtimeMessages extends RealtimeMotions {
   }
 
   public async clearActiveDirectMessage(settings?: AppSettings): Promise<void> {
+    if (this.access !== 'leader') {
+      return this.sendParticipantAction({ type: 'clearBroadcast' });
+    }
     this.lastLocalMutationAt = Date.now();
     const ts = this.nextTimestamp();
     this.currentSession = {

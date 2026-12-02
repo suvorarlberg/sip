@@ -148,9 +148,9 @@ function addLog(live, entry, now, id) {
 /**
  * Führt eine Aktion eines Mitglieds oder Gasts aus und ändert `live` nur, wenn sie erlaubt ist.
  * `user` ({ id, name, role }) kommt immer aus der Anmeldung, nie aus der Anfrage.
- * `newId` liefert eine zufällige Kennung.
+ * `newId` liefert eine zufällige Kennung. `rights` sind die Rechte aus sip_chats_lib.rightsFor.
  */
-function applyAction(full, live, user, action, newId) {
+function applyAction(full, live, user, action, newId, rights) {
   if (!has(["mitglied", "gast"], user.role)) return { result: "forbidden" };
   if (!user.name) return { result: "forbidden" };
   const type = String((action && action.type) || "");
@@ -268,6 +268,37 @@ function applyAction(full, live, user, action, newId) {
         return Object.assign({}, m, { reactions: reactions });
       });
     }
+  } else if (type === "broadcast") {
+    // Nachricht an alle: erscheint sofort auf allen Geräten
+    if (!rights || !rights.broadcast) return { result: "forbidden" };
+    const content = cleanText(action.content, 2000);
+    if (!content) return { result: "invalid" };
+    const priority = has(["info", "important", "urgent"], action.priority) ? action.priority : "important";
+    const message = {
+      id: "dm_" + newId(), title: cleanText(action.title, 120) || "Mitteilung", content: content,
+      author: user.name, createdBy: user.name, publishedBy: user.name, priority: priority,
+      status: "published", createdAt: now, updatedAt: now, publishedAt: now,
+    };
+    live.directMessages = [message].concat(list(live.directMessages));
+    live.activeDirectMessage = message;
+    addLog(live, {
+      action: "DIRECT_MESSAGE_SENT", performedBy: user.name,
+      details: user.name + " hat eine Nachricht an alle gesendet: " + message.title,
+    }, now, newId());
+    live.updatedAt = now;
+    return { result: "ok", id: message.id };
+  } else if (type === "deleteBroadcast") {
+    if (!rights || !rights.deleteBroadcast) return { result: "forbidden" };
+    const before = list(live.directMessages);
+    live.directMessages = before.filter((m) => m && m.id !== action.messageId);
+    if (live.directMessages.length === before.length) return { result: "not_found" };
+    if (live.activeDirectMessage && live.activeDirectMessage.id === action.messageId) {
+      live.activeDirectMessage = null;
+    }
+  } else if (type === "clearBroadcast") {
+    // Die gerade angezeigte Nachricht für alle ausblenden
+    if (!rights || !(rights.broadcast || rights.deleteBroadcast)) return { result: "forbidden" };
+    live.activeDirectMessage = null;
   } else {
     return { result: "invalid" };
   }

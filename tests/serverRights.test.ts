@@ -293,3 +293,52 @@ describe('Was Mitglieder und Gäste ändern dürfen', () => {
     assert.ok(new Date(live.updatedAt) > new Date(before));
   });
 });
+
+describe('Nachrichten an alle von Mitgliedern und Gästen', () => {
+  const allowed = { broadcast: true, deleteBroadcast: true };
+  const send = (user: any, rights: any, action: any) =>
+    lib.applyAction(full, live, user, action, () => `id${++counter}`, rights);
+
+  it('braucht das Recht dazu', () => {
+    const before = JSON.stringify(live);
+    assert.equal(send(mia, undefined, { type: 'broadcast', content: 'Hallo' }).result, 'forbidden');
+    assert.equal(
+      send(mia, { broadcast: false }, { type: 'broadcast', content: 'Hallo' }).result,
+      'forbidden',
+    );
+    assert.equal(JSON.stringify(live), before);
+  });
+
+  it('sendet mit Recht sofort an alle, mit Namen aus der Anmeldung', () => {
+    const out = send(gustav, allowed, {
+      type: 'broadcast',
+      title: ' Pause ',
+      content: ' Gleich geht es weiter ',
+      priority: 'urgent',
+      author: 'Jemand anderes',
+    });
+    assert.equal(out.result, 'ok');
+    const message = live.directMessages[0];
+    assert.equal(message.author, 'Gustav');
+    assert.equal(message.title, 'Pause');
+    assert.equal(message.content, 'Gleich geht es weiter');
+    assert.equal(message.priority, 'urgent');
+    assert.equal(live.activeDirectMessage.id, message.id);
+    // Mitglieder und Gäste sehen die Nachricht in ihren gefilterten Daten
+    assert.equal(lib.project(full, live).live.activeDirectMessage.id, message.id);
+  });
+
+  it('lehnt leere Nachrichten ab und löscht nur mit Recht', () => {
+    assert.equal(send(mia, allowed, { type: 'broadcast', content: '   ' }).result, 'invalid');
+    send(mia, allowed, { type: 'broadcast', content: 'Hallo' });
+    const count = live.directMessages.length;
+    const id = live.directMessages[0].id;
+    assert.equal(
+      send(gustav, { broadcast: true }, { type: 'deleteBroadcast', messageId: id }).result,
+      'forbidden',
+    );
+    assert.equal(send(gustav, allowed, { type: 'deleteBroadcast', messageId: id }).result, 'ok');
+    assert.equal(live.directMessages.length, count - 1);
+    assert.equal(live.activeDirectMessage, null);
+  });
+});

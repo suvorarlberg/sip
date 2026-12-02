@@ -35,7 +35,10 @@ export type ParticipantAction =
       antrag: Pick<SipAntrag, 'type' | 'title' | 'content' | 'lineOrParagraph' | 'parentAntragId'>;
     }
   | { type: 'meme'; imageUrl: string; caption: string }
-  | { type: 'reaction'; memeId: string; emoji: string };
+  | { type: 'reaction'; memeId: string; emoji: string }
+  | { type: 'broadcast'; title: string; content: string; priority: string }
+  | { type: 'deleteBroadcast'; messageId: string }
+  | { type: 'clearBroadcast' };
 
 /**
  * Setzt die einzeln geladenen Teile zusammen. Teile einer anderen Sitzung werden weggelassen, weil

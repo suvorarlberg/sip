@@ -43,13 +43,16 @@ routerAdd("POST", "/api/sip/action", (e) => {
     const liveRecord = txApp.findRecordById("sip_state", store.LIVE_ID);
     const live = store.readPayload(liveRecord);
     const full = store.readPayload(txApp.findRecordById("sip_state", store.FULL_ID));
-    outcome = lib.applyAction(
-      full,
-      live,
-      { id: user.id, name: user.getString("name"), role: user.getString("role") },
-      action,
-      () => $security.randomString(15),
-    );
+    const me = { id: user.id, name: user.getString("name"), role: user.getString("role") };
+    // Rechte für Nachrichten an alle, wie bei den Chats im Admin-Bereich eingestellt
+    let stored = null;
+    try {
+      stored = JSON.parse(txApp.findRecordById("sip_settings", "sipsettings0000").getString("chatRights") || "null");
+    } catch (_) {
+      stored = null;
+    }
+    const rights = require(`${__hooks}/sip_chats_lib.js`).rightsFor(stored, me);
+    outcome = lib.applyAction(full, live, me, action, () => $security.randomString(15), rights);
     if (outcome.result === "ok" && !outcome.unchanged) {
       liveRecord.set("payload", JSON.stringify(live));
       txApp.save(liveRecord);

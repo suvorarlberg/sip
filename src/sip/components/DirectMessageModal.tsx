@@ -50,7 +50,8 @@ interface DirectMessageComposerModalProps {
   activeDirectMessage: SipDirectMessage | null;
   initialDraft?: SipDirectMessage | null;
   onClose: () => void;
-  onSaveDraft: (data: {
+  /** Fehlt bei Mitgliedern und Gästen: Sie können nur direkt senden */
+  onSaveDraft?: (data: {
     id?: string;
     title: string;
     content: string;
@@ -64,10 +65,12 @@ interface DirectMessageComposerModalProps {
     author: string;
     priority: DirectMessagePriority;
   }) => Promise<void>;
-  onPublishExisting: (messageId: string) => Promise<void>;
+  onPublishExisting?: (messageId: string) => Promise<void>;
   /** Fehlt, wenn die Person Nachrichten an alle nicht löschen darf */
   onDeleteMessage?: (messageId: string) => Promise<void>;
   onClearActiveOverlay: () => Promise<void>;
+  /** Titel, wenn keiner eingegeben wird */
+  defaultTitle?: string;
 }
 
 export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProps> = ({
@@ -81,6 +84,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
   onPublishExisting,
   onDeleteMessage,
   onClearActiveOverlay,
+  defaultTitle = 'Wichtige Mitteilung der Strategieführung',
 }) => {
   const [editingId, setEditingId] = useState<string | undefined>(initialDraft?.id);
   const [title, setTitle] = useState(initialDraft?.title || '');
@@ -111,12 +115,12 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
   }
 
   async function handleSaveAsDraft() {
-    if (!content.trim()) return;
+    if (!content.trim() || !onSaveDraft) return;
     setIsSubmitting(true);
     try {
       await onSaveDraft({
         id: editingId,
-        title: title.trim() || 'Wichtige Mitteilung der Strategieführung',
+        title: title.trim() || defaultTitle,
         content: content.trim(),
         author: currentUserName,
         priority,
@@ -136,7 +140,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
     try {
       await onPublishNow({
         id: editingId,
-        title: title.trim() || 'Wichtige Mitteilung der Strategieführung',
+        title: title.trim() || defaultTitle,
         content: content.trim(),
         author: currentUserName,
         priority,
@@ -149,6 +153,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
   }
 
   async function sendExisting(messageId: string) {
+    if (!onPublishExisting) return;
     await onPublishExisting(messageId);
     onClose();
   }
@@ -221,12 +226,14 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             {editingId && <Button onClick={resetForm}>Bearbeiten abbrechen</Button>}
-            <Button
-              disabled={!content.trim() || isSubmitting}
-              onClick={() => void handleSaveAsDraft()}
-            >
-              Entwurf speichern
-            </Button>
+            {onSaveDraft && (
+              <Button
+                disabled={!content.trim() || isSubmitting}
+                onClick={() => void handleSaveAsDraft()}
+              >
+                Entwurf speichern
+              </Button>
+            )}
             <Button type="submit" variant="primary" disabled={!content.trim() || isSubmitting}>
               An alle senden
             </Button>
@@ -244,11 +251,13 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
             )}
           </MessageList>
         )}
-        {publishedHistory.length > 0 && (
+        {publishedHistory.length > 0 && (onPublishExisting || onDeleteMessage) && (
           <MessageList title="Zuletzt gesendet" messages={publishedHistory.slice(0, 8)}>
             {(message) => (
               <>
-                <Button onClick={() => void sendExisting(message.id)}>Noch einmal senden</Button>
+                {onPublishExisting && (
+                  <Button onClick={() => void sendExisting(message.id)}>Noch einmal senden</Button>
+                )}
                 {onDeleteMessage && <DeleteButton message={message} onDelete={onDeleteMessage} />}
               </>
             )}
