@@ -7,6 +7,7 @@ import suLogo from '../assets/su-logo.png';
 import { PasswordChangeForm } from './PasswordChangeForm';
 import { TwoFactorRecovery } from './TwoFactorRecovery';
 import { authenticateWithPocketBaseUsers } from '../utils/pocketbaseAuth';
+import { Copyright } from './ui/Copyright';
 
 interface SipLoginViewProps {
   onLoginSuccess: (account: MemberAccount) => void;
@@ -243,7 +244,9 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({
 
         <div className="flex flex-col gap-1 border-t border-line pt-4 text-[15px] text-muted">
           <p>Zugangsdaten vergessen? Wende dich an die Strategieführung.</p>
-          <p>© Elias Mathis</p>
+          <p>
+            <Copyright />
+          </p>
         </div>
       </main>
     </div>

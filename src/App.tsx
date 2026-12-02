@@ -8,6 +8,7 @@ import {
 import suLogo from './assets/su-logo.png';
 import { Button } from './components/ui/Button';
 import { RoleBadge } from './components/ui/RoleBadge';
+import { Copyright } from './components/ui/Copyright';
 import { useTheme } from './utils/theme';
 import { SipLoginView } from './components/SipLoginView';
 import { MaintenanceView } from './MaintenanceView';
@@ -402,7 +403,7 @@ export const App: React.FC = () => {
           {currentUser.username})
         </span>
         <span className="hidden sm:inline text-muted">•</span>
-        <span className="text-muted font-medium">© Elias Mathis</span>
+        <Copyright className="text-muted font-medium" />
       </footer>
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button } from './components/ui/Button';
 import { Field, fieldClass, Notice } from './components/ui/Field';
 import { Modal } from './components/ui/Modal';
+import { Copyright } from './components/ui/Copyright';
 import suLogo from './assets/su-logo.png';
 import { TwoFactorRecovery } from './components/TwoFactorRecovery';
 import { MemberAccount } from './types';
@@ -95,7 +96,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
       </main>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-[15px] text-muted sm:px-5">
-        <span>© {new Date().getFullYear()} Schüler:innenparlament</span>
+        <Copyright />
         <Button variant="quiet" onClick={() => setShowAdminBypass(true)}>
           Admin-Zugang
         </Button>
