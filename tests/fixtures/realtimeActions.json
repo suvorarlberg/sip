@@ -1,0 +1,273 @@
+{
+  "session": {
+    "id": "s1",
+    "title": "Neuer Titel der Sitzung",
+    "strategyNotes": "",
+    "driveFolderUrl": "",
+    "activeAntragId": "a1",
+    "voteRecommendation": {
+      "type": "JA",
+      "note": "Begründung",
+      "updatedBy": "x",
+      "isPublished": true,
+      "updatedAt": "ZEIT"
+    },
+    "antraege": [
+      {
+        "type": "WM",
+        "title": "Eigene WM",
+        "content": "Text",
+        "author": "Max",
+        "isActive": false,
+        "parentAntragId": "a1",
+        "id": "antrag_custom_NR",
+        "isPreFab": false,
+        "status": "approved",
+        "createdAt": "ZEIT",
+        "claimedBy": "Max",
+        "claimedAt": "ZEIT",
+        "isEditedByAdmin": false,
+        "updatedAt": "ZEIT"
+      },
+      {
+        "id": "a1",
+        "type": "HAUPTANTRAG",
+        "title": "a1",
+        "content": "",
+        "author": "x",
+        "isPreFab": false,
+        "status": "approved",
+        "createdAt": "ZEIT",
+        "isActive": true
+      },
+      {
+        "id": "n1",
+        "type": "AAA",
+        "title": "Neuer Titel",
+        "content": "Neuer Text",
+        "author": "x",
+        "isPreFab": false,
+        "status": "approved",
+        "createdAt": "ZEIT",
+        "parentAntragId": "a1",
+        "isActive": false,
+        "claimedBy": "Max",
+        "claimedAt": "ZEIT",
+        "isEditedByAdmin": true,
+        "updatedAt": "ZEIT",
+        "plenumResult": "ABGELEHNT",
+        "plenumResultAt": null
+      }
+    ],
+    "memes": [
+      {
+        "id": "meme_NR",
+        "author": "Max",
+        "imageUrl": "https://example.test/m.png",
+        "caption": "Meme",
+        "createdAt": "ZEIT",
+        "reactions": {
+          "👍": [
+            "Max"
+          ]
+        }
+      }
+    ],
+    "directMessages": [
+      {
+        "id": "dm_NR",
+        "title": "Jetzt",
+        "content": "Inhalt",
+        "author": "Max",
+        "createdBy": "Max",
+        "publishedBy": "Max",
+        "priority": "normal",
+        "status": "published",
+        "createdAt": "ZEIT",
+        "updatedAt": "ZEIT",
+        "publishedAt": "ZEIT"
+      },
+      {
+        "id": "dm_NR",
+        "title": "Entwurf",
+        "content": "Inhalt",
+        "author": "Max",
+        "createdBy": "Max",
+        "priority": "normal",
+        "status": "draft",
+        "createdAt": "ZEIT",
+        "updatedAt": "ZEIT",
+        "publishedAt": null
+      }
+    ],
+    "activeDirectMessage": {
+      "id": "dm_NR",
+      "title": "Jetzt",
+      "content": "Inhalt",
+      "author": "Max",
+      "createdBy": "Max",
+      "publishedBy": "Max",
+      "priority": "normal",
+      "status": "published",
+      "createdAt": "ZEIT",
+      "updatedAt": "ZEIT",
+      "publishedAt": "ZEIT"
+    },
+    "activityLog": [
+      "ANTRAG_DELETED",
+      "DIRECT_MESSAGE_SENT",
+      "DIRECT_MESSAGE_DRAFTED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_EDITED",
+      "ANTRAG_APPROVED",
+      "ANTRAG_SUBMITTED",
+      "ANTRAG_CLAIMED",
+      "ANTRAG_UNCLAIMED",
+      "ANTRAG_CLAIMED",
+      "VOTE_REC_SET",
+      "ANTRAG_ACTIVATED"
+    ],
+    "uploadedDocuments": [],
+    "updatedAt": "ZEIT"
+  },
+  "live": {
+    "sessionId": "s1",
+    "title": "Neuer Titel der Sitzung",
+    "driveFolderUrl": "",
+    "strategyNotes": "",
+    "activeAntragId": "a1",
+    "voteRecommendation": {
+      "type": "JA",
+      "note": "Begründung",
+      "updatedBy": "x",
+      "isPublished": true,
+      "updatedAt": "ZEIT"
+    },
+    "motionPatches": {
+      "antrag_custom_NR": {
+        "status": "approved",
+        "claimedBy": "Max",
+        "claimedAt": "ZEIT",
+        "isActive": false,
+        "plenumResult": null,
+        "plenumResultAt": null
+      },
+      "a1": {
+        "status": "approved",
+        "claimedBy": null,
+        "claimedAt": null,
+        "isActive": true,
+        "plenumResult": null,
+        "plenumResultAt": null
+      },
+      "n1": {
+        "status": "approved",
+        "claimedBy": "Max",
+        "claimedAt": "ZEIT",
+        "isActive": false,
+        "plenumResult": "ABGELEHNT",
+        "plenumResultAt": null,
+        "title": "Neuer Titel",
+        "content": "Neuer Text",
+        "author": "x",
+        "type": "AAA",
+        "isEditedByAdmin": true
+      }
+    },
+    "customAntraege": [
+      {
+        "type": "WM",
+        "title": "Eigene WM",
+        "content": "Text",
+        "author": "Max",
+        "isActive": false,
+        "parentAntragId": "a1",
+        "id": "antrag_custom_NR",
+        "isPreFab": false,
+        "status": "approved",
+        "createdAt": "ZEIT",
+        "claimedBy": "Max",
+        "claimedAt": "ZEIT",
+        "isEditedByAdmin": false,
+        "updatedAt": "ZEIT"
+      }
+    ],
+    "deletedAntragIds": [
+      "a2"
+    ],
+    "memes": [
+      {
+        "id": "meme_NR",
+        "author": "Max",
+        "imageUrl": "https://example.test/m.png",
+        "caption": "Meme",
+        "createdAt": "ZEIT",
+        "reactions": {
+          "👍": [
+            "Max"
+          ]
+        }
+      }
+    ],
+    "uploadedDocuments": [],
+    "directMessages": [
+      {
+        "id": "dm_NR",
+        "title": "Jetzt",
+        "content": "Inhalt",
+        "author": "Max",
+        "createdBy": "Max",
+        "publishedBy": "Max",
+        "priority": "normal",
+        "status": "published",
+        "createdAt": "ZEIT",
+        "updatedAt": "ZEIT",
+        "publishedAt": "ZEIT"
+      },
+      {
+        "id": "dm_NR",
+        "title": "Entwurf",
+        "content": "Inhalt",
+        "author": "Max",
+        "createdBy": "Max",
+        "priority": "normal",
+        "status": "draft",
+        "createdAt": "ZEIT",
+        "updatedAt": "ZEIT",
+        "publishedAt": null
+      }
+    ],
+    "activeDirectMessage": {
+      "id": "dm_NR",
+      "title": "Jetzt",
+      "content": "Inhalt",
+      "author": "Max",
+      "createdBy": "Max",
+      "publishedBy": "Max",
+      "priority": "normal",
+      "status": "published",
+      "createdAt": "ZEIT",
+      "updatedAt": "ZEIT",
+      "publishedAt": "ZEIT"
+    },
+    "activityLog": [
+      "ANTRAG_DELETED",
+      "DIRECT_MESSAGE_SENT",
+      "DIRECT_MESSAGE_DRAFTED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_DECIDED",
+      "ANTRAG_EDITED",
+      "ANTRAG_APPROVED",
+      "ANTRAG_SUBMITTED",
+      "ANTRAG_CLAIMED",
+      "ANTRAG_UNCLAIMED",
+      "ANTRAG_CLAIMED",
+      "VOTE_REC_SET",
+      "ANTRAG_ACTIVATED"
+    ],
+    "updatedAt": "ZEIT"
+  }
+}

@@ -294,6 +294,52 @@ describe('Live-Synchronisation', () => {
     assert.equal(live().activeAntragId, null);
   });
 
+  // Hält das Ergebnis vieler Aktionen fest, damit beim Umbau von sipRealtime nichts verloren geht.
+  // Neu aufnehmen (nur wenn sich das Verhalten absichtlich ändert): SIP_UPDATE_SNAPSHOT=1 npm test
+  it('liefert nach vielen Aktionen denselben Stand wie vorher', async () => {
+    const r = sipRealtime;
+    await r.activateAntrag('a1');
+    await r.setVoteRecommendation({ type: 'JA', note: 'Begründung', updatedBy: 'x', isPublished: true });
+    await r.claimAntrag('n1', 'Mia');
+    await r.unclaimAntrag('n1', 'Mia');
+    await r.claimAntrag('n1', 'Max');
+    const custom = r.submitCustomAntrag({
+      type: 'WM', title: 'Eigene WM', content: 'Text', author: 'Max', isActive: false, parentAntragId: 'a1',
+    });
+    await r.updateOrApproveAntrag(custom.id, { status: 'approved' });
+    await r.updateOrApproveAntrag('n1', { title: 'Neuer Titel', content: 'Neuer Text' });
+    await r.decideAntrag('n1', 'ANGENOMMEN');
+    await r.undoDecision('n1');
+    await r.decideAntrag('n1', 'ABGELEHNT');
+    await r.saveDirectMessageDraft({ title: 'Entwurf', content: 'Inhalt', author: 'Max', priority: 'normal' } as any);
+    await r.publishDirectMessage({ title: 'Jetzt', content: 'Inhalt', author: 'Max', priority: 'normal' } as any);
+    await r.addMeme({ author: 'Max', imageUrl: 'https://example.test/m.png', caption: 'Meme' });
+    const memeId = r.getSession().memes[0]?.id;
+    if (memeId) await r.toggleMemeReaction(memeId, '👍', 'Max');
+    await r.updateSessionMetadata({ title: 'Neuer Titel der Sitzung' } as any);
+    await r.deleteAntrag('a2');
+    await wait(80);
+
+    const normalize = (value: unknown) =>
+      JSON.parse(
+        JSON.stringify(value)
+          .replace(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, 'ZEIT')
+          .replace(/\d{12,}(_[a-z0-9]+)?/g, 'NR'),
+      );
+    const session = r.getSession() as any;
+    const state = normalize({
+      session: { ...session, activityLog: session.activityLog.map((e: any) => e.action) },
+      live: { ...live(), activityLog: (live().activityLog || []).map((e: any) => e.action) },
+    });
+    const file = 'tests/fixtures/realtimeActions.json';
+    const { existsSync, readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
+    if (process.env.SIP_UPDATE_SNAPSHOT || !existsSync(file)) {
+      mkdirSync('tests/fixtures', { recursive: true });
+      writeFileSync(file, JSON.stringify(state, null, 2) + '\n');
+    }
+    assert.deepEqual(state, JSON.parse(readFileSync(file, 'utf8')));
+  });
+
   it('lässt die Sitzung stehen, wenn das Archivieren fehlschlägt', async () => {
     await assert.rejects(sipRealtime.archiveAndClearCurrentSession());
     assert.equal(sipRealtime.getSession().id, 's1');
