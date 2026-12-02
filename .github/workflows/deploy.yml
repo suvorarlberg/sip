@@ -55,3 +55,22 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # Prüft, ob die Live-Seite wirklich die neue Version ausliefert. Sonst schlägt der Lauf fehl,
+      # und man sieht es sofort in GitHub. Dann hilft meist „Run workflow“ (nicht „Re-run jobs“).
+      - name: Check live version
+        run: |
+          expected=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)
+          site="https://$(tr -d '[:space:]' < dist/CNAME)"
+          echo "Erwartet: $expected auf $site"
+          for attempt in $(seq 1 20); do
+            live=$(curl -fsSL "$site/?check=$(date +%s)" | grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' | head -1 || true)
+            if [ "$live" = "$expected" ]; then
+              echo "Live-Seite zeigt die neue Version."
+              exit 0
+            fi
+            echo "Noch nicht: live ist '$live'. Neuer Versuch in 15 Sekunden."
+            sleep 15
+          done
+          echo "Die Live-Seite zeigt nach 5 Minuten noch nicht die neue Version."
+          exit 1
