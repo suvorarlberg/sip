@@ -10,6 +10,8 @@ export interface ChatRights {
   deleteChats: boolean;
   broadcast: boolean;
   deleteBroadcast: boolean;
+  /** Reiter „Anträge vorbereiten“ */
+  prepare: boolean;
 }
 
 export const CHAT_RIGHT_LABELS: Record<keyof ChatRights, string> = {
@@ -19,6 +21,7 @@ export const CHAT_RIGHT_LABELS: Record<keyof ChatRights, string> = {
   deleteChats: 'Chats löschen',
   broadcast: 'Nachricht an alle schreiben und senden',
   deleteBroadcast: 'Nachrichten an alle löschen',
+  prepare: 'Anträge vorbereiten',
 };
 
 export const NO_CHAT_RIGHTS: ChatRights = {
@@ -28,6 +31,7 @@ export const NO_CHAT_RIGHTS: ChatRights = {
   deleteChats: false,
   broadcast: false,
   deleteBroadcast: false,
+  prepare: false,
 };
 
 export interface Chat {
@@ -96,9 +100,11 @@ const LEADER_RIGHTS: ChatRights = {
   deleteChats: true,
   broadcast: true,
   deleteBroadcast: true,
+  prepare: false,
 };
+/** Wie sip_chats_lib.js auf dem Server. „Anträge vorbereiten“ hat anfangs nur der Admin. */
 export const DEFAULT_CHAT_RIGHTS: Record<string, ChatRights> = {
-  admin: LEADER_RIGHTS,
+  admin: { ...LEADER_RIGHTS, prepare: true },
   strategie: LEADER_RIGHTS,
   mitglied: { ...NO_CHAT_RIGHTS, chat: true, startDirect: true },
   gast: { ...NO_CHAT_RIGHTS, chat: true },
@@ -114,7 +120,14 @@ export async function loadChatRights(role: string): Promise<ChatRights> {
   } catch (err) {
     console.warn('Rechte für Chats konnten nicht geladen werden:', err);
     const defaults = DEFAULT_CHAT_RIGHTS[role] ?? NO_CHAT_RIGHTS;
-    return { ...defaults, chat: false, startDirect: false, createGroup: false, deleteChats: false };
+    return {
+      ...defaults,
+      chat: false,
+      startDirect: false,
+      createGroup: false,
+      deleteChats: false,
+      prepare: false,
+    };
   }
 }
 

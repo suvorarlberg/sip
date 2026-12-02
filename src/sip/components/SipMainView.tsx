@@ -41,6 +41,7 @@ import { countMainMotionResults, sortSubMotions } from '../utils/motionLists';
 import { markDirectMessageDismissed, shouldShowDirectMessage } from '../utils/dismissedMessages';
 import { SubMotionOrderModal } from './SubMotionOrderModal';
 import { ChatsTab } from './tabs/ChatsTab';
+import { PrepTab } from './prep/PrepTab';
 import { useChatRights } from '../../utils/useChatRights';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
@@ -55,8 +56,11 @@ interface SipMainViewProps {
 }
 
 export type SipSubTab = 'antraege' | 'past_antraege' | 'drive' | 'memes' | 'archive' | 'go';
-/** Bereiche oben. Chats richten sich nach den Chat-Rechten, nicht nach den sichtbaren Bereichen. */
-export type MainTab = SipSubTab | 'chats';
+/**
+ * Bereiche oben. Chats und „Anträge vorbereiten“ richten sich nach den Rechten im Admin-Bereich
+ * (Reiter „Rechte“), nicht nach den sichtbaren Bereichen.
+ */
+export type MainTab = SipSubTab | 'chats' | 'prep';
 export const SipMainView: React.FC<SipMainViewProps> = ({
   settings,
   currentMember,
@@ -272,7 +276,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   const canSubmitAntrag = activeRole === 'gast' || canEditTab('antraege');
   const canSubmitMainMotion = activeRole !== 'gast';
 
-  const canSeeMainTab = (tab: MainTab) => (tab === 'chats' ? chatRights.chat : canSeeTab(tab));
+  const canSeeMainTab = (tab: MainTab) =>
+    tab === 'chats'
+      ? chatRights.chat
+      : tab === 'prep'
+        ? chatRights.prepare && !isMemberPreview && !isGuestPreview
+        : canSeeTab(tab);
 
   useEffect(() => {
     if (canSeeMainTab(currentSubTab)) return;
@@ -1009,6 +1018,16 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                 onUnreadChange={setUnreadChats}
               />
             </div>
+          )}
+
+          {currentSubTab === 'prep' && canSeeMainTab('prep') && (
+            <PrepTab
+              people={getManageableAccounts(settings.memberAccounts ?? [])}
+              sessionTitle={session.title}
+              onTransfer={
+                isStrategieLeader ? (antraege) => handleImportAntraege(antraege) : undefined
+              }
+            />
           )}
 
           {currentSubTab === 'archive' && canSeeTab('archive') && (

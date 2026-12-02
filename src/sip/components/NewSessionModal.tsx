@@ -10,6 +10,7 @@ import {
   executeAutoSiPImport,
 } from '../utils/sipAutoImporter';
 import { uploadSipDocument } from '../utils/sipDocumentService';
+import { countText, loadPrep, PrepItem, toSessionAntraege } from '../utils/prep';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
 
 /**
@@ -103,6 +104,19 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
   const [pendingNebenantraege, setPendingNebenantraege] = useState<SipAntrag[]>([]);
   const [pendingStrategyNotes, setPendingStrategyNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // „Anträge vorbereiten“: nur sichtbar, wenn man das Recht hat und etwas vorbereitet ist
+  const [prepItems, setPrepItems] = useState<PrepItem[]>([]);
+  const [usePrep, setUsePrep] = useState(false);
+  const prepMains = prepItems.filter((i) => i.kind === 'HAUPTANTRAG').length;
+
+  useEffect(() => {
+    loadPrep()
+      .then((items) => {
+        setPrepItems(items);
+        setUsePrep(items.some((i) => i.kind === 'HAUPTANTRAG'));
+      })
+      .catch(() => setPrepItems([]));
+  }, []);
 
   useEffect(() => {
     if (folderInputRef.current) {
@@ -157,6 +171,7 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
 
       // 1. Falls lokaler Upload aktiv ist und noch nicht manuell analysiert wurde:
       if (
+        !usePrep &&
         !finalImportResult &&
         pendingHauptantraege.length === 0 &&
         (localAntragsmappeFile || localGoFile || localStrategieFiles.length > 0)
@@ -186,7 +201,11 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
           ? pendingNebenantraege
           : (finalImportResult?.antraege || []).filter((a) => a.type !== 'HAUPTANTRAG');
 
-      const finalMotions = [...hauptantraege, ...nebenantraege];
+      // Vorbereitete Anträge ersetzen, was aus den Dateien gelesen wurde. Die Dateien selbst werden
+      // trotzdem gespeichert, zum Beispiel die GO.
+      const finalMotions = usePrep
+        ? toSessionAntraege(prepItems)
+        : [...hauptantraege, ...nebenantraege];
 
       const newSessionId = `session_${Date.now()}`;
       const uploadedDocs: SipUploadedDocument[] = [];
@@ -248,10 +267,16 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
         driveFolderUrl: newDriveFolderUrl.trim(),
         skipArchive: alreadyArchived,
         antraege: finalMotions,
-        strategyNotes: finalImportResult?.strategyNotes || pendingStrategyNotes || '',
+        strategyNotes: usePrep
+          ? ''
+          : finalImportResult?.strategyNotes || pendingStrategyNotes || '',
         uploadedDocuments: uploadedDocs,
       });
-      const importedMsg = finalImportResult ? `\n\n${finalImportResult.message}` : '';
+      const importedMsg = usePrep
+        ? `\n\n${finalMotions.length} vorbereitete Anträge übernommen.`
+        : finalImportResult
+          ? `\n\n${finalImportResult.message}`
+          : '';
       const docMsg =
         uploadedDocs.length > 0
           ? `\n${uploadedDocs.length} Datei(en) sicher im Backend gespeichert.`
@@ -311,6 +336,24 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
             Vorschlag übernehmen
           </Button>
         </div>
+
+        {prepMains > 0 && (
+          <label className="flex items-start gap-3 rounded-lg border border-accent-500 p-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0"
+              checked={usePrep}
+              onChange={(e) => setUsePrep(e.target.checked)}
+            />
+            <span className="flex flex-col">
+              <span className="font-semibold">Vorbereitete Anträge übernehmen</span>
+              <span className="text-[15px] text-muted">
+                {countText(prepMains, prepItems.length - prepMains)} aus „Anträge vorbereiten“. Eine
+                Antragsmappe unten wird dann nur gespeichert, nicht eingelesen.
+              </span>
+            </span>
+          </label>
+        )}
 
         <section className="flex flex-col gap-3">
           <h3 className="text-[17px] font-semibold">Unterlagen (freiwillig)</h3>
@@ -433,7 +476,7 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
           </div>
         )}
 
-        {importResult && !isProcessingFiles && (
+        {importResult && !isProcessingFiles && !usePrep && (
           <StrategyMatchingReviewTable
             hauptantraege={pendingHauptantraege}
             nebenantraege={pendingNebenantraege}

@@ -81,7 +81,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             ['users', `Konten (${accountCount})`],
             ['settings', '2FA'],
             ['permissions', 'Sichtbare Bereiche'],
-            ['rights', 'Chats und Nachrichten'],
+            ['rights', 'Rechte'],
             ['maintenance', 'Wartung'],
           ] as const
         ).map(([tab, label]) => (

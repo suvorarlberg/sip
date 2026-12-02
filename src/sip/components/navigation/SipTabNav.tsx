@@ -3,6 +3,7 @@ import type { MainTab } from '../SipMainView';
 
 const TABS: [MainTab, string][] = [
   ['antraege', 'Sitzung'],
+  ['prep', 'Anträge vorbereiten'],
   ['past_antraege', 'Vergangene Anträge'],
   ['drive', 'Unterlagen'],
   ['go', 'Geschäftsordnung'],

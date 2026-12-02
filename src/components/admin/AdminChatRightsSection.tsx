@@ -21,7 +21,7 @@ function roleValue(stored: StoredRights, role: SipRoleKey, right: Right): boolea
   return typeof value === 'boolean' ? value : DEFAULT_CHAT_RIGHTS[role][right];
 }
 
-/** Rechte für Chats und Nachrichten an alle: je Rolle und für einzelne Personen abweichend */
+/** Rechte für Chats, Nachrichten an alle und „Anträge vorbereiten“: je Rolle und für einzelne Personen */
 export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = ({ accounts }) => {
   const [stored, setStored] = useState<StoredRights | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -105,7 +105,7 @@ export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = (
   return (
     <section className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[21px] font-bold">Rechte für Chats und Nachrichten an alle</h2>
+        <h2 className="text-[21px] font-bold">Rechte für Chats, Nachrichten und Vorbereitung</h2>
         <Button
           variant="primary"
           disabled={!dirty}
@@ -117,6 +117,7 @@ export const AdminChatRightsSection: React.FC<{ accounts: MemberAccount[] }> = (
       </div>
       <p className="max-w-[65ch] text-muted">
         Der Server prüft diese Rechte. Chats lesen können nur die Personen darin, auch Admins nicht.
+        „Anträge vorbereiten“ zeigt den gleichnamigen Reiter. Admins haben ihn immer.
       </p>
 
       <div className="overflow-x-auto rounded-lg border border-line">

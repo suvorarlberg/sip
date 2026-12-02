@@ -1,14 +1,15 @@
 /// <reference path="../pb_data/types.d.ts" />
-// Rechte für Chats und für „Nachricht an alle“. Reine Funktionen, damit sie getestet werden können.
+// Rechte für Chats, für „Nachricht an alle“ und für „Anträge vorbereiten“ (prepare).
+// Reine Funktionen, damit sie getestet werden können.
 
-const RIGHTS = ["chat", "startDirect", "createGroup", "deleteChats", "broadcast", "deleteBroadcast"];
+const RIGHTS = ["chat", "startDirect", "createGroup", "deleteChats", "broadcast", "deleteBroadcast", "prepare"];
 
 // Voreinstellung, solange im Admin-Bereich nichts gespeichert ist
 const DEFAULT_RIGHTS = {
-  admin: { chat: true, startDirect: true, createGroup: true, deleteChats: true, broadcast: true, deleteBroadcast: true },
-  strategie: { chat: true, startDirect: true, createGroup: true, deleteChats: true, broadcast: true, deleteBroadcast: true },
-  mitglied: { chat: true, startDirect: true, createGroup: false, deleteChats: false, broadcast: false, deleteBroadcast: false },
-  gast: { chat: true, startDirect: false, createGroup: false, deleteChats: false, broadcast: false, deleteBroadcast: false },
+  admin: { chat: true, startDirect: true, createGroup: true, deleteChats: true, broadcast: true, deleteBroadcast: true, prepare: true },
+  strategie: { chat: true, startDirect: true, createGroup: true, deleteChats: true, broadcast: true, deleteBroadcast: true, prepare: false },
+  mitglied: { chat: true, startDirect: true, createGroup: false, deleteChats: false, broadcast: false, deleteBroadcast: false, prepare: false },
+  gast: { chat: true, startDirect: false, createGroup: false, deleteChats: false, broadcast: false, deleteBroadcast: false, prepare: false },
 };
 
 const MAX_TEXT = 2000;
