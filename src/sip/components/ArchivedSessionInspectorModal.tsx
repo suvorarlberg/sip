@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { SipArchivedSession } from '../types';
-import { downloadSipProtocol } from '../utils/protocolExporter';
+import { downloadWordFiles } from '../utils/export/sessionExport';
 import { MotionText } from './AntragCard';
 import { MotionTypeTag } from './MotionTypeTag';
 
@@ -29,8 +29,8 @@ export const ArchivedSessionInspectorModal: React.FC<ArchivedSessionInspectorMod
       maxWidth="4xl"
       onClose={onClose}
       footer={
-        <Button onClick={() => downloadSipProtocol(archive.sessionData)}>
-          Protokoll herunterladen
+        <Button onClick={() => void downloadWordFiles(archive.sessionData, false)}>
+          Protokoll und Anträge herunterladen
         </Button>
       }
     >

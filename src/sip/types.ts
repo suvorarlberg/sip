@@ -137,6 +137,8 @@ export interface SipUploadedDocument {
 export interface SipSession {
   id: string;
   title: string;
+  /** Tag der Sitzung (JJJJ-MM-TT), für Protokoll und Archiv */
+  sessionDate?: string;
   driveFolderUrl: string;
   strategyNotes: string;
   activeAntragId: string | null;

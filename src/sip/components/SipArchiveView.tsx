@@ -7,7 +7,8 @@ import {
   archiveCurrentSession,
   deleteArchivedSession,
 } from '../utils/archiveService';
-import { downloadSipProtocol } from '../utils/protocolExporter';
+import { downloadWordFiles } from '../utils/export/sessionExport';
+import { ArchiveSessionModal } from './ArchiveSessionModal';
 import { ArchivedSessionInspectorModal } from './ArchivedSessionInspectorModal';
 import { NewSessionModal, NewSessionOptions } from './NewSessionModal';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
@@ -18,7 +19,7 @@ interface SipArchiveViewProps {
   currentSession: SipSession;
   settings: AppSettings;
   currentUserName: string;
-  onArchiveAndClearSession?: () => Promise<void>;
+  onArchiveAndClearSession?: (sessionDate: string) => Promise<{ cleaned: boolean }>;
   onStartNewSession: (options: NewSessionOptions) => Promise<void>;
 }
 
@@ -34,6 +35,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   const [inspectingArchive, setInspectingArchive] = useState<SipArchivedSession | null>(null);
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
 
   useEffect(() => {
     loadArchives();
@@ -59,35 +61,30 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
     }
   }
 
-  async function handleArchiveNow() {
-    if (
-      !(await askConfirm({
-        title: 'Sitzung archivieren?',
-        message: `„${currentSession.title}“ kommt ins Archiv. Danach sind Anträge, vergangene Anträge, Unterlagen und Memes in der Sitzung leer und nur noch im Archiv zu sehen.`,
-        confirmLabel: 'Archivieren',
-        danger: true,
-      }))
-    ) {
-      return;
-    }
+  async function handleArchive(sessionDate: string) {
     setIsSubmitting(true);
     try {
+      let cleaned = true;
       if (onArchiveAndClearSession) {
-        await onArchiveAndClearSession();
+        cleaned = (await onArchiveAndClearSession(sessionDate)).cleaned;
       } else {
-        await archiveCurrentSession(currentSession, currentUserName, settings);
+        await archiveCurrentSession({ ...currentSession, sessionDate }, currentUserName, settings);
       }
       await loadArchives();
-      showMessage('Die Sitzung ist im Archiv gesichert und für die Vorbereitung geleert.', 'ok');
-    } catch (err) {
-      console.error('Fehler beim Archivieren:', err);
       showMessage(
-        `Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`,
-        'no',
+        cleaned
+          ? 'Die Sitzung ist archiviert, die Dateien sind vom Server gelöscht.'
+          : 'Die Sitzung ist archiviert. Die Dateien konnten nicht vom Server gelöscht werden.',
+        cleaned ? 'ok' : 'no',
       );
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  /** Word-Dateien einer archivierten Sitzung. Hochgeladene Dateien sind dann schon gelöscht. */
+  function handleDownload(item: SipArchivedSession) {
+    void downloadWordFiles(item.sessionData, false);
   }
 
   async function handleDelete(archiveId: string, title: string) {
@@ -121,7 +118,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
         <h1 className="text-[21px] font-bold">Archiv ({archives.length})</h1>
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => void loadArchives()}>Aktualisieren</Button>
-          <Button disabled={isSubmitting} onClick={() => void handleArchiveNow()}>
+          <Button disabled={isSubmitting} onClick={() => setShowArchiveModal(true)}>
             Sitzung archivieren
           </Button>
           <Button
@@ -154,7 +151,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => setInspectingArchive(item)}>Anschauen</Button>
-                <Button onClick={() => downloadSipProtocol(item.sessionData)}>Protokoll</Button>
+                <Button onClick={() => handleDownload(item)}>Herunterladen</Button>
                 <Button variant="no" onClick={() => void handleDelete(item.id, item.sessionTitle)}>
                   Löschen
                 </Button>
@@ -171,6 +168,14 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
           onStartNewSession={onStartNewSession}
           onClose={() => setShowNewSessionModal(false)}
           onStarted={loadArchives}
+        />
+      )}
+
+      {showArchiveModal && (
+        <ArchiveSessionModal
+          session={currentSession}
+          onArchive={handleArchive}
+          onClose={() => setShowArchiveModal(false)}
         />
       )}
 

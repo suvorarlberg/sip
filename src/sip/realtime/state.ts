@@ -458,6 +458,7 @@ export abstract class RealtimeState {
       return {
         id: session.id || `session_${Date.now()}`,
         title: session.title || 'Schüler:innenparlament (SiP)',
+        sessionDate: session.sessionDate,
         strategyNotes: session.strategyNotes ?? '',
         driveFolderUrl: session.driveFolderUrl ?? '',
         activeAntragId: activeId,

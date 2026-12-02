@@ -2,13 +2,24 @@ import { SipAntrag, SipUploadedDocument } from '../types';
 import { AppSettings } from '../../types';
 import { archiveCurrentSession } from '../utils/archiveService';
 import { fetchSipDocuments, uploadSipDocument } from '../utils/sipDocumentService';
+import { cleanupSessionFiles, withFullLog } from '../utils/export/sessionExport';
 import { SipRealtimeMessage } from './shared';
 import { RealtimeMessages } from './messages';
 
 /** Sitzung archivieren oder neu starten, Notizen, Angaben und Dokumente. */
 export abstract class RealtimeSessionAdmin extends RealtimeMessages {
-  public async archiveAndClearCurrentSession(settings?: AppSettings): Promise<void> {
-    const oldSession = { ...this.currentSession };
+  /**
+   * Archiviert die laufende Sitzung mit ganzem Ablauf und leert sie. Danach löscht der Server ihre
+   * Dateien. Die Dateien vorher herunterladen (siehe export/sessionExport.ts).
+   */
+  public async archiveAndClearCurrentSession(
+    settings?: AppSettings,
+    options: { sessionDate?: string } = {},
+  ): Promise<{ cleaned: boolean }> {
+    const oldSession = await withFullLog({
+      ...this.currentSession,
+      sessionDate: options.sessionDate ?? this.currentSession.sessionDate,
+    });
     // Zuerst archivieren. Schlägt das fehl, bleibt die Sitzung unverändert.
     await archiveCurrentSession(
       oldSession,
@@ -61,6 +72,18 @@ export abstract class RealtimeSessionAdmin extends RealtimeMessages {
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
+    return { cleaned: await this.cleanupOldSession(oldSession.id, false) };
+  }
+
+  /** Dateien und Ablauf einer archivierten Sitzung am Server löschen. Fehler stoppen nichts. */
+  private async cleanupOldSession(sessionId: string, goOnly: boolean): Promise<boolean> {
+    try {
+      await cleanupSessionFiles(sessionId, goOnly);
+      return true;
+    } catch (err) {
+      console.warn('Dateien der alten Sitzung konnten nicht gelöscht werden:', err);
+      return false;
+    }
   }
 
   public async startNewSession(
@@ -72,15 +95,17 @@ export abstract class RealtimeSessionAdmin extends RealtimeMessages {
       antraege?: SipAntrag[];
       strategyNotes?: string;
       uploadedDocuments?: SipUploadedDocument[];
+      sessionDate?: string;
     },
     settings?: AppSettings,
   ): Promise<void> {
-    const oldSession = { ...this.currentSession };
+    let oldSession = { ...this.currentSession };
     // Zuerst archivieren. Schlägt das fehl, bleibt die alte Sitzung unverändert.
-    if (
+    const archiveOld =
       !options.skipArchive &&
-      (oldSession.antraege.length > 0 || (oldSession.activityLog || []).length > 1)
-    ) {
+      (oldSession.antraege.length > 0 || (oldSession.activityLog || []).length > 1);
+    if (archiveOld) {
+      oldSession = await withFullLog(oldSession);
       await archiveCurrentSession(
         oldSession,
         'Strategieführung',
@@ -104,6 +129,7 @@ export abstract class RealtimeSessionAdmin extends RealtimeMessages {
     this.currentSession = {
       id: options.id || `session_${Date.now()}`,
       title: options.title.trim() || 'Neues Schüler:innenparlament (SiP)',
+      sessionDate: options.sessionDate || undefined,
       driveFolderUrl: (options.driveFolderUrl || '').trim(),
       strategyNotes: options.strategyNotes || '',
       activeAntragId: null,
@@ -149,6 +175,8 @@ export abstract class RealtimeSessionAdmin extends RealtimeMessages {
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
+    // Archiviert: Dateien der alten Sitzung weg. Sonst nur die Geschäftsordnung übernehmen.
+    await this.cleanupOldSession(oldSession.id, !archiveOld);
   }
 
   public async updateStrategyNotes(notes: string, settings?: AppSettings) {

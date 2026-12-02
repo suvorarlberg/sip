@@ -12,6 +12,7 @@ import {
 import { uploadSipDocument } from '../utils/sipDocumentService';
 import { countText, loadPrep, PrepItem, toSessionAntraege } from '../utils/prep';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
+import { downloadSessionPackage, todayIso } from './ArchiveSessionModal';
 
 /**
  * Berechnet intelligent den Folgetitel für ein Schüler:innenparlament:
@@ -66,6 +67,7 @@ export interface NewSessionOptions {
   antraege?: SipAntrag[];
   strategyNotes?: string;
   uploadedDocuments?: SipUploadedDocument[];
+  sessionDate?: string;
 }
 
 interface NewSessionModalProps {
@@ -86,6 +88,11 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
   onClose,
   onStarted,
 }) => {
+  const [newSessionDate, setNewSessionDate] = useState('');
+  // Die laufende Sitzung kommt zuerst ins Archiv, vorher wird alles heruntergeladen
+  const archivesOld =
+    !alreadyArchived &&
+    (currentSession.antraege.length > 0 || (currentSession.activityLog || []).length > 1);
   const [newSessionTitle, setNewSessionTitle] = useState(() =>
     getNextSipTitle(currentSession.title),
   );
@@ -167,6 +174,12 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
 
     setIsSubmitting(true);
     try {
+      if (
+        archivesOld &&
+        !(await downloadSessionPackage(currentSession, currentSession.sessionDate || todayIso()))
+      ) {
+        return;
+      }
       let finalImportResult = importResult;
 
       // 1. Falls lokaler Upload aktiv ist und noch nicht manuell analysiert wurde:
@@ -271,6 +284,7 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
           ? ''
           : finalImportResult?.strategyNotes || pendingStrategyNotes || '',
         uploadedDocuments: uploadedDocs,
+        sessionDate: newSessionDate || undefined,
       });
       const importedMsg = usePrep
         ? `\n\n${finalMotions.length} vorbereitete Anträge übernommen.`
@@ -311,9 +325,9 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
     >
       <form onSubmit={handleConfirmNewSession} className="flex flex-col gap-5">
         <Notice>
-          {alreadyArchived
-            ? `„${currentSession.title}“ ist schon im Archiv gespeichert.`
-            : `„${currentSession.title}“ wird zuerst mit allen Claims, Anträgen und dem Protokoll im Archiv gespeichert.`}
+          {archivesOld
+            ? `„${currentSession.title}“ wird zuerst als ZIP-Datei heruntergeladen (Protokoll, Anträge und Dateien) und im Archiv gespeichert. Danach werden ihre Dateien vom Server gelöscht.`
+            : `„${currentSession.title}“ ist schon im Archiv gespeichert oder leer.`}
         </Notice>
 
         <div className="flex flex-wrap items-end gap-2">
@@ -335,6 +349,17 @@ export const NewSessionModal: React.FC<NewSessionModalProps> = ({
           >
             Vorschlag übernehmen
           </Button>
+        </div>
+
+        <div className="max-w-xs">
+          <Field label="Datum der neuen Sitzung (freiwillig)">
+            <input
+              type="date"
+              value={newSessionDate}
+              onChange={(e) => setNewSessionDate(e.target.value)}
+              className={fieldClass}
+            />
+          </Field>
         </div>
 
         {prepMains > 0 && (

@@ -53,7 +53,7 @@ import { SubMotionOrderModal } from './SubMotionOrderModal';
 import { ChatsTab } from './tabs/ChatsTab';
 import { PrepTab } from './prep/PrepTab';
 import { useChatRights } from '../../utils/useChatRights';
-import { downloadSipProtocol } from '../utils/protocolExporter';
+import { downloadWordFiles } from '../utils/export/sessionExport';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
 import { notifyInBackground } from '../../utils/systemNotifications';
 
@@ -928,9 +928,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
           currentSession={session}
           settings={settings}
           currentUserName={currentUserName}
-          onArchiveAndClearSession={async () => {
-            await sipRealtime.archiveAndClearCurrentSession(settings);
-          }}
+          onArchiveAndClearSession={(sessionDate) =>
+            sipRealtime.archiveAndClearCurrentSession(settings, { sessionDate })
+          }
           onStartNewSession={async (options) => {
             await sipRealtime.startNewSession(options, settings);
           }}
@@ -1134,7 +1134,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     setViewMode(mode);
                     setCurrentSubTab('antraege');
                   },
-                  onExport: () => downloadSipProtocol(session),
+                  onExport: () => void downloadWordFiles(session, true),
                 }
               : undefined
           }
