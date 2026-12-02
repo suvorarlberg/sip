@@ -78,3 +78,65 @@ describe('Nebenanträge filtern', () => {
     assert.equal(nextOpenMotion([list[1]], null), null);
   });
 });
+
+import { countMainMotionResults, sortSubMotions } from '../src/sip/utils/motionLists';
+
+describe('Nebenanträge sortieren', () => {
+  const m = (id: string, extra = {}): any => ({
+    id,
+    type: 'WM',
+    title: id,
+    content: '',
+    author: 'x',
+    isPreFab: true,
+    status: 'approved',
+    createdAt: '2026-01-01T00:00:00Z',
+    ...extra,
+  });
+  const list = [
+    m('wm', { type: 'WM', orderIndex: 1 }),
+    m('ea', { type: 'EA', orderIndex: 2 }),
+    m('aa2', { type: 'AAA', orderIndex: 4 }),
+    m('aa1', { type: 'AAA', orderIndex: 3 }),
+    m('antrag_custom_1', {
+      type: 'SA',
+      isPreFab: false,
+      author: 'Mia',
+      createdAt: '2026-01-01T00:00:01Z',
+    }),
+    m('antrag_custom_2', {
+      type: 'SA',
+      isPreFab: false,
+      author: 'Max',
+      createdAt: '2026-01-01T00:00:02Z',
+    }),
+    m('hand', { type: 'WM', orderIndex: 1000 }),
+  ];
+
+  it('stellt Handsortiertes, dann Eigenes, dann nach Typ', () => {
+    assert.deepEqual(
+      sortSubMotions(list, { isLeader: true, userName: 'Leitung' }).map((a) => a.id),
+      ['hand', 'antrag_custom_2', 'antrag_custom_1', 'aa1', 'aa2', 'ea', 'wm'],
+    );
+  });
+
+  it('zeigt Mitgliedern ihre eigenen Einreichungen zuerst', () => {
+    assert.deepEqual(
+      sortSubMotions(list, { isLeader: false, userName: 'Mia' })
+        .map((a) => a.id)
+        .slice(0, 3),
+      ['hand', 'antrag_custom_1', 'antrag_custom_2'],
+    );
+  });
+
+  it('zählt nur Hauptanträge', () => {
+    assert.deepEqual(
+      countMainMotionResults([
+        m('h1', { type: 'HAUPTANTRAG', plenumResult: 'ANGENOMMEN' }),
+        m('h2', { type: 'HAUPTANTRAG', plenumResult: 'ABGELEHNT' }),
+        m('n1', { type: 'AAA', plenumResult: 'ANGENOMMEN' }),
+      ]),
+      { accepted: 1, rejected: 1 },
+    );
+  });
+});

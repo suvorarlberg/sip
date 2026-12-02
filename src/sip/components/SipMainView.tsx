@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Megaphone } from 'lucide-react';
 import {
   AppSettings,
@@ -21,7 +21,6 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { VoteRecommendationPanel } from './VoteRecommendationPanel';
 import { AntragCard, LeaderActions } from './AntragCard';
-import { MotionTypeTag } from './MotionTypeTag';
 import { BlurryMotionModal } from './BlurryMotionModal';
 import { DirectMessageOverlayModal, DirectMessageComposerModal } from './DirectMessageModal';
 import { NewAntragModal } from './NewAntragModal';
@@ -38,8 +37,10 @@ import { ActiveMotionPanel } from './plenum/ActiveMotionPanel';
 import { MainMotionSection } from './plenum/MainMotionSection';
 import { SubMotionSection } from './plenum/SubMotionSection';
 import { isUnassignedSubMotion, needsDecision } from '../utils/subMotions';
+import { countMainMotionResults, sortSubMotions } from '../utils/motionLists';
+import { markDirectMessageDismissed, shouldShowDirectMessage } from '../utils/dismissedMessages';
+import { SubMotionOrderModal } from './SubMotionOrderModal';
 import { downloadSipProtocol } from '../utils/protocolExporter';
-import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
 export { PastAntragCard };
@@ -89,34 +90,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   } | null>(null);
   const [editingAntrag, setEditingAntrag] = useState<SipAntrag | null>(null);
   const [isSubAntragOrderModalOpen, setIsSubAntragOrderModalOpen] = useState(false);
-  const [draftSubAntragOrder, setDraftSubAntragOrder] = useState<string[]>([]);
-  const [draggedSubAntragId, setDraggedSubAntragId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
-  const orderItemRefs = useRef(new Map<string, HTMLDivElement>());
-  const previousOrderRects = useRef(new Map<string, DOMRect>());
-
-  useLayoutEffect(() => {
-    const previousRects = previousOrderRects.current;
-    previousOrderRects.current = new Map();
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    for (const [id, element] of orderItemRefs.current) {
-      const previous = previousRects.get(id);
-      if (!previous) continue;
-
-      const current = element.getBoundingClientRect();
-      const deltaX = previous.left - current.left;
-      const deltaY = previous.top - current.top;
-
-      if (deltaX === 0 && deltaY === 0) continue;
-
-      element.animate(
-        [{ transform: `translate(${deltaX}px, ${deltaY}px)` }, { transform: 'translate(0, 0)' }],
-        { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-      );
-    }
-  }, [draftSubAntragOrder]);
   const [showParserModal, setShowParserModal] = useState(false);
   // Live Toast Notifications
   const [activeToast, setActiveToast] = useState<SipNotification | null>(null);
@@ -136,50 +109,8 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     };
   }, [currentMember?.username, currentUserName]);
 
-  function getDismissedMessageKeys(): Set<string> {
-    try {
-      const raw = localStorage.getItem('sip_dismissed_direct_messages_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return new Set(parsed);
-      }
-    } catch {
-      // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
-    }
-    return new Set();
-  }
-
-  function markDirectMessageDismissed(msg: SipDirectMessage) {
-    try {
-      const set = getDismissedMessageKeys();
-      const key = `${msg.id}_${msg.publishedAt || msg.updatedAt}`;
-      set.add(key);
-      const arr = Array.from(set).slice(-50);
-      localStorage.setItem('sip_dismissed_direct_messages_v1', JSON.stringify(arr));
-    } catch {
-      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
-    }
-  }
-
   function shouldShowDirectMessageOverlay(msg: SipDirectMessage): boolean {
-    const key = `${msg.id}_${msg.publishedAt || msg.updatedAt}`;
-    const dismissed = getDismissedMessageKeys();
-    if (dismissed.has(key)) return false;
-
-    // Dem erstellenden/veröffentlichenden User diese Nachricht NIEMALS als Overlay anzeigen
-    const myUsername = (currentUserIdentityRef.current.username || '').trim().toLowerCase();
-    const myName = (currentUserIdentityRef.current.name || '').trim().toLowerCase();
-    const createdBy = (msg.createdBy || '').trim().toLowerCase();
-    const publishedBy = (msg.publishedBy || '').trim().toLowerCase();
-    const author = (msg.author || '').trim().toLowerCase();
-
-    if (myUsername && (createdBy === myUsername || publishedBy === myUsername)) {
-      return false;
-    }
-    if (myName && (createdBy === myName || publishedBy === myName || author === myName)) {
-      return false;
-    }
-    return true;
+    return shouldShowDirectMessage(msg, currentUserIdentityRef.current);
   }
 
   // Initialize Realtime & Pocketbase
@@ -402,92 +333,32 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     [session.antraege, unassignedAntraege],
   );
 
-  const SUB_ANTRAG_CATEGORY_ORDER: AntragType[] = [
-    'AAA',
-    'EA',
-    'SA',
-    'ENDE_DEBATTE',
-    'ENDE_REDNER',
-    'DIREKTE_FRAGE',
-    'WM',
-    'SONSTIGES',
-  ];
-
-  // Spezifisch zu diesem aktiven Hauptantrag eingereichte Nebenanträge (ÄA, EA, SA, WM)
-  const activeSubAntraege = useMemo(() => {
-    if (!activeAntrag) return [];
-
-    const subs = session.antraege.filter((a) => {
-      if (a.parentAntragId !== activeAntrag.id || a.type === 'HAUPTANTRAG') {
-        return false;
-      }
-
-      if (a.plenumResult && a.plenumResultAt) {
-        const elapsed = decisionNow - new Date(a.plenumResultAt).getTime();
-        if (elapsed >= DECISION_FADE_DURATION_MS) return false;
-      }
-
-      return true;
-    });
-
-    return [...subs].sort((a, b) => {
-      // 1. Manuelle Reihung (über das Verschieben-Modal, Indizes >= 1000)
-      const aIsManual = typeof a.orderIndex === 'number' && a.orderIndex >= 1000;
-      const bIsManual = typeof b.orderIndex === 'number' && b.orderIndex >= 1000;
-      if (aIsManual && bIsManual && a.orderIndex !== b.orderIndex) {
-        return (a.orderIndex as number) - (b.orderIndex as number);
-      }
-      if (aIsManual !== bIsManual) {
-        return aIsManual ? -1 : 1;
-      }
-
-      // 2. Eigene / frisch eingereichte Nebenanträge ganz oben anzeigen
-      const aIsCustom = !a.isPreFab && a.id.startsWith('antrag_custom_');
-      const bIsCustom = !b.isPreFab && b.id.startsWith('antrag_custom_');
-
-      if (isStrategieLeader && aIsCustom !== bIsCustom) return aIsCustom ? -1 : 1;
-
-      if (!isStrategieLeader) {
-        const aIsMine = aIsCustom && a.author === currentUserName;
-        const bIsMine = bIsCustom && b.author === currentUserName;
-        if (aIsMine !== bIsMine) return aIsMine ? -1 : 1;
-        if (aIsCustom !== bIsCustom) return aIsCustom ? -1 : 1;
-      }
-
-      // 3. Parlamentarische Priorisierung nach Antragstyp (AAA vor EA vor SA vor ENDE_DEBATTE ...)
-      const catIdxA = SUB_ANTRAG_CATEGORY_ORDER.indexOf(a.type);
-      const catIdxB = SUB_ANTRAG_CATEGORY_ORDER.indexOf(b.type);
-      const rankA = catIdxA === -1 ? 999 : catIdxA;
-      const rankB = catIdxB === -1 ? 999 : catIdxB;
-      if (rankA !== rankB) {
-        return rankA - rankB;
-      }
-
-      // 4. Innerhalb desselben Typs: bei Custom nach Erstellung, sonst nach importiertem Index
-      if (aIsCustom && bIsCustom) {
-        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-      }
-
-      return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
-    });
-  }, [activeAntrag, session.antraege, isStrategieLeader, currentUserName, decisionNow]);
+  // Nebenanträge zum aufgerufenen Hauptantrag. Entschiedene verschwinden nach dem Ausblenden.
+  const activeSubAntraege = useMemo(
+    () =>
+      activeAntrag
+        ? sortSubMotions(
+            session.antraege.filter(
+              (a) =>
+                a.parentAntragId === activeAntrag.id &&
+                a.type !== 'HAUPTANTRAG' &&
+                !(
+                  a.plenumResult &&
+                  a.plenumResultAt &&
+                  decisionNow - new Date(a.plenumResultAt).getTime() >= DECISION_FADE_DURATION_MS
+                ),
+            ),
+            { isLeader: isStrategieLeader, userName: currentUserName },
+          )
+        : [],
+    [activeAntrag, session.antraege, isStrategieLeader, currentUserName, decisionNow],
+  );
 
   const unfinishedSubAntraege = activeSubAntraege.filter(needsDecision);
 
-  // Live Counters für Header: Angenommene und Abgelehnte Anträge
-  const acceptedCount = useMemo(
-    () =>
-      session.antraege.filter(
-        (antrag) => antrag.type === 'HAUPTANTRAG' && antrag.plenumResult === 'ANGENOMMEN',
-      ).length,
-    [session.antraege],
-  );
-
-  const rejectedCount = useMemo(
-    () =>
-      session.antraege.filter(
-        (antrag) => antrag.type === 'HAUPTANTRAG' && antrag.plenumResult === 'ABGELEHNT',
-      ).length,
+  // Zähler in der Sitzungsleiste
+  const { accepted: acceptedCount, rejected: rejectedCount } = useMemo(
+    () => countMainMotionResults(session.antraege),
     [session.antraege],
   );
   // Handlers
@@ -533,56 +404,16 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     void sipRealtime.undoDecision(antragId, currentUserName, settings);
   }
 
-  function openSubAntragOrderModal() {
-    setDraftSubAntragOrder(activeSubAntraege.map((antrag) => antrag.id));
-    setIsSubAntragOrderModalOpen(true);
-  }
-
-  function moveSubAntragInDraft(sourceId: string, targetId: string, after: boolean) {
-    if (!sourceId || sourceId === targetId) return;
-
-    const next = [...draftSubAntragOrder];
-    const sourceIndex = next.indexOf(sourceId);
-    if (sourceIndex < 0 || !next.includes(targetId)) return;
-
-    next.splice(sourceIndex, 1);
-    const targetIndex = next.indexOf(targetId);
-    next.splice(targetIndex + (after ? 1 : 0), 0, sourceId);
-
-    if (next.every((id, index) => id === draftSubAntragOrder[index])) return;
-
-    previousOrderRects.current = new Map(
-      [...orderItemRefs.current.entries()].map(([id, element]) => [
-        id,
-        element.getBoundingClientRect(),
-      ]),
-    );
-
-    setDraftSubAntragOrder(next);
-  }
-
-  async function saveSubAntragOrder() {
-    const currentIds = activeSubAntraege.map((antrag) => antrag.id);
-    const orderedIds = [
-      ...draftSubAntragOrder.filter((id) => currentIds.includes(id)),
-      ...currentIds.filter((id) => !draftSubAntragOrder.includes(id)),
-    ];
-
-    try {
-      for (const [index, antragId] of orderedIds.entries()) {
-        await sipRealtime.updateOrApproveAntrag(
-          antragId,
-          { orderIndex: (index + 1) * 1000 },
-          settings,
-        );
-      }
-
-      setIsSubAntragOrderModalOpen(false);
-      setDraggedSubAntragId(null);
-    } catch (error) {
-      console.error('Nebenantragsreihenfolge konnte nicht gespeichert werden:', error);
-      showMessage('Die neue Reihenfolge konnte nicht gespeichert werden.', 'no');
+  /** Speichert die Reihenfolge als 1000, 2000, … Wirft bei einem Fehler, das Fenster bleibt dann offen. */
+  async function saveSubAntragOrder(orderedIds: string[]) {
+    for (const [index, antragId] of orderedIds.entries()) {
+      await sipRealtime.updateOrApproveAntrag(
+        antragId,
+        { orderIndex: (index + 1) * 1000 },
+        settings,
+      );
     }
+    setIsSubAntragOrderModalOpen(false);
   }
 
   function handleClaimAntrag(antragId: string, memberName?: string) {
@@ -935,93 +766,11 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         )}
 
         {isSubAntragOrderModalOpen && (
-          <Modal
-            title="Nebenanträge sortieren"
-            subtitle="Ziehen oder die Pfeile benutzen. Gilt erst nach dem Speichern."
+          <SubMotionOrderModal
+            motions={activeSubAntraege}
             onClose={() => setIsSubAntragOrderModalOpen(false)}
-            footer={
-              <>
-                <Button onClick={() => setIsSubAntragOrderModalOpen(false)}>Abbrechen</Button>
-                <Button variant="primary" onClick={() => void saveSubAntragOrder()}>
-                  Reihenfolge speichern
-                </Button>
-              </>
-            }
-          >
-            <div className="space-y-2">
-              {draftSubAntragOrder.map((antragId, index) => {
-                const antrag = activeSubAntraege.find((item) => item.id === antragId);
-                if (!antrag) return null;
-
-                return (
-                  <div
-                    key={antrag.id}
-                    ref={(element) => {
-                      if (element) orderItemRefs.current.set(antrag.id, element);
-                      else orderItemRefs.current.delete(antrag.id);
-                    }}
-                    draggable
-                    onDragStart={(event) => {
-                      event.dataTransfer.effectAllowed = 'move';
-                      event.dataTransfer.setData('text/plain', antrag.id);
-                      setDraggedSubAntragId(antrag.id);
-                    }}
-                    onDragOver={(event) => {
-                      event.preventDefault();
-                      event.dataTransfer.dropEffect = 'move';
-
-                      const sourceId =
-                        draggedSubAntragId || event.dataTransfer.getData('text/plain');
-                      if (!sourceId || sourceId === antrag.id) return;
-
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      const after = event.clientY > rect.top + rect.height / 2;
-
-                      setDropTarget({ id: antrag.id, after });
-                      moveSubAntragInDraft(sourceId, antrag.id, after);
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      setDraggedSubAntragId(null);
-                      setDropTarget(null);
-                    }}
-                    onDragEnd={() => {
-                      setDraggedSubAntragId(null);
-                      setDropTarget(null);
-                    }}
-                    className={`relative flex cursor-grab items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2 text-fg active:cursor-grabbing ${
-                      draggedSubAntragId === antrag.id ? 'opacity-40' : ''
-                    } ${
-                      dropTarget?.id === antrag.id
-                        ? dropTarget.after
-                          ? 'border-b-2 border-b-accent-500'
-                          : 'border-t-2 border-t-accent-500'
-                        : ''
-                    }`}
-                  >
-                    <MotionTypeTag type={antrag.type} />
-                    <span className="min-w-0 flex-1 wrap-anywhere">
-                      {cleanSubMotionTitle(antrag.title)}
-                    </span>
-                    {([-1, 1] as const).map((step) => {
-                      const neighbour = draftSubAntragOrder[index + step];
-                      return (
-                        <Button
-                          key={step}
-                          className="w-11 shrink-0 px-0"
-                          disabled={!neighbour}
-                          aria-label={`${cleanSubMotionTitle(antrag.title)} nach ${step < 0 ? 'oben' : 'unten'}`}
-                          onClick={() => moveSubAntragInDraft(antrag.id, neighbour, step > 0)}
-                        >
-                          {step < 0 ? '↑' : '↓'}
-                        </Button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          </Modal>
+            onSave={saveSubAntragOrder}
+          />
         )}
 
         <SipTabNav
@@ -1109,7 +858,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
                     onSort={
                       isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
-                        ? openSubAntragOrderModal
+                        ? () => setIsSubAntragOrderModalOpen(true)
                         : undefined
                     }
                     onClaim={handleClaimAntrag}
