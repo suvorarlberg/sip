@@ -118,7 +118,7 @@ export const PrepImport: React.FC<PrepImportProps> = ({
         <span className="text-[15px] text-muted">Antragsmappe importieren</span>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 @2xl:grid-cols-2">
         <div className="flex flex-col items-start gap-2 rounded-lg border-2 border-dashed border-line p-4">
           <p className="font-semibold">Antragsmappe (PDF)</p>
           <p className="text-[15px] text-muted wrap-anywhere">

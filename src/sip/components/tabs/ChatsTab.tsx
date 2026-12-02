@@ -287,7 +287,11 @@ export const ChatsTab: React.FC<ChatsTabProps> = ({ myId, rights, visible, onUnr
   const conversation = openChat && (
     <section className="flex min-w-0 flex-col gap-3" aria-label={`Chat ${titleOf(openChat)}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <Button className="lg:hidden" aria-label="Zurück zur Liste" onClick={() => setOpenId(null)}>
+        <Button
+          className="@4xl:hidden"
+          aria-label="Zurück zur Liste"
+          onClick={() => setOpenId(null)}
+        >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         </Button>
         <h2 className="min-w-0 flex-1 text-[19px] font-bold wrap-anywhere">{titleOf(openChat)}</h2>
@@ -370,9 +374,9 @@ export const ChatsTab: React.FC<ChatsTabProps> = ({ myId, rights, visible, onUnr
   );
 
   return (
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
-      <div className={openChat ? 'hidden lg:block' : ''}>{list}</div>
-      {conversation || <p className="hidden text-muted lg:block">Wähle links einen Chat aus.</p>}
+    <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(280px,1fr)_minmax(0,2fr)]">
+      <div className={openChat ? 'hidden @4xl:block' : ''}>{list}</div>
+      {conversation || <p className="hidden text-muted @4xl:block">Wähle links einen Chat aus.</p>}
 
       {dialog === 'direct' && (
         <PersonPicker

@@ -193,7 +193,7 @@ export const PrepMotionView: React.FC<PrepMotionViewProps> = ({
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
           <article className="flex flex-col gap-1 rounded-lg border border-line bg-panel py-4">
             <header className="px-4 pb-2">

@@ -61,7 +61,7 @@ export const PrepMotionForm: React.FC<PrepMotionFormProps> = ({
         </span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 @xl:grid-cols-2">
         <Field label="Überschrift">
           <input
             id="prep-title"

@@ -31,7 +31,17 @@ import { SipArchiveView } from './SipArchiveView';
 import { PastMotionsTab, PastAntragCard } from './tabs/PastMotionsTab';
 import { LocalDocumentsTab } from './tabs/LocalDocumentsTab';
 import { GeschaeftsordnungTab } from './tabs/GeschaeftsordnungTab';
-import { SipTabNav } from './navigation/SipTabNav';
+import { SipTabNav, TAB_ORDER, tabLabel } from './navigation/SipTabNav';
+import { PanePicker, Side, SplitPanes } from './navigation/SplitPanes';
+import {
+  canSplit,
+  clampRatio,
+  loadSplit,
+  saveSplit,
+  SplitState,
+  useElementWidth,
+  useStickyHeaderHeight,
+} from './navigation/splitView';
 import { SipSessionBar, ViewMode } from './navigation/SipSessionBar';
 import { ActiveMotionPanel } from './plenum/ActiveMotionPanel';
 import { MainMotionSection } from './plenum/MainMotionSection';
@@ -282,6 +292,88 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       : tab === 'prep'
         ? chatRights.prepare && !isMemberPreview && !isGuestPreview
         : canSeeTab(tab);
+
+  // --- Split Screen ---
+  const visibleTabs = TAB_ORDER.filter(canSeeMainTab);
+  const [split, setSplit] = useState(() =>
+    loadSplit<MainTab>((t): t is MainTab => (TAB_ORDER as string[]).includes(t)),
+  );
+  const updateSplit = (patch: Partial<SplitState<MainTab>>) =>
+    setSplit((prev) => {
+      const next = { ...prev, ...patch };
+      saveSplit(next);
+      return next;
+    });
+  const [activeSide, setActiveSide] = useState<Side>('left');
+  const [areaEl, setAreaEl] = useState<HTMLDivElement | null>(null);
+  const areaWidth = useElementWidth(areaEl);
+  const headerHeight = useStickyHeaderHeight();
+  const [dragTab, setDragTab] = useState<MainTab | null>(null);
+  const [dropSide, setDropSide] = useState<Side | null>(null);
+  const splitPossible = canSplit(areaWidth);
+  // Was rechts steht, wenn es gerade erlaubt ist. Die Einstellung bleibt sonst gespeichert.
+  const rightTab: MainTab | 'pick' | null =
+    split.right === 'pick'
+      ? 'pick'
+      : split.right && split.right !== currentSubTab && canSeeMainTab(split.right)
+        ? split.right
+        : null;
+  const isSplit = splitPossible && rightTab !== null;
+  const shownTabs: MainTab[] =
+    isSplit && rightTab !== 'pick' && rightTab ? [currentSubTab, rightTab] : [currentSubTab];
+
+  function showInPane(side: Side, tab: MainTab) {
+    if (side === 'left') {
+      if (isSplit && tab === rightTab) swapPanes();
+      else setCurrentSubTab(tab);
+    } else if (tab === currentSubTab) {
+      swapPanes();
+    } else {
+      updateSplit({ right: tab });
+    }
+  }
+
+  function swapPanes() {
+    if (!rightTab || rightTab === 'pick') return;
+    updateSplit({ right: currentSubTab });
+    setCurrentSubTab(rightTab);
+  }
+
+  function closePane(side: Side) {
+    if (side === 'left' && rightTab && rightTab !== 'pick') setCurrentSubTab(rightTab);
+    updateSplit({ right: null });
+    setActiveSide('left');
+  }
+
+  /** „Split Screen“ an einem Reiter: Er kommt nach links, rechts wählt man den zweiten Bereich */
+  function openSplit(tab: MainTab) {
+    if (isSplit) {
+      showInPane('left', tab);
+    } else {
+      setCurrentSubTab(tab);
+      updateSplit({ right: 'pick' });
+    }
+    setActiveSide('right');
+  }
+
+  function dropOn(side: Side, tab: MainTab) {
+    if (isSplit) {
+      showInPane(side, tab);
+    } else if (side === 'left') {
+      updateSplit({ right: tab === currentSubTab ? 'pick' : currentSubTab });
+      setCurrentSubTab(tab);
+    } else {
+      updateSplit({ right: tab === currentSubTab ? 'pick' : tab });
+    }
+    setActiveSide(side);
+  }
+
+  function selectFromNav(tab: MainTab) {
+    // Schon offen: nur diese Seite aktiv machen. Sonst kommt er in die aktive Seite.
+    if (isSplit && tab === currentSubTab) setActiveSide('left');
+    else if (isSplit && tab === rightTab) setActiveSide('right');
+    else showInPane(isSplit && activeSide === 'right' ? 'right' : 'left', tab);
+  }
 
   useEffect(() => {
     if (canSeeMainTab(currentSubTab)) return;
@@ -627,6 +719,226 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
     setCurrentSubTab('antraege');
   }
+  /** Inhalt eines Bereichs. Mit Split Screen gibt es ihn zweimal, links und rechts. */
+  const renderTab = (tab: MainTab) => (
+    <>
+      {tab === 'antraege' && canSeeTab('antraege') && (
+        <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
+          {/* Bleibt ab Laptop-Breite beim Scrollen stehen. Ist der Block höher als der Bildschirm, scrollt er selbst.
+                Der kleine Innenabstand lässt Platz für den Rahmen beim Bedienen mit der Tastatur. */}
+          <div className="flex min-w-0 flex-col gap-4 @4xl:sticky @4xl:-m-1 @4xl:max-h-[var(--pane-sticky-max,calc(100dvh-6rem))] @4xl:overflow-y-auto @4xl:p-1 @4xl:top-[var(--pane-sticky-top,5rem)]">
+            <VoteRecommendationPanel
+              recommendation={effectiveRecommendation}
+              canEdit={isStrategyView}
+              onUpdate={handleVoteRecommendationUpdate}
+            />
+            {activeAntrag ? (
+              <ActiveMotionPanel
+                key={activeAntrag.id}
+                motion={activeAntrag}
+                closesIn={getClosesIn(activeAntrag)}
+                leader={
+                  isStrategyView
+                    ? {
+                        openCount: unfinishedSubAntraege.length,
+                        onDecide: handleDecideAntrag,
+                        onUndo: handleUndoDecision,
+                        onClose: handleClearActiveAntrag,
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <section className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-4 sm:p-[18px]">
+                <h1 className="text-[21px] font-bold">Gerade ist kein Antrag aufgerufen</h1>
+                <p className="text-muted">
+                  {isStrategyView
+                    ? 'Ruf den nächsten Hauptantrag aus der Liste auf.'
+                    : 'Sobald die Strategieführung einen Antrag aufruft, erscheint er hier.'}
+                </p>
+              </section>
+            )}
+            {/* Leitung in ihrer Ansicht, alle anderen nur mit diesem Recht in der eigenen */}
+            {((isStrategyView && canEditTab('antraege')) ||
+              (!isStrategieLeader && chatRights.broadcast)) &&
+              chatRights.broadcast && (
+                <Button
+                  className="min-h-12"
+                  onClick={() => {
+                    setEditingDirectMessageDraft(null);
+                    setShowDirectMessageModal(true);
+                  }}
+                >
+                  <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
+                </Button>
+              )}
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-8">
+            {activeAntrag ? (
+              <SubMotionSection
+                key={`${activeAntrag.id}-${viewMode}`}
+                motions={activeSubAntraege}
+                currentUserName={currentUserName}
+                leader={leaderActions}
+                canSubmit={canSubmitAntrag}
+                onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
+                onSort={
+                  isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
+                    ? () => setIsSubAntragOrderModalOpen(true)
+                    : undefined
+                }
+                onClaim={handleClaimAntrag}
+                onUnclaim={handleUnclaimAntrag}
+                getClosesIn={getClosesIn}
+              />
+            ) : (
+              !isStrategyView && (
+                <section className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-[21px] font-bold">Eingereichte Anträge</h2>
+                    {canSubmitAntrag && (
+                      <Button variant="primary" onClick={() => openNewAntrag('AAA')}>
+                        Antrag oder WM einreichen
+                      </Button>
+                    )}
+                  </div>
+                  {warteraumAntraege.length === 0 && (
+                    <p className="text-muted">Noch nichts eingereicht.</p>
+                  )}
+                  {warteraumAntraege.map((antrag) => (
+                    <AntragCard
+                      key={antrag.id}
+                      antrag={antrag}
+                      currentUserName={currentUserName}
+                      onClaim={handleClaimAntrag}
+                      onUnclaim={handleUnclaimAntrag}
+                    />
+                  ))}
+                </section>
+              )
+            )}
+
+            {leaderActions && unassignedAntraege.length > 0 && (
+              <section className="flex flex-col gap-3" aria-labelledby="unassigned-title">
+                <h2 id="unassigned-title" className="text-[21px] font-bold">
+                  Ohne Hauptantrag ({unassignedAntraege.length})
+                </h2>
+                <p className="text-muted">
+                  {activeAntrag
+                    ? 'Beim Freigeben kommen sie zum gerade aufgerufenen Hauptantrag.'
+                    : 'Ruf zuerst den passenden Hauptantrag auf. Danach kannst du sie freigeben.'}
+                </p>
+                {unassignedAntraege.map((antrag) => (
+                  <AntragCard
+                    key={antrag.id}
+                    antrag={antrag}
+                    currentUserName={currentUserName}
+                    leader={{
+                      ...leaderActions,
+                      onApprove: activeAntrag ? leaderActions.onApprove : undefined,
+                    }}
+                    onClaim={handleClaimAntrag}
+                    onUnclaim={handleUnclaimAntrag}
+                  />
+                ))}
+              </section>
+            )}
+
+            {isStrategyView && (
+              <MainMotionSection
+                motions={hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id)}
+                hasActiveMotion={Boolean(activeAntrag)}
+                currentUserName={currentUserName}
+                leader={leaderActions}
+                onNewMotion={
+                  canEditTab('antraege') ? () => openNewAntrag('HAUPTANTRAG') : undefined
+                }
+                onClaim={handleClaimAntrag}
+                onUnclaim={handleUnclaimAntrag}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Subtab: Vergangene Anträge */}
+      {tab === 'past_antraege' && canSeeTab('past_antraege') && (
+        <PastMotionsTab
+          pastHauptAntraege={pastHauptAntraege}
+          allAntraege={session.antraege}
+          canEditResults={isStrategyView}
+          onSetResult={(id, result) =>
+            sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
+          }
+          onRestore={handleRestoreHauptAntrag}
+        />
+      )}
+
+      {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
+      {tab === 'drive' && canSeeTab('drive') && (
+        <LocalDocumentsTab
+          uploadedDocuments={session.uploadedDocuments || []}
+          isStrictAdmin={isStrictAdmin}
+          onOpenParser={() => setShowParserModal(true)}
+          onUploadGo={uploadGo}
+        />
+      )}
+
+      {/* Subtab: Geschäftsordnung */}
+      {tab === 'go' && canSeeTab('go') && (
+        <GeschaeftsordnungTab
+          uploadedDocuments={session.uploadedDocuments}
+          onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+          onUpload={uploadGo}
+        />
+      )}
+
+      {/* Subtab 4: Meme-Feed */}
+      {tab === 'memes' && canSeeTab('memes') && (
+        <MemeFeedTab
+          memes={session.memes}
+          currentUserName={currentUserName}
+          isStrategieLeader={isStrategieLeader}
+          onAddMeme={handleAddMeme}
+          onReactMeme={handleReactMeme}
+          onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
+        />
+      )}
+
+      {tab === 'chats' && chatRights.chat && currentMember && (
+        <ChatsTab
+          myId={currentMember.id}
+          rights={chatRights}
+          visible
+          onUnreadChange={setUnreadChats}
+        />
+      )}
+
+      {tab === 'prep' && canSeeMainTab('prep') && (
+        <PrepTab
+          people={getManageableAccounts(settings.memberAccounts ?? [])}
+          sessionTitle={session.title}
+          onTransfer={isStrategieLeader ? (antraege) => handleImportAntraege(antraege) : undefined}
+        />
+      )}
+
+      {tab === 'archive' && canSeeTab('archive') && (
+        <SipArchiveView
+          currentSession={session}
+          settings={settings}
+          currentUserName={currentUserName}
+          onArchiveAndClearSession={async () => {
+            await sipRealtime.archiveAndClearCurrentSession(settings);
+          }}
+          onStartNewSession={async (options) => {
+            await sipRealtime.startNewSession(options, settings);
+          }}
+        />
+      )}
+    </>
+  );
+
   return (
     <div className="w-full min-h-full bg-page text-fg">
       <div>
@@ -796,8 +1108,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
         <SipTabNav
           current={currentSubTab}
+          right={isSplit && rightTab !== 'pick' ? rightTab : null}
           canSeeTab={canSeeMainTab}
-          onSelect={setCurrentSubTab}
+          onSelect={selectFromNav}
+          onSplit={splitPossible ? openSplit : undefined}
+          onDragTab={(tab) => {
+            setDragTab(tab);
+            setDropSide(null);
+          }}
           counts={{
             past_antraege: pastHauptAntraege.length,
             memes: session.memes.length,
@@ -822,226 +1140,82 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
           }
         />
 
-        <div className="px-4 py-5 sm:px-5">
-          {currentSubTab === 'antraege' && canSeeTab('antraege') && (
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
-              {/* Bleibt ab Laptop-Breite beim Scrollen stehen. Ist der Block höher als der Bildschirm, scrollt er selbst.
-                    Der kleine Innenabstand lässt Platz für den Rahmen beim Bedienen mit der Tastatur. */}
-              <div className="flex min-w-0 flex-col gap-4 lg:-m-1 lg:p-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-                <VoteRecommendationPanel
-                  recommendation={effectiveRecommendation}
-                  canEdit={isStrategyView}
-                  onUpdate={handleVoteRecommendationUpdate}
-                />
-                {activeAntrag ? (
-                  <ActiveMotionPanel
-                    key={activeAntrag.id}
-                    motion={activeAntrag}
-                    closesIn={getClosesIn(activeAntrag)}
-                    leader={
-                      isStrategyView
-                        ? {
-                            openCount: unfinishedSubAntraege.length,
-                            onDecide: handleDecideAntrag,
-                            onUndo: handleUndoDecision,
-                            onClose: handleClearActiveAntrag,
-                          }
-                        : undefined
-                    }
+        <div
+          ref={setAreaEl}
+          className="relative"
+          onDragOver={(e) => {
+            if (!dragTab) return;
+            e.preventDefault();
+            const rect = e.currentTarget.getBoundingClientRect();
+            setDropSide(e.clientX < rect.left + rect.width / 2 ? 'left' : 'right');
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropSide(null);
+          }}
+          onDrop={(e) => {
+            if (!dragTab) return;
+            e.preventDefault();
+            const rect = e.currentTarget.getBoundingClientRect();
+            dropOn(e.clientX < rect.left + rect.width / 2 ? 'left' : 'right', dragTab);
+            setDragTab(null);
+            setDropSide(null);
+          }}
+        >
+          {isSplit ? (
+            <SplitPanes
+              left={renderTab(currentSubTab)}
+              right={
+                rightTab === 'pick' ? (
+                  <PanePicker
+                    tabs={visibleTabs.filter((t) => t !== currentSubTab)}
+                    label={tabLabel}
+                    onPick={(tab) => updateSplit({ right: tab })}
                   />
                 ) : (
-                  <section className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-4 sm:p-[18px]">
-                    <h1 className="text-[21px] font-bold">Gerade ist kein Antrag aufgerufen</h1>
-                    <p className="text-muted">
-                      {isStrategyView
-                        ? 'Ruf den nächsten Hauptantrag aus der Liste auf.'
-                        : 'Sobald die Strategieführung einen Antrag aufruft, erscheint er hier.'}
-                    </p>
-                  </section>
-                )}
-                {/* Leitung in ihrer Ansicht, alle anderen nur mit diesem Recht in der eigenen */}
-                {((isStrategyView && canEditTab('antraege')) ||
-                  (!isStrategieLeader && chatRights.broadcast)) &&
-                  chatRights.broadcast && (
-                    <Button
-                      className="min-h-12"
-                      onClick={() => {
-                        setEditingDirectMessageDraft(null);
-                        setShowDirectMessageModal(true);
-                      }}
-                    >
-                      <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
-                    </Button>
-                  )}
-              </div>
-
-              <div className="flex min-w-0 flex-col gap-8">
-                {activeAntrag ? (
-                  <SubMotionSection
-                    key={`${activeAntrag.id}-${viewMode}`}
-                    motions={activeSubAntraege}
-                    currentUserName={currentUserName}
-                    leader={leaderActions}
-                    canSubmit={canSubmitAntrag}
-                    onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
-                    onSort={
-                      isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
-                        ? () => setIsSubAntragOrderModalOpen(true)
-                        : undefined
-                    }
-                    onClaim={handleClaimAntrag}
-                    onUnclaim={handleUnclaimAntrag}
-                    getClosesIn={getClosesIn}
-                  />
-                ) : (
-                  !isStrategyView && (
-                    <section className="flex flex-col gap-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-[21px] font-bold">Eingereichte Anträge</h2>
-                        {canSubmitAntrag && (
-                          <Button variant="primary" onClick={() => openNewAntrag('AAA')}>
-                            Antrag oder WM einreichen
-                          </Button>
-                        )}
-                      </div>
-                      {warteraumAntraege.length === 0 && (
-                        <p className="text-muted">Noch nichts eingereicht.</p>
-                      )}
-                      {warteraumAntraege.map((antrag) => (
-                        <AntragCard
-                          key={antrag.id}
-                          antrag={antrag}
-                          currentUserName={currentUserName}
-                          onClaim={handleClaimAntrag}
-                          onUnclaim={handleUnclaimAntrag}
-                        />
-                      ))}
-                    </section>
-                  )
-                )}
-
-                {leaderActions && unassignedAntraege.length > 0 && (
-                  <section className="flex flex-col gap-3" aria-labelledby="unassigned-title">
-                    <h2 id="unassigned-title" className="text-[21px] font-bold">
-                      Ohne Hauptantrag ({unassignedAntraege.length})
-                    </h2>
-                    <p className="text-muted">
-                      {activeAntrag
-                        ? 'Beim Freigeben kommen sie zum gerade aufgerufenen Hauptantrag.'
-                        : 'Ruf zuerst den passenden Hauptantrag auf. Danach kannst du sie freigeben.'}
-                    </p>
-                    {unassignedAntraege.map((antrag) => (
-                      <AntragCard
-                        key={antrag.id}
-                        antrag={antrag}
-                        currentUserName={currentUserName}
-                        leader={{
-                          ...leaderActions,
-                          onApprove: activeAntrag ? leaderActions.onApprove : undefined,
-                        }}
-                        onClaim={handleClaimAntrag}
-                        onUnclaim={handleUnclaimAntrag}
-                      />
-                    ))}
-                  </section>
-                )}
-
-                {isStrategyView && (
-                  <MainMotionSection
-                    motions={hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id)}
-                    hasActiveMotion={Boolean(activeAntrag)}
-                    currentUserName={currentUserName}
-                    leader={leaderActions}
-                    onNewMotion={
-                      canEditTab('antraege') ? () => openNewAntrag('HAUPTANTRAG') : undefined
-                    }
-                    onClaim={handleClaimAntrag}
-                    onUnclaim={handleUnclaimAntrag}
-                  />
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Subtab: Vergangene Anträge */}
-          {currentSubTab === 'past_antraege' && canSeeTab('past_antraege') && (
-            <PastMotionsTab
-              pastHauptAntraege={pastHauptAntraege}
-              allAntraege={session.antraege}
-              canEditResults={isStrategyView}
-              onSetResult={(id, result) =>
-                sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
+                  renderTab(rightTab as MainTab)
+                )
               }
-              onRestore={handleRestoreHauptAntrag}
+              leftValue={currentSubTab}
+              rightValue={rightTab as string}
+              options={visibleTabs.map((t) => ({ value: t, label: tabLabel(t) }))}
+              ratio={clampRatio(split.ratio, areaWidth)}
+              top={headerHeight}
+              activeSide={activeSide}
+              onActivate={setActiveSide}
+              onSelect={(side, value) => showInPane(side, value as MainTab)}
+              onRatio={(ratio) => updateSplit({ ratio })}
+              onSwap={swapPanes}
+              onClose={closePane}
             />
+          ) : (
+            <div className="@container px-4 py-5 sm:px-5">{renderTab(currentSubTab)}</div>
           )}
-
-          {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
-          {currentSubTab === 'drive' && canSeeTab('drive') && (
-            <LocalDocumentsTab
-              uploadedDocuments={session.uploadedDocuments || []}
-              isStrictAdmin={isStrictAdmin}
-              onOpenParser={() => setShowParserModal(true)}
-              onUploadGo={uploadGo}
-            />
-          )}
-
-          {/* Subtab: Geschäftsordnung */}
-          {currentSubTab === 'go' && canSeeTab('go') && (
-            <GeschaeftsordnungTab
-              uploadedDocuments={session.uploadedDocuments}
-              onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
-              onUpload={uploadGo}
-            />
-          )}
-
-          {/* Subtab 4: Meme-Feed */}
-          {currentSubTab === 'memes' && canSeeTab('memes') && (
-            <MemeFeedTab
-              memes={session.memes}
-              currentUserName={currentUserName}
-              isStrategieLeader={isStrategieLeader}
-              onAddMeme={handleAddMeme}
-              onReactMeme={handleReactMeme}
-              onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
-            />
-          )}
-
-          {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
           {/* Bleibt geladen, damit die Zahl neuer Nachrichten auch in anderen Bereichen stimmt */}
-          {chatRights.chat && currentMember && (
-            <div hidden={currentSubTab !== 'chats'}>
+          {chatRights.chat && currentMember && !shownTabs.includes('chats') && (
+            <div hidden>
               <ChatsTab
                 myId={currentMember.id}
                 rights={chatRights}
-                visible={currentSubTab === 'chats'}
+                visible={false}
                 onUnreadChange={setUnreadChats}
               />
             </div>
           )}
-
-          {currentSubTab === 'prep' && canSeeMainTab('prep') && (
-            <PrepTab
-              people={getManageableAccounts(settings.memberAccounts ?? [])}
-              sessionTitle={session.title}
-              onTransfer={
-                isStrategieLeader ? (antraege) => handleImportAntraege(antraege) : undefined
-              }
-            />
-          )}
-
-          {currentSubTab === 'archive' && canSeeTab('archive') && (
-            <SipArchiveView
-              currentSession={session}
-              settings={settings}
-              currentUserName={currentUserName}
-              onArchiveAndClearSession={async () => {
-                await sipRealtime.archiveAndClearCurrentSession(settings);
-              }}
-              onStartNewSession={async (options) => {
-                await sipRealtime.startNewSession(options, settings);
-              }}
-            />
+          {dragTab && (
+            <div className="pointer-events-none absolute inset-0 z-20 grid grid-cols-2 gap-2 p-2">
+              {(['left', 'right'] as const).map((side) => (
+                <div
+                  key={side}
+                  className={`flex items-start justify-center rounded-lg border-2 border-dashed pt-24 text-[17px] font-semibold ${
+                    dropSide === side
+                      ? 'border-accent-500 bg-accent-500/15 text-fg'
+                      : 'border-control bg-page/70 text-muted'
+                  }`}
+                >
+                  {side === 'left' ? 'Hier loslassen: links' : 'Hier loslassen: rechts'}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>

@@ -59,7 +59,7 @@ export const LocalDocumentsTab: React.FC<LocalDocumentsTabProps> = ({
           </Button>
         )}
       </div>
-      <div className="grid items-start gap-4 md:grid-cols-3">
+      <div className="grid items-start gap-4 @2xl:grid-cols-3">
         <DocumentGroup
           title="Antragsmappe"
           documents={antragsmappe}
