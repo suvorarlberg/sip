@@ -1,23 +1,29 @@
-# 🏛️ SiP Parlament – Live-Tool für das Schüler:innenparlament
+# SiP-App
 
-Ein modernes, responsives Echtzeit-Tool für Delegierte und die Strategieführung im Schüler:innenparlament (SiP).
+Live-Tool für das Schüler:innenparlament der Schülerunion Vorarlberg: Anträge aufrufen, claimen,
+abstimmen, Empfehlungen, Nachrichten an alle, Chats.
 
-## 🚀 Funktionen
+- App: https://sip.schuelerunion-vorarlberg.at (GitHub Pages)
+- Server: PocketBase, Hooks und Migrationen in `server/`
 
-- 📢 **Aktiver Antrag & Blurry Screen:** Wenn die Strategieführung einen neuen Antrag aufruft, ploppt auf allen Endgeräten ein Blurry Screen mit den Optionen *„Jetzt ansehen“* und *„Später“* auf.
-- 🗳️ **Zentrale Abstimmungsempfehlung:** Großes, unübersehbares Farb-Banner (JA, NEIN, ENTHALTUNG, FREIE WAHL) mit taktischer Begründung der Strategieführung in Echtzeit.
-- 🎯 **Anträge claimen:** Vorgefertigte Wortmeldungen (WM), Abänderungsanträge (ÄA), Erweiterungsanträge (EA), Streichungsanträge (SA) sowie GO-Anträge (Ende der Debatte, Ende der Redner:innenliste) können mit einem Klick geclaimed werden. Alle Teilnehmer sehen sofort `[NAME] hat [ANTRAG] geclaimed`.
-- 📝 **Eigene Anträge einreichen & Prüfung:** Jedes Mitglied kann Anträge einreichen. Die Strategieführung kann diese vor der Freigabe redaktionell überarbeiten.
-- 📂 **Google Drive Unterlagen & Parser:** Direkte Einbindung der SiP-Unterlagen sowie automatischer Fließtext-Scanner zur Antrags-Erkennung.
-- 🎭 **Meme-Feed & Debatten-Chat:** Auflockerung langer Sitzungen mit Bild-Uploads und Live-Emoji-Reaktionen.
+Wie die App bedient wird und wie der Code aufgebaut ist, steht in der Anleitung für Nutzer:innen und
+im Handbuch für Entwickler:innen. Beide gibt es bei der Projektleitung.
 
-## 🛠️ Lokale Entwicklung
+## Achtung vor dem Entwickeln
+
+`npm run dev` verbindet sich mit dem **echten Server**. Jeder Klick landet in der laufenden Sitzung.
+Getestet wird nur gegen eine lokale PocketBase (Ablauf im Handbuch, Abschnitt „Arbeiten am Code“).
+
+## Befehle
 
 ```bash
-npm install
-npm run dev
+npm install   # einmalig
+npm test      # alle Tests, müssen vor jedem Commit bestehen
 ```
 
-## 📦 Deployment
+Ein Push auf `main` testet, baut und veröffentlicht die App automatisch. Server-Dateien werden von
+Hand eingespielt, immer vor der App, die sie braucht.
 
-Wird automatisch per GitHub Actions auf GitHub Pages unter `https://erdbeerwaffel311.github.io/sip/` deployed.
+Dieses Repository ist öffentlich: keine Passwörter, Sitzungsunterlagen oder internen Daten hinzufügen.
+
+© Elias Mathis
