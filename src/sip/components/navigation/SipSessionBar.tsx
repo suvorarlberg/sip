@@ -29,9 +29,14 @@ export const SipSessionBar: React.FC<SipSessionBarProps> = ({
   leader,
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 sm:px-5">
-    <p className="min-w-0 text-[15px] text-muted wrap-anywhere">
-      <strong className="font-semibold text-fg">{title}</strong> · {acceptedCount} angenommen ·{' '}
-      {rejectedCount} abgelehnt
+    {/* Die Zähler bleiben immer in einer Zeile. Ist zu wenig Platz, wird der Titel gekürzt. */}
+    <p className="flex min-w-0 max-w-full items-baseline gap-1.5 text-[15px] text-muted">
+      <strong className="min-w-0 truncate font-semibold text-fg" title={title}>
+        {title}
+      </strong>
+      <span className="shrink-0 whitespace-nowrap">
+        · {acceptedCount} angenommen · {rejectedCount} abgelehnt
+      </span>
     </p>
     {leader && (
       <div className="flex flex-wrap items-center gap-2">
