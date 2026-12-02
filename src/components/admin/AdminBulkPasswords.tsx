@@ -125,7 +125,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
             ? 'Passwörter werden gesetzt. Bitte lass dieses Fenster offen.'
             : `${succeeded.length} Passwörter gesetzt, ${failed.length} fehlgeschlagen.`}
         </p>
-        <p className="text-sm text-graphite-300">
+        <p className="text-sm text-muted">
           Gib jedes Passwort nur an die jeweilige Person weiter. Nach dem Schließen dieser Liste
           lassen sie sich nicht noch einmal als Datei speichern. Wer angemeldet war, muss sich neu
           anmelden.
@@ -134,7 +134,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
           {results.map((r) => (
             <li
               key={r.account.id}
-              className="rounded-lg bg-graphite-950 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+              className="rounded-lg bg-page px-3 py-2 flex flex-wrap items-center justify-between gap-2"
             >
               <span className="text-sm min-w-0 break-words">
                 {r.account.name}
@@ -196,7 +196,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
   function renderSelection() {
     return (
       <>
-        <p className="text-sm text-graphite-300">
+        <p className="text-sm text-muted">
           Die ausgewählten Konten bekommen zufällige Passwörter. Mitglieder und Strategieführung
           müssen bei der ersten Anmeldung ein eigenes festlegen, Gäste nicht. Admin-Konten sind
           ausgenommen.
@@ -235,8 +235,8 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
                 />
                 <span>
                   {a.name}
-                  {a.isDisabled && <span className="text-graphite-400"> (deaktiviert)</span>}
-                  {isAccountExpired(a) && <span className="text-graphite-400"> (abgelaufen)</span>}
+                  {a.isDisabled && <span className="text-muted"> (deaktiviert)</span>}
+                  {isAccountExpired(a) && <span className="text-muted"> (abgelaufen)</span>}
                 </span>
               </label>
             </li>

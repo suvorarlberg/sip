@@ -123,7 +123,7 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                 ? 'Alle Einträge sind einem Hauptantrag zugeordnet.'
                 : `Noch nicht zugeordnet: ${matchingStats.unmatchedCount}`}
             </h4>
-            <p className="text-sm text-graphite-400">
+            <p className="text-sm text-muted">
               Erkannt: <strong>{hauptantraege.length} Hauptanträge</strong> •{' '}
               <span className="text-ok">{matchingStats.exactCount} sicher</span> •{' '}
               <span className="text-fg">{matchingStats.fuzzyCount} bitte prüfen</span> •{' '}
@@ -156,16 +156,16 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
       </GlassCard>
 
       {nebenantraege.length > 0 && (
-        <div className="bg-graphite-950/80 border border-graphite-800 rounded-lg overflow-hidden">
+        <div className="bg-page border border-line rounded-lg overflow-hidden">
           <div className="hidden grid-cols-12 gap-3 border-b border-line bg-panel px-4 py-2.5 text-[15px] font-semibold text-muted md:grid">
             <div className="col-span-5">Eintrag</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-5">Hauptantrag</div>
           </div>
 
-          <div className="divide-y divide-graphite-800/70 md:max-h-[42vh] md:overflow-y-auto">
+          <div className="divide-y divide-line md:max-h-[42vh] md:overflow-y-auto">
             {filteredNebenantraege.length === 0 ? (
-              <div className="p-6 text-center text-sm text-graphite-400">
+              <div className="p-6 text-center text-sm text-muted">
                 Hier ist nichts mehr zu prüfen.
               </div>
             ) : (
@@ -196,9 +196,9 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
                           </Badge>
                         )}
                       </div>
-                      <p className="text-sm text-graphite-400 line-clamp-1">{sub.content}</p>
+                      <p className="text-sm text-muted line-clamp-1">{sub.content}</p>
                       {(sub.targetMotionTitle || sub.targetMotionNumber !== undefined) && (
-                        <p className="text-sm text-graphite-500">
+                        <p className="text-sm text-muted">
                           Aus der Datei:{' '}
                           {sub.targetMotionNumber ? `#${sub.targetMotionNumber} ` : ''}
                           {sub.targetMotionTitle || ''}
@@ -214,15 +214,15 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
 
                     <div className="md:col-span-5 flex flex-col gap-1.5">
                       <div className="flex items-center gap-2">
-                        <Link2 className="w-3.5 h-3.5 text-graphite-400 shrink-0" />
+                        <Link2 className="w-3.5 h-3.5 text-muted shrink-0" />
                         <select
                           aria-label={`Hauptantrag für ${sub.title}`}
                           value={sub.parentAntragId || ''}
                           onChange={(e) => handleReassignSubMotion(sub.id, e.target.value, false)}
-                          className={`w-full bg-graphite-900 border rounded-lg px-2.5 py-1.5 text-sm text-fg focus:outline-none ${
+                          className={`w-full bg-panel border rounded-lg px-2.5 py-1.5 text-sm text-fg focus:outline-none ${
                             !sub.parentAntragId
                               ? 'border-no text-no'
-                              : 'border-graphite-700 focus:border-accent-500'
+                              : 'border-line focus:border-accent-500'
                           }`}
                         >
                           <option value="">Bitte auswählen</option>

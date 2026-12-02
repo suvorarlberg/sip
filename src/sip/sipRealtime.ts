@@ -364,7 +364,7 @@ class SipRealtimeService {
   private hasLoadedCloudSession = false;
   private cachedSettings: AppSettings | null = null;
   private lastLocalMutationAt = 0;
-  private isSyncingToSupabase = false;
+  private isSavingSession = false;
   private pendingSyncSession: { settings?: AppSettings; session: SipSession } | null = null;
 
   private setSyncedBase(overlay: SipLiveStateOverlay) {
@@ -595,48 +595,6 @@ class SipRealtimeService {
 
     const mergedSession = this.mergeOverlayIntoSession(this.currentSession, overlay);
     this.applyCloudSession(mergedSession, true);
-  }
-
-  private toCompactSession(session: SipSession): SipSession {
-    const compactAntraege = (session.antraege || [])
-      .filter(
-        (a) =>
-          !a.isPreFab ||
-          a.claimedBy ||
-          a.isActive ||
-          a.id === session.activeAntragId ||
-          a.isEditedByAdmin ||
-          a.plenumResult,
-      )
-      .map((a) => {
-        if (a.isPreFab && !a.isEditedByAdmin) {
-          const minimalPreFab: SipAntrag = {
-            id: a.id,
-            type: a.type,
-            title: a.title,
-            author: a.author,
-            parentAntragId: a.parentAntragId,
-            isPreFab: true,
-            status: a.status,
-            claimedBy: a.claimedBy || null,
-            claimedAt: a.claimedAt || null,
-            isActive: a.isActive ?? false,
-            createdAt: a.createdAt,
-            plenumResult: a.plenumResult || null,
-            plenumResultAt: a.plenumResultAt || null,
-            content: '',
-          };
-          return minimalPreFab;
-        }
-        return a;
-      });
-
-    return {
-      ...session,
-      strategyNotes: '',
-      antraege: compactAntraege,
-      activityLog: (session.activityLog || []).slice(0, 30),
-    };
   }
 
   private mergeWithFreshPreFabs(session: Partial<SipSession>): SipSession {
@@ -916,7 +874,7 @@ class SipRealtimeService {
 
     if (!this.isInitialized) {
       this.isInitialized = true;
-      this.setupSupabase(settings);
+      this.connectToServer(settings);
       void this.flushPendingAndFetchInitial(settings);
 
       if (!this.syncInterval) {
@@ -1074,7 +1032,7 @@ class SipRealtimeService {
       }
     } catch (e) {}
 
-    await this.fetchFromSupabase(settings, false).catch(() => {});
+    await this.loadSessionFromServer(settings, false).catch(() => {});
   }
 
   private async pollCloudChanges(): Promise<void> {
@@ -1127,14 +1085,14 @@ class SipRealtimeService {
         sessionMeta.updated &&
         parsePbTimestamp(sessionMeta.updated) >
           parsePbTimestamp(this.lastKnownSessionServerUpdated) &&
-        !this.isSyncingToSupabase &&
+        !this.isSavingSession &&
         !this.isSyncingLiveOverlay &&
         Date.now() - this.lastLocalMutationAt >= 2500
       ) {
         await this.fetchFromPocketBase(this.cachedSettings || undefined, false);
       }
     } catch (err) {
-      if (!this.isSyncingToSupabase && Date.now() - this.lastLocalMutationAt >= 2500) {
+      if (!this.isSavingSession && Date.now() - this.lastLocalMutationAt >= 2500) {
         await this.fetchFromPocketBase(this.cachedSettings || undefined, false).catch(() => {});
       }
     } finally {
@@ -1170,7 +1128,7 @@ class SipRealtimeService {
           // Sonst NICHT als bekannt markieren: Der nächste Abgleich holt den Stand nach.
         } else if ((!record.id || record.id === SIP_DB_ROW_ID) && record.payload) {
           if (
-            !this.isSyncingToSupabase &&
+            !this.isSavingSession &&
             !this.isSyncingLiveOverlay &&
             !this.hasUnsavedFullChanges() &&
             !localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY) &&
@@ -1197,13 +1155,12 @@ class SipRealtimeService {
 
       await pb.collection(SIP_DATABASE_TABLE).subscribe('*', handleRealtimeRecord);
       this.isPocketBaseSubscribed = true;
-      console.log(`[SiP Realtime] Connected to PocketBase collection: ${SIP_DATABASE_TABLE}`);
     } catch (err) {
       console.warn('PocketBase Realtime setup error:', err);
     }
   }
 
-  public setupSupabase(settings: AppSettings) {
+  public connectToServer(settings: AppSettings) {
     return this.setupPocketBase(settings);
   }
 
@@ -1603,7 +1560,7 @@ class SipRealtimeService {
       settings,
     );
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1698,7 +1655,7 @@ class SipRealtimeService {
       settings,
     );
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1755,7 +1712,7 @@ class SipRealtimeService {
       settings,
     );
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1782,7 +1739,7 @@ class SipRealtimeService {
       settings,
     );
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1861,7 +1818,7 @@ class SipRealtimeService {
     };
     this.broadcastMessage(msg, settings);
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1907,7 +1864,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1948,7 +1905,7 @@ class SipRealtimeService {
     };
     this.broadcastMessage(msg, settings);
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -1986,7 +1943,7 @@ class SipRealtimeService {
     };
     this.broadcastMessage(msg, settings);
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2013,7 +1970,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2060,7 +2017,7 @@ class SipRealtimeService {
       recommendation: fullRec,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2107,7 +2064,7 @@ class SipRealtimeService {
       claimedBy: memberName,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2144,7 +2101,7 @@ class SipRealtimeService {
       unclaimedBy: memberName,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2187,7 +2144,7 @@ class SipRealtimeService {
       antrag: newAntrag,
     };
     this.broadcastMessage(msg, settings);
-    void this.syncSessionToSupabase(
+    void this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2271,7 +2228,7 @@ class SipRealtimeService {
       };
       this.broadcastMessage(msg, settings);
     }
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2306,7 +2263,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2362,7 +2319,7 @@ class SipRealtimeService {
     };
     this.broadcastMessage(stateSyncMsg, settings);
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2450,7 +2407,7 @@ class SipRealtimeService {
     };
     this.broadcastMessage(stateSyncMsg, settings);
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2477,16 +2434,6 @@ class SipRealtimeService {
         ? [...hauptantraege, ...nebenantraege]
         : [...this.currentSession.antraege, ...normalizedInput];
 
-    if (hauptCount > 0) {
-      console.log(
-        'FINAL MERGE: Hauptanträge:',
-        hauptantraege.length,
-        'Nebenanträge:',
-        nebenantraege.length,
-        'Gesamt:',
-        finalMotions.length,
-      );
-    }
 
     const ts = this.nextTimestamp();
     this.currentSession = {
@@ -2521,7 +2468,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(stateSyncMsg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2542,7 +2489,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2561,16 +2508,6 @@ class SipRealtimeService {
         ? [...hauptantraege, ...nebenantraege]
         : [...normalizedInput, ...this.currentSession.antraege];
 
-    if (hauptantraege.length > 0) {
-      console.log(
-        'FINAL MERGE: Hauptanträge:',
-        hauptantraege.length,
-        'Nebenanträge:',
-        nebenantraege.length,
-        'Gesamt:',
-        finalMotions.length,
-      );
-    }
 
     this.currentSession = {
       ...this.currentSession,
@@ -2589,7 +2526,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2605,7 +2542,7 @@ class SipRealtimeService {
     this.saveToStorage();
     this.notify();
 
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2629,7 +2566,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2650,7 +2587,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2737,7 +2674,7 @@ class SipRealtimeService {
       meme: newMeme,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2783,7 +2720,7 @@ class SipRealtimeService {
       session: this.currentSession,
     };
     this.broadcastMessage(msg, settings);
-    await this.syncSessionToSupabase(
+    await this.saveSessionToServer(
       settings || this.cachedSettings || undefined,
       this.currentSession,
     );
@@ -2795,7 +2732,7 @@ class SipRealtimeService {
   ): Promise<SipSession | null> {
     if (
       this.access !== 'leader' ||
-      this.isSyncingToSupabase ||
+      this.isSavingSession ||
       this.isSyncingLiveOverlay ||
       (!forceOverwrite && Boolean(localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY))) ||
       (!forceOverwrite && this.hasUnsavedFullChanges()) ||
@@ -2846,7 +2783,7 @@ class SipRealtimeService {
 
     if (
       !forceOverwrite &&
-      (this.isSyncingToSupabase ||
+      (this.isSavingSession ||
         this.isSyncingLiveOverlay ||
         Boolean(localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY)) ||
         Date.now() - this.lastLocalMutationAt < 2000)
@@ -2939,7 +2876,7 @@ class SipRealtimeService {
     return null;
   }
 
-  public async fetchFromSupabase(
+  public async loadSessionFromServer(
     settings?: AppSettings,
     forceOverwrite = false,
   ): Promise<SipSession | null> {
@@ -3167,7 +3104,7 @@ class SipRealtimeService {
     if (
       this.hasUnsavedFullChanges() &&
       !this.fullSessionSyncTimer &&
-      !this.isSyncingToSupabase &&
+      !this.isSavingSession &&
       pb.authStore.isValid &&
       Date.now() - this.lastLocalMutationAt >= 5000
     ) {
@@ -3282,7 +3219,7 @@ class SipRealtimeService {
   }
 
   private async syncFullSessionRecord(targetSession: SipSession): Promise<void> {
-    if (this.isSyncingToSupabase) {
+    if (this.isSavingSession) {
       this.pendingSyncSession = {
         settings: this.cachedSettings || undefined,
         session: targetSession,
@@ -3290,7 +3227,7 @@ class SipRealtimeService {
       return;
     }
 
-    this.isSyncingToSupabase = true;
+    this.isSavingSession = true;
     let currentToSync: { settings?: AppSettings; session: SipSession } | null = {
       settings: this.cachedSettings || undefined,
       session: targetSession,
@@ -3310,7 +3247,7 @@ class SipRealtimeService {
       }
     } finally {
       this.lastLocalMutationAt = Date.now();
-      this.isSyncingToSupabase = false;
+      this.isSavingSession = false;
     }
   }
 
@@ -3331,7 +3268,7 @@ class SipRealtimeService {
     this.scheduleFullSessionSync(targetSession);
   }
 
-  public async syncSessionToSupabase(settings?: AppSettings, session?: SipSession): Promise<void> {
+  public async saveSessionToServer(settings?: AppSettings, session?: SipSession): Promise<void> {
     return this.syncSessionToPocketBase(settings, session);
   }
 }

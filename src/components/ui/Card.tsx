@@ -33,7 +33,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   return (
     <div
       className={`bg-panel border rounded-lg transition-all duration-200 ${GLOW_STYLES[glow]} ${PADDING_STYLES[padding]} ${
-        interactive ? 'hover:border-graphite-700 hover:bg-raised cursor-pointer' : ''
+        interactive ? 'hover:border-line hover:bg-raised cursor-pointer' : ''
       } ${className}`}
       {...props}
     >
@@ -67,7 +67,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         )}
         <div>
           <h2 className="text-lg font-bold text-fg tracking-tight">{title}</h2>
-          {subtitle && <p className="text-sm text-graphite-400">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}

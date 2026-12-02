@@ -6,7 +6,6 @@ import {
   SipArchivedSession,
   SipSession,
   SipAntrag,
-  ANTRAG_TYPE_CONFIG,
   SipUploadedDocument,
 } from '../types';
 import { AppSettings } from '../../types';
@@ -99,7 +98,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   const [showNewSessionModal, setShowNewSessionModal] = useState(false);
   const [newSessionTitle, setNewSessionTitle] = useState('');
   const [newDriveFolderUrl, setNewDriveFolderUrl] = useState('');
-  const [importSourceMode, setImportSourceMode] = useState<'local' | 'drive'>('local');
   const [localAntragsmappeFile, setLocalAntragsmappeFile] = useState<File | null>(null);
   const [localGoFile, setLocalGoFile] = useState<File | null>(null);
   const [localStrategieFiles, setLocalStrategieFiles] = useState<File[]>([]);
@@ -120,7 +118,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       folderInputRef.current.setAttribute('webkitdirectory', '');
       folderInputRef.current.setAttribute('directory', '');
     }
-  }, [showNewSessionModal, importSourceMode]);
+  }, [showNewSessionModal]);
 
   useEffect(() => {
     loadArchives();
@@ -238,7 +236,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
       // 1. Falls lokaler Upload aktiv ist und noch nicht manuell analysiert wurde:
       if (
-        importSourceMode === 'local' &&
         !finalImportResult &&
         pendingHauptantraege.length === 0 &&
         (localAntragsmappeFile || localGoFile || localStrategieFiles.length > 0)
@@ -269,84 +266,60 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
           : (finalImportResult?.antraege || []).filter((a) => a.type !== 'HAUPTANTRAG');
 
       const finalMotions = [...hauptantraege, ...nebenantraege];
-      console.log(
-        '[Begründungen]',
-        nebenantraege.filter((antrag) => antrag.begruendung?.trim()).length,
-        'von',
-        nebenantraege.length,
-        'Nebenanträgen haben eine Begründung',
-      );
-      console.log(
-        'FINAL MERGE: Hauptanträge:',
-        hauptantraege.length,
-        'Nebenanträge:',
-        nebenantraege.length,
-        'Gesamt:',
-        finalMotions.length,
-      );
 
       const newSessionId = `session_${Date.now()}`;
       const uploadedDocs: SipUploadedDocument[] = [];
 
       // 3. Dateien in PocketBase sip_documents hochladen
-      if (importSourceMode === 'local') {
-        if (localAntragsmappeFile) {
-          try {
-            const doc = await uploadSipDocument({
-              file: localAntragsmappeFile,
-              docType: 'antragsmappe',
-              sessionId: newSessionId,
-              title: localAntragsmappeFile.name,
-            });
-            uploadedDocs.push(doc);
-          } catch (uploadErr) {
-            console.warn('Fehler beim Backend-Upload der Antragsmappe:', uploadErr);
-          }
-        }
-
-        const goFileToUpload = localGoFile ?? finalImportResult?.localGoFile ?? null;
-        if (goFileToUpload) {
-          try {
-            const doc = await uploadSipDocument({
-              file: goFileToUpload,
-              docType: 'go',
-              sessionId: newSessionId,
-              title: goFileToUpload.name,
-            });
-            uploadedDocs.push(doc);
-          } catch (uploadErr) {
-            console.error('Fehler beim Backend-Upload der GO-Datei:', uploadErr);
-            alert(
-              'Die GO-Datei konnte nicht gespeichert werden. Das SiP wird ohne die GO-Datei gestartet.',
-            );
-          }
-        }
-
-        for (const sFile of localStrategieFiles) {
-          try {
-            const doc = await uploadSipDocument({
-              file: sFile,
-              docType: 'strategie',
-              sessionId: newSessionId,
-              title: sFile.name,
-            });
-            uploadedDocs.push(doc);
-          } catch (uploadErr) {
-            console.warn(
-              'Fehler beim Backend-Upload der Strategiedatei ' + sFile.name + ':',
-              uploadErr,
-            );
-          }
+      if (localAntragsmappeFile) {
+        try {
+          const doc = await uploadSipDocument({
+            file: localAntragsmappeFile,
+            docType: 'antragsmappe',
+            sessionId: newSessionId,
+            title: localAntragsmappeFile.name,
+          });
+          uploadedDocs.push(doc);
+        } catch (uploadErr) {
+          console.warn('Fehler beim Backend-Upload der Antragsmappe:', uploadErr);
         }
       }
 
-      console.log('[SiP-Start]', {
-        success: finalImportResult?.success,
-        antraege: finalImportResult?.antraege?.length,
-        hauptantraege: finalImportResult?.hauptantraege?.length,
-        nebenantraege: finalImportResult?.nebenantraege?.length,
-        uploadedDocuments: uploadedDocs.length,
-      });
+      const goFileToUpload = localGoFile ?? finalImportResult?.localGoFile ?? null;
+      if (goFileToUpload) {
+        try {
+          const doc = await uploadSipDocument({
+            file: goFileToUpload,
+            docType: 'go',
+            sessionId: newSessionId,
+            title: goFileToUpload.name,
+          });
+          uploadedDocs.push(doc);
+        } catch (uploadErr) {
+          console.error('Fehler beim Backend-Upload der GO-Datei:', uploadErr);
+          alert(
+            'Die GO-Datei konnte nicht gespeichert werden. Das SiP wird ohne die GO-Datei gestartet.',
+          );
+        }
+      }
+
+      for (const sFile of localStrategieFiles) {
+        try {
+          const doc = await uploadSipDocument({
+            file: sFile,
+            docType: 'strategie',
+            sessionId: newSessionId,
+            title: sFile.name,
+          });
+          uploadedDocs.push(doc);
+        } catch (uploadErr) {
+          console.warn(
+            'Fehler beim Backend-Upload der Strategiedatei ' + sFile.name + ':',
+            uploadErr,
+          );
+        }
+      }
+
 
       await onStartNewSession({
         id: newSessionId,
@@ -481,119 +454,117 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
               </Button>
             </div>
 
-            {importSourceMode === 'local' && (
-              <section className="flex flex-col gap-3">
-                <h3 className="text-[17px] font-semibold">Unterlagen (freiwillig)</h3>
-                <UploadRow
-                  label="Antragsmappe (PDF)"
-                  selected={localAntragsmappeFile?.name}
-                  onRemove={() => {
-                    setLocalAntragsmappeFile(null);
+            <section className="flex flex-col gap-3">
+              <h3 className="text-[17px] font-semibold">Unterlagen (freiwillig)</h3>
+              <UploadRow
+                label="Antragsmappe (PDF)"
+                selected={localAntragsmappeFile?.name}
+                onRemove={() => {
+                  setLocalAntragsmappeFile(null);
+                  setImportResult(null);
+                }}
+              >
+                <FileInput
+                  label="Antragsmappe auswählen"
+                  accept=".pdf"
+                  onSelect={(file) => {
+                    setLocalAntragsmappeFile(file);
                     setImportResult(null);
                   }}
-                >
-                  <FileInput
-                    label="Antragsmappe auswählen"
-                    accept=".pdf"
-                    onSelect={(file) => {
-                      setLocalAntragsmappeFile(file);
-                      setImportResult(null);
-                    }}
-                  />
-                </UploadRow>
-                <UploadRow
-                  label="Strategie (Word-Dateien)"
-                  selected={
-                    localStrategieFiles.length > 0
-                      ? `${localStrategieFolderName || 'Strategie'} (${localStrategieFiles.length})`
-                      : undefined
-                  }
-                  onRemove={() => {
-                    setLocalStrategieFiles([]);
-                    setLocalStrategieFolderName('');
-                    setImportResult(null);
-                  }}
-                >
-                  <input
-                    ref={folderInputRef}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files || []);
-                      const wordFiles = files.filter((f) => {
-                        const n = f.name.toLowerCase();
-                        return (
-                          (n.endsWith('.docx') || n.endsWith('.doc')) &&
-                          !f.name.startsWith('~$') &&
-                          !f.name.startsWith('.')
-                        );
-                      });
-                      if (wordFiles.length > 0) {
-                        setLocalStrategieFiles(wordFiles);
-                        const folder =
-                          files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
-                        setLocalStrategieFolderName(folder);
-                        setImportResult(null);
-                      } else if (files.length > 0) {
-                        alert('Keine .docx Word-Dateien im gewählten Ordner gefunden.');
-                      }
-                    }}
-                  />
-                  <input
-                    ref={filesInputRef}
-                    type="file"
-                    multiple
-                    accept=".docx,.doc,.txt"
-                    className="hidden"
-                    onChange={(e) => {
-                      const files = Array.from(e.target.files || []).filter(
-                        (f) => !f.name.startsWith('~$') && !f.name.startsWith('.'),
+                />
+              </UploadRow>
+              <UploadRow
+                label="Strategie (Word-Dateien)"
+                selected={
+                  localStrategieFiles.length > 0
+                    ? `${localStrategieFolderName || 'Strategie'} (${localStrategieFiles.length})`
+                    : undefined
+                }
+                onRemove={() => {
+                  setLocalStrategieFiles([]);
+                  setLocalStrategieFolderName('');
+                  setImportResult(null);
+                }}
+              >
+                <input
+                  ref={folderInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []);
+                    const wordFiles = files.filter((f) => {
+                      const n = f.name.toLowerCase();
+                      return (
+                        (n.endsWith('.docx') || n.endsWith('.doc')) &&
+                        !f.name.startsWith('~$') &&
+                        !f.name.startsWith('.')
                       );
-                      if (files.length > 0) {
-                        setLocalStrategieFiles(files);
-                        setLocalStrategieFolderName(`${files.length} Word-Dateien`);
-                        setImportResult(null);
-                      }
-                    }}
-                  />
-                  <Button onClick={() => folderInputRef.current?.click()}>Ordner auswählen</Button>
-                  <Button onClick={() => filesInputRef.current?.click()}>Dateien auswählen</Button>
-                </UploadRow>
-                <UploadRow
-                  label="Geschäftsordnung (PDF)"
-                  selected={localGoFile?.name}
-                  onRemove={() => {
-                    setLocalGoFile(null);
+                    });
+                    if (wordFiles.length > 0) {
+                      setLocalStrategieFiles(wordFiles);
+                      const folder =
+                        files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
+                      setLocalStrategieFolderName(folder);
+                      setImportResult(null);
+                    } else if (files.length > 0) {
+                      alert('Keine .docx Word-Dateien im gewählten Ordner gefunden.');
+                    }
+                  }}
+                />
+                <input
+                  ref={filesInputRef}
+                  type="file"
+                  multiple
+                  accept=".docx,.doc,.txt"
+                  className="hidden"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files || []).filter(
+                      (f) => !f.name.startsWith('~$') && !f.name.startsWith('.'),
+                    );
+                    if (files.length > 0) {
+                      setLocalStrategieFiles(files);
+                      setLocalStrategieFolderName(`${files.length} Word-Dateien`);
+                      setImportResult(null);
+                    }
+                  }}
+                />
+                <Button onClick={() => folderInputRef.current?.click()}>Ordner auswählen</Button>
+                <Button onClick={() => filesInputRef.current?.click()}>Dateien auswählen</Button>
+              </UploadRow>
+              <UploadRow
+                label="Geschäftsordnung (PDF)"
+                selected={localGoFile?.name}
+                onRemove={() => {
+                  setLocalGoFile(null);
+                  setImportResult(null);
+                }}
+              >
+                <FileInput
+                  label="Geschäftsordnung auswählen"
+                  accept=".pdf,application/pdf"
+                  onSelect={(file) => {
+                    setLocalGoFile(file);
                     setImportResult(null);
                   }}
+                />
+              </UploadRow>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 flex-1 basis-64 text-[15px] text-muted">
+                  Die Dateien werden in deinem Browser eingelesen. Danach kannst du die Zuordnung
+                  prüfen. Gespeichert werden sie erst, wenn du die Sitzung startest.
+                </p>
+                <Button
+                  isLoading={isProcessingFiles}
+                  disabled={
+                    !localAntragsmappeFile && !localGoFile && localStrategieFiles.length === 0
+                  }
+                  onClick={() => void handleAnalyzeLocalFiles()}
                 >
-                  <FileInput
-                    label="Geschäftsordnung auswählen"
-                    accept=".pdf,application/pdf"
-                    onSelect={(file) => {
-                      setLocalGoFile(file);
-                      setImportResult(null);
-                    }}
-                  />
-                </UploadRow>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="min-w-0 flex-1 basis-64 text-[15px] text-muted">
-                    Die Dateien werden in deinem Browser eingelesen. Danach kannst du die Zuordnung
-                    prüfen. Gespeichert werden sie erst, wenn du die Sitzung startest.
-                  </p>
-                  <Button
-                    isLoading={isProcessingFiles}
-                    disabled={
-                      !localAntragsmappeFile && !localGoFile && localStrategieFiles.length === 0
-                    }
-                    onClick={() => void handleAnalyzeLocalFiles()}
-                  >
-                    Einlesen und prüfen
-                  </Button>
-                </div>
-              </section>
-            )}
+                  Einlesen und prüfen
+                </Button>
+              </div>
+            </section>
 
             {isProcessingFiles && importProgress && (
               <div role="status" className="flex flex-col gap-2">

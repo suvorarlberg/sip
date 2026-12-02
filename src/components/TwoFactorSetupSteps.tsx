@@ -50,12 +50,12 @@ export const TwoFactorQrStep: React.FC<QrStepProps> = ({
         setCode('');
       }}
     >
-      <p className="text-sm text-graphite-300">
+      <p className="text-sm text-muted">
         Scanne den QR-Code mit der Authenticator-App und gib den angezeigten Code ein. Erst danach
         gilt das neue Gerät. Dafür hast du 10 Minuten Zeit.
       </p>
       {qrUrl && <img src={qrUrl} alt="QR-Code für die Authenticator-App" className="rounded-lg" />}
-      <p className="text-sm text-graphite-300">
+      <p className="text-sm text-muted">
         Geht das Scannen nicht? Dann gib diesen Schlüssel in der App ein:
       </p>
       <code className="block text-sm break-all">{formatSecretForDisplay(secret)}</code>
@@ -89,13 +89,13 @@ export const TwoFactorBackupCodes: React.FC<{
   onDone: () => void;
 }> = ({ codes, doneLabel, onDone }) => (
   <div className="space-y-3">
-    <p className="text-sm text-graphite-300">
+    <p className="text-sm text-muted">
       Speichere diese Notfallcodes jetzt, am besten getrennt vom Handy. Sie werden nur einmal
       angezeigt, und jeder gilt einmal. Frühere Notfallcodes gelten nicht mehr.
     </p>
     <div className="grid grid-cols-2 gap-2 font-mono text-sm">
       {codes.map((c) => (
-        <span key={c} className="bg-graphite-950 rounded-lg px-3 py-1.5 text-center">
+        <span key={c} className="bg-page rounded-lg px-3 py-1.5 text-center">
           {c}
         </span>
       ))}

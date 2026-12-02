@@ -112,14 +112,14 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
       remove: 'Gerät entfernen und neu anmelden',
     };
     return (
-      <form className="space-y-3 border-t border-graphite-800 pt-3" onSubmit={handleSubmit}>
+      <form className="space-y-3 border-t border-line pt-3" onSubmit={handleSubmit}>
         <h3 className="font-semibold text-sm">
           {current.type === 'add' && (enabled ? 'Gerät hinzufügen' : '2FA einrichten')}
           {current.type === 'codes' && 'Neue Notfallcodes'}
           {current.type === 'remove' && `„${current.name}“ entfernen`}
         </h3>
         {current.type === 'remove' && (
-          <p className="text-sm text-graphite-300">
+          <p className="text-sm text-muted">
             Danach wird dieses Konto auf allen Geräten abgemeldet. Nimm den Code von einem Gerät,
             das du behältst.
           </p>
@@ -159,7 +159,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
               onChange={(e) => setCode(e.target.value)}
               className={inputClass}
             />
-            <span className="block text-graphite-400">
+            <span className="block text-muted">
               Nimm einen Code, den du noch nicht benutzt hast, auch nicht zum Anmelden. Warte sonst
               auf den nächsten. Nur wenn du kein Gerät hast, nimm einen Notfallcode.
             </span>
@@ -220,7 +220,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
         </p>
       );
     }
-    if (!status) return <p className="text-sm text-graphite-400">Wird geladen …</p>;
+    if (!status) return <p className="text-sm text-muted">Wird geladen …</p>;
     if (!status.enabled) return renderForm({ type: 'add' });
 
     const devices = status.devices;
@@ -246,12 +246,12 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
           {devices.map((device) => (
             <li
               key={device.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-graphite-950 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-page px-3 py-2"
             >
               <span className="text-sm min-w-0 break-words">
                 {device.name}
                 {device.created && (
-                  <span className="text-graphite-400">
+                  <span className="text-muted">
                     {' '}
                     · seit {new Date(device.created).toLocaleDateString('de-AT')}
                   </span>
@@ -270,7 +270,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
             </li>
           ))}
         </ul>
-        <p className="text-sm text-graphite-300">
+        <p className="text-sm text-muted">
           Noch {status.codesLeft} von 10 Notfallcodes übrig.
         </p>
         {action ? (
@@ -291,7 +291,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
 
   return (
     <div className="space-y-4">
-      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-fg space-y-3 max-w-xl">
+      <section className="bg-panel border border-line rounded-lg p-5 text-fg space-y-3 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
           <Smartphone className="w-4 h-4 text-fg" />
           Zwei-Faktor-Anmeldung
@@ -301,16 +301,16 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
         {error && <p role="alert" className="text-sm text-no">{error}</p>}
       </section>
 
-      <section className="bg-graphite-900 border border-graphite-800 rounded-lg p-5 text-fg space-y-2 max-w-xl">
+      <section className="bg-panel border border-line rounded-lg p-5 text-fg space-y-2 max-w-xl">
         <h2 className="font-bold flex items-center gap-2">
           <Database className="w-4 h-4 text-fg" />
           PocketBase
         </h2>
-        <p className="text-sm text-graphite-300 leading-relaxed">
+        <p className="text-sm text-muted leading-relaxed">
           Konten, Rollen und Passwörter liegen in der Collection <code>users</code>. Admin-Rollen
           werden im PocketBase-Dashboard vergeben.
         </p>
-        <code className="text-sm text-graphite-400 break-all">{POCKETBASE_URL}</code>
+        <code className="text-sm text-muted break-all">{POCKETBASE_URL}</code>
       </section>
     </div>
   );

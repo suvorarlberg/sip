@@ -43,7 +43,7 @@ export const PasswordChangeForm: React.FC<PasswordChangeFormProps> = ({
   return (
     <form className="space-y-3" onSubmit={handleSubmit}>
       <h2 className="font-bold">Eigenes Passwort festlegen</h2>
-      <p className="text-sm text-graphite-300">
+      <p className="text-sm text-muted">
         Dein bisheriges Passwort ist nur vorläufig. Wähle jetzt ein eigenes mit mindestens{' '}
         {OWN_PASSWORD_MIN_LENGTH} Zeichen. Verwende keines, das du schon woanders benutzt.
       </p>

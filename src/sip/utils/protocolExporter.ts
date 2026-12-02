@@ -43,7 +43,7 @@ export function generateSipProtocolText(session: SipSession): string {
   if (log.length === 0) {
     lines.push('Keine Protokolleinträge während dieser Sitzung aufgezeichnet.');
   } else {
-    log.forEach((entry, idx) => {
+    log.forEach((entry) => {
       const time = new Date(entry.timestamp).toLocaleTimeString('de-AT', {
         hour: '2-digit',
         minute: '2-digit',

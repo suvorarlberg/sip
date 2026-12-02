@@ -22,7 +22,7 @@ export function Tabs<T extends string = string>({
 }: TabsProps<T>) {
   return (
     <div
-      className={`inline-flex items-center gap-1 p-1 bg-graphite-900/90 border border-graphite-800 rounded-lg overflow-x-auto max-w-full ${className}`}
+      className={`inline-flex items-center gap-1 p-1 bg-panel border border-line rounded-lg overflow-x-auto max-w-full ${className}`}
     >
       {options.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -34,7 +34,7 @@ export function Tabs<T extends string = string>({
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
               isActive
                 ? 'bg-raised text-fg ring-2 ring-fg ring-inset'
-                : 'text-graphite-400 hover:text-fg hover:bg-graphite-800/60'
+                : 'text-muted hover:text-fg hover:bg-raised'
             }`}
           >
             {tab.icon}
@@ -44,7 +44,7 @@ export function Tabs<T extends string = string>({
                 className={`px-1.5 py-0.5 text-sm rounded-full font-bold ${
                   isActive
                     ? 'bg-page text-fg border border-control'
-                    : 'bg-graphite-800 text-graphite-300 border border-graphite-700'
+                    : 'bg-raised text-muted border border-line'
                 }`}
               >
                 {tab.badgeCount}

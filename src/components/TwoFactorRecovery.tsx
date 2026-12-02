@@ -74,7 +74,7 @@ export const TwoFactorRecovery: React.FC<TwoFactorRecoveryProps> = ({
           });
         }}
       >
-        <p className="text-sm text-graphite-300">
+        <p className="text-sm text-muted">
           Die Einrichtung ist für kurze Zeit freigegeben. Sobald du sie abschließt, gelten{' '}
           <strong>alle bisherigen Geräte und Notfallcodes dieses Kontos nicht mehr</strong>.
         </p>

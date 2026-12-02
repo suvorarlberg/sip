@@ -75,7 +75,7 @@ describe('Live-Synchronisation', () => {
       lastKnownLiveServerUpdated: rows[LIVE].updated,
       lastKnownSessionServerUpdated: rows.currentsession0.updated,
       syncedBaseOverlay: structuredClone(live()), latestLiveOverlay: structuredClone(live()),
-      pendingLiveOverlay: null, isSyncingLiveOverlay: false, isSyncingToSupabase: false,
+      pendingLiveOverlay: null, isSyncingLiveOverlay: false, isSavingSession: false,
       liveSyncFailures: 0, nextLiveSyncRetryAt: 0, fullChangeCount: 0, savedFullChangeCount: 0,
     });
     service.deletedAntragIds.clear();

@@ -195,7 +195,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
               className={`border-2 border-dashed rounded-lg p-8 text-center transition-all ${
                 isDragging
                   ? 'border-accent-400 bg-raised'
-                  : 'border-graphite-800 bg-graphite-950/60 hover:border-graphite-700'
+                  : 'border-line bg-page hover:border-line'
               }`}
             >
               <div className="w-14 h-14 rounded-lg bg-raised border border-control flex items-center justify-center mx-auto mb-3 text-fg">
@@ -204,7 +204,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
               <h4 className="text-base font-bold text-fg mb-1">
                 Antragsmappe und Strategie-Dateien hier hineinziehen
               </h4>
-              <p className="text-sm text-graphite-400 max-w-lg mx-auto mb-5">
+              <p className="text-sm text-muted max-w-lg mx-auto mb-5">
                 Die Antragsmappe ist ein PDF, die Strategie sind Word-Dateien. Du kannst alles
                 zusammen oder einen ganzen Ordner auswählen.
               </p>
@@ -222,7 +222,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                   />
                 </label>
 
-                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg bg-graphite-800 hover:bg-graphite-700 text-graphite-200 border border-graphite-700 text-sm font-semibold cursor-pointer transition-all">
+                <label className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg bg-raised hover:bg-raised text-fg border border-line text-sm font-semibold cursor-pointer transition-all">
                   <FolderOpen className="w-4 h-4 text-fg" />
                   <span>Ordner auswählen</span>
                   <input
@@ -250,7 +250,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                   )}
                 </div>
                 {antragsmappeFile ? (
-                  <div className="flex items-center justify-between bg-graphite-950/70 border border-graphite-800 rounded-lg px-3 py-2">
+                  <div className="flex items-center justify-between bg-page border border-line rounded-lg px-3 py-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <FileText className="w-4 h-4 text-ok shrink-0" />
                       <span className="text-sm font-medium text-fg truncate">
@@ -260,13 +260,13 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                     <button
                       aria-label="Antragsmappe entfernen"
                       onClick={() => setAntragsmappeFile(null)}
-                      className="text-graphite-500 hover:text-no p-1 cursor-pointer"
+                      className="text-muted hover:text-no p-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ) : (
-                  <p className="text-sm text-graphite-500 py-2">
+                  <p className="text-sm text-muted py-2">
                     Nichts ausgewählt.
                   </p>
                 )}
@@ -291,15 +291,15 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                     {strategieFiles.map((file, idx) => (
                       <div
                         key={`${file.name}_${idx}`}
-                        className="flex items-center justify-between bg-graphite-950/70 border border-graphite-800 rounded-lg px-2.5 py-1.5 text-sm"
+                        className="flex items-center justify-between bg-page border border-line rounded-lg px-2.5 py-1.5 text-sm"
                       >
-                        <span className="truncate text-graphite-200">{file.name}</span>
+                        <span className="truncate text-fg">{file.name}</span>
                         <button
                           aria-label={`${file.name} entfernen`}
                           onClick={() =>
                             setStrategieFiles((prev) => prev.filter((_, i) => i !== idx))
                           }
-                          className="text-graphite-500 hover:text-no ml-2 cursor-pointer"
+                          className="text-muted hover:text-no ml-2 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -307,7 +307,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-graphite-500 py-2">
+                  <p className="text-sm text-muted py-2">
                     Nichts ausgewählt.
                   </p>
                 )}
@@ -331,12 +331,12 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
             )}
 
             {importProgress && (
-              <div className="bg-graphite-950 border border-graphite-800 rounded-lg p-4 space-y-2">
+              <div className="bg-page border border-line rounded-lg p-4 space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-fg font-medium">{importProgress.statusText}</span>
                   <span className="text-fg font-bold">{importProgress.percent}%</span>
                 </div>
-                <div className="w-full h-2 bg-graphite-800 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-raised rounded-full overflow-hidden">
                   <div
                     className="h-full bg-accent-500 transition-all duration-200"
                     style={{ width: `${importProgress.percent}%` }}
@@ -392,7 +392,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
               rows={8}
               aria-label="Text"
               placeholder="Antragstext oder Strategie-Text hier einfügen"
-              className="w-full bg-graphite-950 border border-graphite-800 rounded-lg p-3.5 text-sm text-fg placeholder-graphite-500 focus:outline-none focus:border-accent-500"
+              className="w-full bg-page border border-line rounded-lg p-3.5 text-sm text-fg placeholder:text-muted focus:outline-none focus:border-accent-500"
             />
             <div className="flex justify-between items-center">
               <Button

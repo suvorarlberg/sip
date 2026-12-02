@@ -263,7 +263,7 @@ export const App: React.FC = () => {
 
   if (isRestoringSession) {
     return (
-      <div className="min-h-screen bg-graphite-950 flex items-center justify-center">
+      <div className="min-h-screen bg-page flex items-center justify-center">
         <Loader2 className="w-7 h-7 animate-spin text-fg" />
       </div>
     );

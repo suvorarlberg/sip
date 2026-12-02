@@ -29,19 +29,6 @@
   --color-role-gast-text: #ffffff;
   --color-role-gast-line: #d99a5b;
 
-  /* Abgestufte Grautöne für Bereiche, die noch keine der Namen oben nutzen */
-  --color-graphite-50: #f4f2ed;
-  --color-graphite-100: #e6e4dd;
-  --color-graphite-200: #d6d3cc;
-  --color-graphite-300: #c6c3bc;
-  --color-graphite-400: #b9b6af;
-  --color-graphite-500: #a19e97;
-  --color-graphite-600: #85878f;
-  --color-graphite-700: #55575f;
-  --color-graphite-800: #3a3c41;
-  --color-graphite-900: #2b2c2f;
-  --color-graphite-950: #232426;
-
   --color-accent-400: #ffd51f;
   --color-accent-500: #feca00;
   --color-on-accent: #1e1f22;
@@ -74,18 +61,6 @@
     --color-role-gast: #ffc27d;
     --color-role-gast-text: #3d2200;
     --color-role-gast-line: #8a4f17;
-
-    --color-graphite-50: #232426;
-    --color-graphite-100: #2f3033;
-    --color-graphite-200: #3d3e41;
-    --color-graphite-300: #4a4945;
-    --color-graphite-400: #5c5a55;
-    --color-graphite-500: #65635d;
-    --color-graphite-600: #77746d;
-    --color-graphite-700: #b5b1a8;
-    --color-graphite-800: #ebe9e3;
-    --color-graphite-900: #ffffff;
-    --color-graphite-950: #f5f4f0;
   }
 
   body {
@@ -129,14 +104,14 @@ textarea {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-graphite-900);
+  background: var(--color-panel);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-graphite-700);
+  background: var(--color-line);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-graphite-600);
+  background: var(--color-control);
 }
 
 /* Ersatz für das fehlende tailwindcss-animate-Plugin (animate-in fade-in …) */

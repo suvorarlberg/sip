@@ -212,10 +212,10 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col rounded-lg border border-graphite-800 bg-graphite-900 overflow-hidden ${className}`}
+      className={`flex flex-col rounded-lg border border-line bg-panel overflow-hidden ${className}`}
     >
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-graphite-800 bg-graphite-950/80 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-page px-4 py-3">
         {/* Titel & Status */}
         <div className="flex items-center gap-2 min-w-0">
           <FileText className="h-5 w-5 shrink-0 text-muted" />
@@ -228,19 +228,19 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Seiten-Navigation */}
           {numPages > 0 && (
-            <div className="flex items-center gap-1 rounded-lg border border-graphite-800 bg-graphite-900/80 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
               <button
                 type="button"
                 onClick={handlePrevPage}
                 disabled={currentPage <= 1}
-                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
                 title="Vorherige Seite"
                 aria-label="Vorherige Seite"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
-              <span className="px-2 text-sm font-semibold text-graphite-300 whitespace-nowrap">
+              <span className="px-2 text-sm font-semibold text-muted whitespace-nowrap">
                 Seite {currentPage} von{' '}
                 {numPages}
               </span>
@@ -249,7 +249,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 type="button"
                 onClick={handleNextPage}
                 disabled={currentPage >= numPages}
-                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
+                className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
                 title="Nächste Seite"
                 aria-label="Nächste Seite"
               >
@@ -260,12 +260,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
 
           {/* Zoom-Steuerung */}
           {numPages > 0 && (
-            <div className="flex items-center gap-1 rounded-lg border border-graphite-800 bg-graphite-900/80 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-1">
               <button
                 type="button"
                 onClick={handleZoomOut}
                 disabled={scale <= 0.5}
-                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-fg disabled:opacity-30"
+                className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-30"
                 title="Verkleinern"
                 aria-label="Verkleinern"
               >
@@ -275,7 +275,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <button
                 type="button"
                 onClick={handleResetZoom}
-                className="px-2 py-1 text-sm font-mono font-semibold text-graphite-300 hover:text-fg hover:bg-graphite-800 rounded-lg"
+                className="px-2 py-1 text-sm font-mono font-semibold text-muted hover:text-fg hover:bg-raised rounded-lg"
                 title="100% Zoom"
                 aria-label="100% Zoom"
               >
@@ -286,7 +286,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 type="button"
                 onClick={handleZoomIn}
                 disabled={scale >= 3.0}
-                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-fg disabled:opacity-30"
+                className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg disabled:opacity-30"
                 title="Vergrößern"
                 aria-label="Vergrößern"
               >
@@ -296,7 +296,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <button
                 type="button"
                 onClick={handleFitWidth}
-                className="rounded-lg p-1.5 text-graphite-300 hover:bg-graphite-800 hover:text-fg"
+                className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-fg"
                 title="An Fensterbreite anpassen"
                 aria-label="An Fensterbreite anpassen"
               >
@@ -312,7 +312,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
                 href={blobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-control px-2.5 py-1.5 text-sm font-semibold text-graphite-300 hover:bg-graphite-800 hover:text-fg transition"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-control px-2.5 py-1.5 text-sm font-semibold text-muted hover:bg-raised hover:text-fg transition"
                 title="In neuem Browser-Tab öffnen"
                 aria-label="In neuem Browser-Tab öffnen"
               >
@@ -325,7 +325,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               <a
                 href={blobUrl}
                 download={title.endsWith('.pdf') ? title : `${title}.pdf`}
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-control px-2.5 py-1.5 text-sm font-semibold text-graphite-300 hover:bg-graphite-800 hover:text-fg transition"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-control px-2.5 py-1.5 text-sm font-semibold text-muted hover:bg-raised hover:text-fg transition"
                 title="PDF herunterladen"
                 aria-label="PDF herunterladen"
               >
@@ -338,12 +338,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       </div>
 
       {/* PDF Viewport Area */}
-      <div className="relative flex-1 min-h-[60vh] max-h-[82vh] overflow-auto bg-graphite-950 p-4 sm:p-6 flex items-start">
+      <div className="relative flex-1 min-h-[60vh] max-h-[82vh] overflow-auto bg-page p-4 sm:p-6 flex items-start">
         {/* Ladeanzeige */}
         {isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-graphite-950/80 z-10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-page z-10">
             <Loader2 className="h-8 w-8 animate-spin text-fg" />
-            <p className="text-sm font-medium text-graphite-300">
+            <p className="text-sm font-medium text-muted">
               Das PDF wird geladen …
             </p>
           </div>
@@ -354,12 +354,12 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
           <div className="flex flex-col items-center justify-center gap-3 p-8 text-center max-w-md m-auto">
             <AlertCircle className="h-10 w-10 text-no" />
             <h3 className="text-base font-bold text-fg">Laden fehlgeschlagen</h3>
-            <p className="text-sm text-graphite-400">{error}</p>
+            <p className="text-sm text-muted">{error}</p>
             <div className="flex gap-2 mt-2">
               <button
                 type="button"
                 onClick={() => setScale((s) => s)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-graphite-800 hover:bg-graphite-700 text-sm font-semibold text-fg transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-raised hover:bg-raised text-sm font-semibold text-fg transition"
               >
                 <RotateCw className="h-3.5 w-3.5" />
                 <span>Erneut versuchen</span>
@@ -391,7 +391,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         >
           <canvas
             ref={canvasRef}
-            className="rounded-sm ring-1 ring-graphite-800 bg-white"
+            className="rounded-sm ring-1 ring-line bg-white"
           />
         </div>
       </div>

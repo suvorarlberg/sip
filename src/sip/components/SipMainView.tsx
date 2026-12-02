@@ -8,7 +8,6 @@ import {
 } from '../../types';
 import type { SipRoleKey } from '../../types';
 import {
-  ANTRAG_TYPE_CONFIG,
   AntragType,
   DirectMessagePriority,
   SipAntrag,
@@ -41,8 +40,6 @@ import { SubMotionSection } from './plenum/SubMotionSection';
 import { isUnassignedSubMotion, needsDecision } from '../utils/subMotions';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
-import suLogo from '../../assets/su-logo.png';
-import { comparePeopleByLastName } from '../utils/sortPeople';
 
 export { PastAntragCard };
 
@@ -264,10 +261,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       ? Math.max(0, decisionNow - new Date(activeAntrag.plenumResultAt).getTime())
       : 0;
   const isDecisionExpired = decisionElapsedMs >= DECISION_FADE_DURATION_MS;
-  const decisionRemainingSeconds = Math.max(
-    0,
-    Math.ceil((DECISION_FADE_DURATION_MS - decisionElapsedMs) / 1000),
-  );
   // Nach bestätigtem Timerstart den Hauptantrag nach 3 Sekunden schließen. Das übernimmt das Gerät,
   // das den Timer gestartet hat. Andere Leitungsgeräte springen erst 5 Sekunden später ein (z. B.
   // wenn es offline ist), damit nicht mehrere Geräte gleichzeitig speichern.
@@ -647,11 +640,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     sipRealtime.importCombinedAntraegeAndStrategy(imported, strategyNotes, settings);
   }
 
-  function handleUpdateDriveUrl(url: string) {
-    if (!isStrictAdmin) return;
-    sipRealtime.updateSessionMetadata({ driveFolderUrl: url }, settings);
-  }
-
   async function handleAddMeme(meme: { author: string; imageUrl: string; caption: string }) {
     const saved = sipRealtime.addMeme(meme, settings);
     // Nur bei Mitgliedern kann der Server ablehnen. Bei der Leitung wird das Speichern wiederholt.
@@ -663,7 +651,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   }
 
   const directMessages = session.directMessages || [];
-  const draftDirectMessages = directMessages.filter((m) => m.status === 'draft');
 
   async function handleSaveDirectMessageDraft(data: {
     id?: string;
