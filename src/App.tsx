@@ -6,6 +6,7 @@ import { Button } from './components/ui/Button';
 import { RoleBadge } from './components/ui/RoleBadge';
 import { Copyright } from './components/ui/Copyright';
 import { useTheme } from './utils/theme';
+import { NotificationButton } from './components/NotificationButton';
 import { SipLoginView } from './components/SipLoginView';
 import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
@@ -368,6 +369,7 @@ export const App: React.FC = () => {
               </span>
             </Button>
           )}
+          <NotificationButton />
           <Button
             onClick={toggleTheme}
             aria-label={theme === 'light' ? 'Dunkel anzeigen' : 'Hell anzeigen'}

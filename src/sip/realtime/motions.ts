@@ -429,6 +429,7 @@ export abstract class RealtimeMotions extends RealtimeParticipants {
             updates.author !== undefined ||
             updates.type !== undefined ||
             updates.lineOrParagraph !== undefined ||
+            updates.adminNotes !== undefined ||
             Boolean(a.isEditedByAdmin);
           updatedObj = {
             ...a,

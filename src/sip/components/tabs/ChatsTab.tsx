@@ -25,6 +25,7 @@ import {
   sendChatMessage,
   subscribeToChats,
 } from '../../../utils/chats';
+import { notifyInBackground } from '../../../utils/systemNotifications';
 
 interface ChatsTabProps {
   myId: string;
@@ -63,10 +64,15 @@ export const ChatsTab: React.FC<ChatsTabProps> = ({ myId, rights, visible, onUnr
   openIdRef.current = visible ? openId : null;
 
   const openChat = chats.find((chat) => chat.id === openId) || null;
+  // Für Benachrichtigungen aus der Live-Verbindung, ohne sie jedes Mal neu aufzubauen
+  const chatsRef = useRef(chats);
+  chatsRef.current = chats;
   const nameOf = useCallback(
     (id: string) => names[id] || people.find((p) => p.id === id)?.name || 'Unbekannt',
     [names, people],
   );
+  const nameOfRef = useRef(nameOf);
+  nameOfRef.current = nameOf;
   const titleOf = useCallback(
     (chat: Chat) =>
       chat.isGroup
@@ -111,13 +117,24 @@ export const ChatsTab: React.FC<ChatsTabProps> = ({ myId, rights, visible, onUnr
   // Beim Öffnen, bei Änderungen vom Server und sicherheitshalber alle 30 Sekunden
   useEffect(() => {
     void refresh();
-    const unsubscribe = subscribeToChats(() => void refresh());
+    const unsubscribe = subscribeToChats((message) => {
+      void refresh();
+      if (message && message.author !== myId) {
+        const chat = chatsRef.current.find((c) => c.id === message.chat);
+        const sender = message.authorName || nameOfRef.current(message.author);
+        notifyInBackground(
+          chat?.isGroup ? `${sender} in ${chat.name}` : sender,
+          message.text,
+          `sip-chat-${message.chat}`,
+        );
+      }
+    });
     const timer = setInterval(() => void refresh(), 30_000);
     return () => {
       unsubscribe();
       clearInterval(timer);
     };
-  }, [refresh]);
+  }, [refresh, myId]);
 
   useEffect(() => {
     onUnreadChange?.(Object.values(unread).reduce((sum, n) => sum + n, 0));

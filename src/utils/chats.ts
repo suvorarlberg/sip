@@ -184,12 +184,22 @@ export async function deleteChatMessage(messageId: string) {
 }
 
 /** Meldet neue, geänderte und gelöschte Chats und Nachrichten. Der Server schickt nur eigene. */
-export function subscribeToChats(onChange: () => void): () => void {
+/** `message` ist gesetzt, wenn gerade eine neue Chat-Nachricht angekommen ist */
+export function subscribeToChats(onChange: (message?: ChatMessage) => void): () => void {
   let active = true;
   const unsubscribers: Array<() => Promise<void>> = [];
   for (const collection of ['sip_chats', 'sip_chat_messages']) {
     pb.collection(collection)
-      .subscribe('*', () => onChange(), { requestKey: null })
+      .subscribe(
+        '*',
+        (event) =>
+          onChange(
+            collection === 'sip_chat_messages' && event.action === 'create'
+              ? (event.record as unknown as ChatMessage)
+              : undefined,
+          ),
+        { requestKey: null },
+      )
       .then((unsubscribe) => {
         if (active) unsubscribers.push(unsubscribe);
         else unsubscribe().catch(() => undefined);

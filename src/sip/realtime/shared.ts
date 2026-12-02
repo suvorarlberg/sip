@@ -57,6 +57,8 @@ export interface SipMotionLivePatch {
   type?: SipAntrag['type'];
   lineOrParagraph?: string;
   isEditedByAdmin?: boolean;
+  /** Nur für die Leitung. Der Server gibt es Mitgliedern und Gästen nicht weiter. */
+  adminNotes?: string;
   notCalled?: boolean; // "Nicht aufgerufen" (live verteilt, damit alle Geräte denselben Stand haben)
   orderIndex?: number; // Nur manuell gesetzte Reihenfolge (>= 1000)
 }

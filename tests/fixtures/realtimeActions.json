@@ -173,6 +173,7 @@
         "content": "Neuer Text",
         "author": "x",
         "type": "AAA",
+        "adminNotes": "",
         "isEditedByAdmin": true
       }
     },

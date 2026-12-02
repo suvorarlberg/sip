@@ -399,3 +399,34 @@ describe('Rechte für Chats', () => {
     assert.equal(lib.pairKey('b', 'a'), 'a_b');
   });
 });
+
+describe('Nachrichten an alle: Prüfung beim Speichern der Leitung', () => {
+  const module = { exports: {} as any };
+  new Function('module', readFileSync('server/pb_hooks/sip_chats_lib.js', 'utf8'))(module);
+  const check = module.exports.broadcastViolation;
+  const m = (id: string, extra = {}) => ({ id, title: id, content: 'x', status: 'published', ...extra });
+  const all = { broadcast: true, deleteBroadcast: true };
+  const none = { broadcast: false, deleteBroadcast: false };
+
+  it('lässt andere Änderungen immer zu', () => {
+    const before = { directMessages: [m('a')], activeDirectMessage: m('a'), memes: [] };
+    const after = { ...before, memes: [{ id: 'neu' }] };
+    assert.equal(check(before, after, none), null);
+    assert.equal(check(before, { memes: [] }, none), null);
+  });
+
+  it('braucht für neue, geänderte und angezeigte Nachrichten das Recht', () => {
+    const before = { directMessages: [m('a')], activeDirectMessage: null };
+    assert.equal(check(before, { directMessages: [m('a'), m('b')], activeDirectMessage: null }, none), 'broadcast');
+    assert.equal(check(before, { directMessages: [m('a', { content: 'neu' })] }, none), 'broadcast');
+    assert.equal(check(before, { directMessages: [m('a')], activeDirectMessage: m('a') }, none), 'broadcast');
+    assert.equal(check(before, { directMessages: [m('a'), m('b')], activeDirectMessage: m('b') }, all), null);
+  });
+
+  it('braucht zum Löschen das eigene Recht, zum Ausblenden eines von beiden', () => {
+    const before = { directMessages: [m('a')], activeDirectMessage: m('a') };
+    assert.equal(check(before, { directMessages: [], activeDirectMessage: null }, { broadcast: true, deleteBroadcast: false }), 'deleteBroadcast');
+    assert.equal(check(before, { directMessages: [m('a')], activeDirectMessage: null }, { broadcast: false, deleteBroadcast: true }), null);
+    assert.equal(check(before, { directMessages: [m('a')], activeDirectMessage: null }, none), 'broadcast');
+  });
+});

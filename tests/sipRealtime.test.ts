@@ -25,6 +25,8 @@ let rows: Record<string, any>;
 let version = 0;
 let delay = 0;
 let failSaves = 0;
+let saveCount: Record<string, number> = {};
+let noBroadcast = false;
 const nextUpdated = () => `2026-01-01 00:00:${String(++version).padStart(2, '0')}.000Z`;
 
 function startServer() {
@@ -47,6 +49,10 @@ function startServer() {
       const base = req.headers.get('X-SiP-Base');
       if (!base) return { status: 428, body: { status: 428 } };
       if (base !== rows[id].updated) return { status: 409, body: { status: 409 } };
+      if (noBroadcast && id === LIVE && req.body.payload.directMessages?.length) {
+        return { status: 403, body: { status: 403, sipSave: 'broadcast_forbidden' } };
+      }
+      saveCount[id] = (saveCount[id] || 0) + 1;
       rows[id] = { ...rows[id], payload: req.body.payload, updated: nextUpdated() };
     }
     return { status: 200, body: structuredClone(rows[id]) };
@@ -61,6 +67,8 @@ describe('Live-Synchronisation', () => {
     localStorage.clear();
     delay = 0;
     failSaves = 0;
+    saveCount = {};
+    noBroadcast = false;
     const antraege = [
       motion('a1'),
       motion('a2'),
@@ -287,6 +295,44 @@ describe('Live-Synchronisation', () => {
     );
   });
 
+  it('überträgt bei normalen Änderungen nur den kleinen Live-Stand', async () => {
+    await sipRealtime.updateOrApproveAntrag('a2', { adminNotes: 'Notiz' });
+    await sipRealtime.claimAntrag('n1', 'Mia');
+    await sipRealtime.decideAntrag('a1', 'ANGENOMMEN');
+    await wait(400);
+    assert.equal(saveCount.currentsession0 ?? 0, 0);
+    assert.equal(live().motionPatches.a2.adminNotes, 'Notiz');
+
+    // Ein anderes Gerät lädt neu und sieht die Anmerkung trotzdem
+    Object.assign(service, {
+      currentSession: DEFAULT_SIP_SESSION,
+      latestLiveOverlay: null,
+      syncedBaseOverlay: null,
+      lastKnownLiveServerUpdated: '',
+      lastKnownSessionServerUpdated: '',
+      hasLoadedCloudSession: false,
+      lastLocalMutationAt: 0,
+    });
+    await sipRealtime.fetchFromPocketBase();
+    const a2 = sipRealtime.getSession().antraege.find((m) => m.id === 'a2');
+    assert.equal(a2?.adminNotes, 'Notiz');
+  });
+
+  it('verwirft eine Nachricht an alle ohne Recht und speichert den Rest', async () => {
+    noBroadcast = true;
+    await sipRealtime.publishDirectMessage({
+      title: 'T',
+      content: 'Hallo',
+      author: 'Test',
+      priority: 'info',
+    } as any);
+    await sipRealtime.claimAntrag('n1', 'Mia');
+    assert.equal(live().motionPatches.n1.claimedBy, 'Mia');
+    assert.equal(live().directMessages.length, 0);
+    assert.equal(sipRealtime.getSession().directMessages?.length ?? 0, 0);
+    assert.equal(localStorage.getItem(PENDING), null);
+  });
+
   it('schließt automatisch nur den erwarteten Antrag', async () => {
     await sipRealtime.clearActiveAntrag(undefined, 'a2');
     assert.equal(sipRealtime.getSession().activeAntragId, 'a1');
@@ -299,20 +345,40 @@ describe('Live-Synchronisation', () => {
   it('liefert nach vielen Aktionen denselben Stand wie vorher', async () => {
     const r = sipRealtime;
     await r.activateAntrag('a1');
-    await r.setVoteRecommendation({ type: 'JA', note: 'Begründung', updatedBy: 'x', isPublished: true });
+    await r.setVoteRecommendation({
+      type: 'JA',
+      note: 'Begründung',
+      updatedBy: 'x',
+      isPublished: true,
+    });
     await r.claimAntrag('n1', 'Mia');
     await r.unclaimAntrag('n1', 'Mia');
     await r.claimAntrag('n1', 'Max');
     const custom = r.submitCustomAntrag({
-      type: 'WM', title: 'Eigene WM', content: 'Text', author: 'Max', isActive: false, parentAntragId: 'a1',
+      type: 'WM',
+      title: 'Eigene WM',
+      content: 'Text',
+      author: 'Max',
+      isActive: false,
+      parentAntragId: 'a1',
     });
     await r.updateOrApproveAntrag(custom.id, { status: 'approved' });
     await r.updateOrApproveAntrag('n1', { title: 'Neuer Titel', content: 'Neuer Text' });
     await r.decideAntrag('n1', 'ANGENOMMEN');
     await r.undoDecision('n1');
     await r.decideAntrag('n1', 'ABGELEHNT');
-    await r.saveDirectMessageDraft({ title: 'Entwurf', content: 'Inhalt', author: 'Max', priority: 'normal' } as any);
-    await r.publishDirectMessage({ title: 'Jetzt', content: 'Inhalt', author: 'Max', priority: 'normal' } as any);
+    await r.saveDirectMessageDraft({
+      title: 'Entwurf',
+      content: 'Inhalt',
+      author: 'Max',
+      priority: 'normal',
+    } as any);
+    await r.publishDirectMessage({
+      title: 'Jetzt',
+      content: 'Inhalt',
+      author: 'Max',
+      priority: 'normal',
+    } as any);
     await r.addMeme({ author: 'Max', imageUrl: 'https://example.test/m.png', caption: 'Meme' });
     const memeId = r.getSession().memes[0]?.id;
     if (memeId) await r.toggleMemeReaction(memeId, '👍', 'Max');

@@ -13,9 +13,10 @@ function listFiles(dir: string): string[] {
 
 // Das Repo und alles in `src/` und `public/` sind öffentlich.
 describe('Keine internen Daten veröffentlichen', () => {
-  it('enthält in public/ nur Bilder und die Dateien für GitHub Pages', () => {
+  it('enthält in public/ nur Bilder, die Dateien für GitHub Pages und den Service Worker', () => {
     const unexpected = listFiles('public').filter(
-      (f) => !/\.(png|svg)$/.test(f) && !/(CNAME|\.nojekyll|\.DS_Store)$/.test(f),
+      (f) =>
+        !/\.(png|svg)$/.test(f) && !/(CNAME|\.nojekyll|\.DS_Store|\/notification-sw\.js)$/.test(f),
     );
     assert.deepEqual(unexpected, []);
   });

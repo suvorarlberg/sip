@@ -109,7 +109,44 @@ function contactInfo(app, id) {
   }
 }
 
+/**
+ * Prüft, ob eine gespeicherte Änderung am Live-Stand Nachrichten an alle betrifft, für die das Recht
+ * fehlt. Gibt "broadcast", "deleteBroadcast" oder null (erlaubt) zurück.
+ * Neu oder geändert (auch Entwürfe) braucht „broadcast“, entfernt braucht „deleteBroadcast“,
+ * nur ausblenden geht mit einem der beiden.
+ */
+function broadcastViolation(before, after, rights) {
+  const list = (p) => (p && Array.isArray(p.directMessages) ? p.directMessages : []);
+  const byId = (items) => {
+    const map = {};
+    items.forEach((m) => {
+      if (m && m.id) map[m.id] = JSON.stringify(m);
+    });
+    return map;
+  };
+  const oldMap = byId(list(before));
+  const newMap = byId(list(after));
+  // Ohne Liste im neuen Stand ändert sich nichts an den Nachrichten
+  const hasList = after && Array.isArray(after.directMessages);
+  if (hasList) {
+    for (const id of Object.keys(newMap)) {
+      if (oldMap[id] !== newMap[id] && !rights.broadcast) return "broadcast";
+    }
+    for (const id of Object.keys(oldMap)) {
+      if (!(id in newMap) && !rights.deleteBroadcast) return "deleteBroadcast";
+    }
+  }
+  const oldActive = before && before.activeDirectMessage ? before.activeDirectMessage.id : null;
+  const newActive = after && after.activeDirectMessage ? after.activeDirectMessage.id : null;
+  if (after && "activeDirectMessage" in after && newActive !== oldActive) {
+    if (newActive && !rights.broadcast) return "broadcast";
+    if (!newActive && !rights.broadcast && !rights.deleteBroadcast) return "broadcast";
+  }
+  return null;
+}
+
 module.exports = {
+  broadcastViolation,
   context, body, isMember, contactInfo,
   RIGHTS, DEFAULT_RIGHTS, MAX_TEXT, MAX_NAME, MAX_MEMBERS,
   rightsFor, cleanText, pairKey, cleanIds, canBeContacted,

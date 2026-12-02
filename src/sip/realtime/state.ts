@@ -273,6 +273,8 @@ export abstract class RealtimeState {
                 author: a.author,
                 type: a.type,
                 lineOrParagraph: a.lineOrParagraph,
+                // Leer mitschicken, damit gelöschte Anmerkungen nicht aus der großen Sitzung zurückkommen
+                adminNotes: a.adminNotes || '',
                 isEditedByAdmin: true,
               }
             : {}),
@@ -354,6 +356,7 @@ export abstract class RealtimeState {
                 author: patch.author ?? source.author,
                 type: patch.type ?? source.type,
                 lineOrParagraph: patch.lineOrParagraph ?? source.lineOrParagraph,
+                adminNotes: patch.adminNotes ?? source.adminNotes,
                 isEditedByAdmin: true,
               }
             : {}),

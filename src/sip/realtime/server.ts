@@ -9,6 +9,7 @@ import {
   SIP_BASE_HEADER,
   parsePbTimestamp,
   errorStatus,
+  responseField,
 } from '../../utils/pocketbaseSync';
 import { fetchSipDocuments } from '../utils/sipDocumentService';
 import { LostClaim, overlayDiffers, threeWayMergeOverlay } from '../utils/liveOverlayMerge';
@@ -737,6 +738,7 @@ export abstract class RealtimeServerSync extends RealtimeState {
     this.isSyncingLiveOverlay = true;
     let currentOverlay: SipLiveStateOverlay | null = overlay;
     let conflicts = 0;
+    let broadcastReverted = false;
 
     try {
       while (currentOverlay) {
@@ -830,6 +832,18 @@ export abstract class RealtimeServerSync extends RealtimeState {
         }
 
         this.lastLocalMutationAt = Date.now();
+        if (
+          !res.success &&
+          !broadcastReverted &&
+          responseField(res.error, 'sipSave') === 'broadcast_forbidden'
+        ) {
+          // Das Recht für Nachrichten an alle wurde inzwischen entzogen. Diese Änderung verwerfen,
+          // sonst bliebe auch jeder andere Klick auf dem Gerät hängen.
+          broadcastReverted = true;
+          this.revertBroadcastChanges();
+          currentOverlay = this.buildLiveOverlay(this.currentSession);
+          continue;
+        }
         if (!res.success) {
           this.handleLiveSyncFailure(res.error);
           break;
@@ -843,6 +857,26 @@ export abstract class RealtimeServerSync extends RealtimeState {
       this.lastLocalMutationAt = Date.now();
       this.isSyncingLiveOverlay = false;
     }
+  }
+
+  /** Setzt die Nachrichten an alle auf den zuletzt gespeicherten Stand zurück */
+  private revertBroadcastChanges() {
+    const base = this.syncedBaseOverlay;
+    this.currentSession = {
+      ...this.currentSession,
+      directMessages: base?.directMessages || [],
+      activeDirectMessage: base?.activeDirectMessage || null,
+    };
+    this.saveToStorage();
+    this.notify();
+    this.triggerNotification({
+      id: `broadcast_forbidden_${Date.now()}`,
+      title: 'Nachricht an alle nicht gespeichert',
+      message:
+        'Dir fehlt das Recht für Nachrichten an alle. Bitte wende dich an die Administration.',
+      type: 'system',
+      timestamp: new Date().toISOString(),
+    });
   }
 
   /** Die Änderung bleibt als „ausstehend“ gespeichert, pollCloudChanges versucht es erneut. */
@@ -923,8 +957,9 @@ export abstract class RealtimeServerSync extends RealtimeState {
     const hadFullChanges = this.hasUnsavedFullChanges();
     let baseUpdated = this.lastKnownSessionServerUpdated;
 
-    // Serverstand noch nie geladen und nichts Eigenes zu speichern: Klicks stehen im Live-Overlay
-    if (!baseUpdated && !hadFullChanges) return;
+    // Claims, Ergebnisse, Nachrichten und Bearbeitungen stehen im kleinen Live-Stand. Die große Sitzung
+    // (etwa 0,5 MB) wird nur noch bei eigenen Importen oder einer neuen Sitzung übertragen.
+    if (!hadFullChanges) return;
 
     for (let attempt = 0; attempt < 5; attempt++) {
       updateError = null;

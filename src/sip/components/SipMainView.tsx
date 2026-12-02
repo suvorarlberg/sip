@@ -44,6 +44,7 @@ import { ChatsTab } from './tabs/ChatsTab';
 import { useChatRights } from '../../utils/useChatRights';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
+import { notifyInBackground } from '../../utils/systemNotifications';
 
 export { PastAntragCard };
 
@@ -147,12 +148,14 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
     const unsubDirectMsg = sipRealtime.onDirectMessagePopup((msg) => {
       if (shouldShowDirectMessageOverlay(msg)) {
         setActiveDirectMessagePopup(msg);
+        notifyInBackground(msg.title || 'Nachricht an alle', msg.content, 'sip-broadcast');
       }
     });
 
     let toastTimer: any = null;
     const unsubNotif = sipRealtime.onNotification((notif) => {
       setActiveToast(notif);
+      if (notif.id.startsWith('vote_')) notifyInBackground(notif.title, notif.message, 'sip-vote');
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         setActiveToast((current) => (current?.id === notif.id ? null : current));
