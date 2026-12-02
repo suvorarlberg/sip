@@ -65,7 +65,8 @@ interface DirectMessageComposerModalProps {
     priority: DirectMessagePriority;
   }) => Promise<void>;
   onPublishExisting: (messageId: string) => Promise<void>;
-  onDeleteMessage: (messageId: string) => Promise<void>;
+  /** Fehlt, wenn die Person Nachrichten an alle nicht löschen darf */
+  onDeleteMessage?: (messageId: string) => Promise<void>;
   onClearActiveOverlay: () => Promise<void>;
 }
 
@@ -238,7 +239,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
               <>
                 <Button onClick={() => handleLoadDraftForEdit(message)}>Bearbeiten</Button>
                 <Button onClick={() => void sendExisting(message.id)}>Senden</Button>
-                <DeleteButton message={message} onDelete={onDeleteMessage} />
+                {onDeleteMessage && <DeleteButton message={message} onDelete={onDeleteMessage} />}
               </>
             )}
           </MessageList>
@@ -248,7 +249,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
             {(message) => (
               <>
                 <Button onClick={() => void sendExisting(message.id)}>Noch einmal senden</Button>
-                <DeleteButton message={message} onDelete={onDeleteMessage} />
+                {onDeleteMessage && <DeleteButton message={message} onDelete={onDeleteMessage} />}
               </>
             )}
           </MessageList>

@@ -1,20 +1,21 @@
 import React, { useEffect, useRef } from 'react';
-import type { SipSubTab } from '../SipMainView';
+import type { MainTab } from '../SipMainView';
 
-const TABS: [SipSubTab, string][] = [
+const TABS: [MainTab, string][] = [
   ['antraege', 'Sitzung'],
   ['past_antraege', 'Vergangene Anträge'],
   ['drive', 'Unterlagen'],
   ['go', 'Geschäftsordnung'],
+  ['chats', 'Chats'],
   ['memes', 'Memes'],
   ['archive', 'Archiv'],
 ];
 
 interface SipTabNavProps {
-  current: SipSubTab;
-  canSeeTab: (tab: SipSubTab) => boolean;
-  onSelect: (tab: SipSubTab) => void;
-  counts: Partial<Record<SipSubTab, number>>;
+  current: MainTab;
+  canSeeTab: (tab: MainTab) => boolean;
+  onSelect: (tab: MainTab) => void;
+  counts: Partial<Record<MainTab, number>>;
 }
 
 /** Bereiche oben. Auf schmalen Bildschirmen lässt sich die Leiste seitlich schieben. */
@@ -46,7 +47,7 @@ export const SipTabNav: React.FC<SipTabNavProps> = ({ current, canSeeTab, onSele
             }`}
           >
             {label}
-            {counts[tab] ? ` (${counts[tab]})` : ''}
+            {counts[tab] ? ` (${counts[tab]}${tab === 'chats' ? ' neu' : ''})` : ''}
           </button>
         );
       })}

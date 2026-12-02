@@ -351,3 +351,51 @@ describe('Schutz der Admin-Konten', () => {
     }
   });
 });
+
+describe('Rechte für Chats', () => {
+  const module = { exports: {} as any };
+  new Function('module', readFileSync('server/pb_hooks/sip_chats_lib.js', 'utf8'))(module);
+  const lib = module.exports;
+
+  it('nimmt die Voreinstellung der Rolle', () => {
+    assert.equal(lib.rightsFor(null, { id: 'a', role: 'gast' }).startDirect, false);
+    assert.equal(lib.rightsFor(null, { id: 'a', role: 'mitglied' }).startDirect, true);
+    assert.equal(lib.rightsFor(null, { id: 'a', role: 'strategie' }).createGroup, true);
+    assert.equal(lib.rightsFor(null, { id: 'a', role: 'unbekannt' }).startDirect, false);
+  });
+
+  it('Ausnahmen für Personen gehen vor die Rolle', () => {
+    const stored = {
+      roles: { mitglied: { createGroup: true } },
+      users: { b: { createGroup: false } },
+    };
+    assert.equal(lib.rightsFor(stored, { id: 'a', role: 'mitglied' }).createGroup, true);
+    assert.equal(lib.rightsFor(stored, { id: 'b', role: 'mitglied' }).createGroup, false);
+  });
+
+  it('ohne Zugang zu Chats gibt es keine Rechte darin', () => {
+    const r = lib.rightsFor({ users: { a: { chat: false } } }, { id: 'a', role: 'strategie' });
+    assert.deepEqual(
+      [r.chat, r.startDirect, r.createGroup, r.deleteChats],
+      [false, false, false, false],
+    );
+    assert.equal(r.broadcast, true);
+  });
+
+  it('prüft Kennungen und Gegenüber', () => {
+    assert.deepEqual(
+      lib.cleanIds(
+        ['abcdefghijklmno', 'abcdefghijklmno', 'x', 'meinekennung123'],
+        'meinekennung123',
+      ),
+      ['abcdefghijklmno'],
+    );
+    assert.equal(lib.canBeContacted({ role: 'admin' }), false);
+    assert.equal(
+      lib.canBeContacted({ role: 'gast', expiresAt: '2000-01-01 00:00:00.000Z' }),
+      false,
+    );
+    assert.equal(lib.canBeContacted({ role: 'mitglied' }), true);
+    assert.equal(lib.pairKey('b', 'a'), 'a_b');
+  });
+});

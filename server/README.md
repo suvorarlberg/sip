@@ -23,6 +23,10 @@
   Mal mit dem eigenen Passwort. Falsche Passwörter zählen zur Sperre der 2FA.
 - `pb_migrations/1796144400_sip_settings.js` legt `sip_settings` an: sichtbare Bereiche je Rolle für alle
   Geräte. Lesen dürfen angemeldete Konten, ändern nur Admins.
+- `pb_migrations/1796148000_sip_chats.js` legt `sip_chats` und `sip_chat_messages` an und ergänzt in
+  `sip_settings` das Feld `chatRights`. Lesen dürfen nur die Personen im Chat, auch Admins nicht.
+- `pb_hooks/sip_chats.pb.js` und `pb_hooks/sip_chats_lib.js`: Chats anlegen, schreiben und löschen,
+  Personen auswählen und die eigenen Rechte abfragen. Prüft die Rechte aus `chatRights`.
 
 Beide Schalter (`REQUIRE_2FA_FOR_ADMINS` und `REQUIRE_BASE`) stehen in den Dateien auf `true`, wie auf dem Server.
 

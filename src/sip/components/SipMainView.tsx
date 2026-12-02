@@ -40,6 +40,8 @@ import { isUnassignedSubMotion, needsDecision } from '../utils/subMotions';
 import { countMainMotionResults, sortSubMotions } from '../utils/motionLists';
 import { markDirectMessageDismissed, shouldShowDirectMessage } from '../utils/dismissedMessages';
 import { SubMotionOrderModal } from './SubMotionOrderModal';
+import { ChatsTab } from './tabs/ChatsTab';
+import { useChatRights } from '../../utils/useChatRights';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
@@ -52,13 +54,17 @@ interface SipMainViewProps {
 }
 
 export type SipSubTab = 'antraege' | 'past_antraege' | 'drive' | 'memes' | 'archive' | 'go';
+/** Bereiche oben. Chats richten sich nach den Chat-Rechten, nicht nach den sichtbaren Bereichen. */
+export type MainTab = SipSubTab | 'chats';
 export const SipMainView: React.FC<SipMainViewProps> = ({
   settings,
   currentMember,
   isAdminUnlocked,
 }) => {
   const [session, setSession] = useState<SipSession>(() => sipRealtime.getSession());
-  const [currentSubTab, setCurrentSubTab] = useState<SipSubTab>('antraege');
+  const [currentSubTab, setCurrentSubTab] = useState<MainTab>('antraege');
+  const chatRights = useChatRights(currentMember?.role ?? 'gast');
+  const [unreadChats, setUnreadChats] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>('strategy');
   const isStrategieLeader =
     isAdminUnlocked || currentMember?.role === 'strategie' || currentMember?.role === 'admin';
@@ -263,15 +269,17 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   const canSubmitAntrag = activeRole === 'gast' || canEditTab('antraege');
   const canSubmitMainMotion = activeRole !== 'gast';
 
+  const canSeeMainTab = (tab: MainTab) => (tab === 'chats' ? chatRights.chat : canSeeTab(tab));
+
   useEffect(() => {
-    if (canSeeTab(currentSubTab)) return;
+    if (canSeeMainTab(currentSubTab)) return;
 
     const firstVisibleTab = (
       ['antraege', 'past_antraege', 'drive', 'memes', 'archive', 'go'] as SipSubTab[]
     ).find(canSeeTab);
 
     setCurrentSubTab(firstVisibleTab ?? 'antraege');
-  }, [currentSubTab, tabAccess]);
+  }, [currentSubTab, tabAccess, chatRights.chat]);
 
   const uploadGo =
     isStrategyView && canEditTab('go')
@@ -760,7 +768,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
             onSaveDraft={handleSaveDirectMessageDraft}
             onPublishNow={handlePublishDirectMessage}
             onPublishExisting={handlePublishExistingDirectMessage}
-            onDeleteMessage={handleDeleteDirectMessage}
+            onDeleteMessage={chatRights.deleteBroadcast ? handleDeleteDirectMessage : undefined}
             onClearActiveOverlay={handleClearActiveDirectMessage}
           />
         )}
@@ -775,9 +783,13 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
         <SipTabNav
           current={currentSubTab}
-          canSeeTab={canSeeTab}
+          canSeeTab={canSeeMainTab}
           onSelect={setCurrentSubTab}
-          counts={{ past_antraege: pastHauptAntraege.length, memes: session.memes.length }}
+          counts={{
+            past_antraege: pastHauptAntraege.length,
+            memes: session.memes.length,
+            chats: unreadChats,
+          }}
         />
         <SipSessionBar
           title={session.title}
@@ -834,7 +846,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
                     </p>
                   </section>
                 )}
-                {isStrategyView && canEditTab('antraege') && (
+                {isStrategyView && canEditTab('antraege') && chatRights.broadcast && (
                   <Button
                     className="min-h-12"
                     onClick={() => {
@@ -980,6 +992,18 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
           )}
 
           {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
+          {/* Bleibt geladen, damit die Zahl neuer Nachrichten auch in anderen Bereichen stimmt */}
+          {chatRights.chat && currentMember && (
+            <div hidden={currentSubTab !== 'chats'}>
+              <ChatsTab
+                myId={currentMember.id}
+                rights={chatRights}
+                visible={currentSubTab === 'chats'}
+                onUnreadChange={setUnreadChats}
+              />
+            </div>
+          )}
+
           {currentSubTab === 'archive' && canSeeTab('archive') && (
             <SipArchiveView
               currentSession={session}

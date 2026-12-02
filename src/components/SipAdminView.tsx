@@ -11,6 +11,7 @@ import { AdminAccountsSection } from './admin/AdminAccountsSection';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
 import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
 import { AdminMaintenanceSection } from './admin/AdminMaintenanceSection';
+import { AdminChatRightsSection } from './admin/AdminChatRightsSection';
 
 const selectedClass = 'border-fg bg-raised font-semibold ring-1 ring-fg';
 
@@ -28,13 +29,14 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   onReloadAccounts,
   onLogout,
 }) => {
-  const accountCount = useMemo(
-    () => getManageableAccounts(settings.memberAccounts).length,
+  const accounts = useMemo(
+    () => getManageableAccounts(settings.memberAccounts),
     [settings.memberAccounts],
   );
-  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'permissions' | 'maintenance'>(
-    'users',
-  );
+  const accountCount = accounts.length;
+  const [activeTab, setActiveTab] = useState<
+    'users' | 'settings' | 'permissions' | 'rights' | 'maintenance'
+  >('users');
 
   const roleKeys: SipRoleKey[] = ['strategie', 'mitglied', 'gast'];
   const tabKeys: SipSubTab[] = ['antraege', 'past_antraege', 'drive', 'memes', 'archive', 'go'];
@@ -79,6 +81,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             ['users', `Konten (${accountCount})`],
             ['settings', '2FA'],
             ['permissions', 'Sichtbare Bereiche'],
+            ['rights', 'Chats und Nachrichten'],
             ['maintenance', 'Wartung'],
           ] as const
         ).map(([tab, label]) => (
@@ -99,6 +102,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       </div>
 
       {activeTab === 'settings' && <AdminSecurityAnd2FASection onLogout={onLogout} />}
+
+      {activeTab === 'rights' && <AdminChatRightsSection accounts={accounts} />}
 
       {activeTab === 'maintenance' && <AdminMaintenanceSection />}
 
