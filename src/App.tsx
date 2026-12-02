@@ -10,6 +10,7 @@ import { SipLoginView } from './components/SipLoginView';
 import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
 import { useMaintenance } from './utils/maintenance';
+import { loadRoleTabAccess, saveRoleTabAccess } from './utils/sharedSettings';
 
 const SipAdminView = lazy(() =>
   import('./components/SipAdminView').then((m) => ({ default: m.SipAdminView })),
@@ -25,7 +26,7 @@ import {
   LOW_BACKUP_CODES,
   refreshPocketBaseSession,
 } from './utils/pocketbaseAuth';
-import { askConfirm } from './components/ui/dialogs';
+import { askConfirm, showMessage } from './components/ui/dialogs';
 
 const STORAGE_KEYS = {
   SETTINGS: 'sip_local_settings_v4',
@@ -187,13 +188,46 @@ export const App: React.FC = () => {
     if (currentUserId) sipRealtime.init(settings);
   }, [currentUserId]);
 
-  /** Speichert nur Einstellungen dieses Browsers. Konten liegen ausschließlich in PocketBase. */
-  function handleSaveLocalSettings(changes: Pick<AppSettings, 'roleTabAccess'>) {
-    localStorage.setItem(
-      STORAGE_KEYS.SETTINGS,
-      JSON.stringify({ roleTabAccess: changes.roleTabAccess }),
-    );
+  // Sichtbare Bereiche gelten für alle Geräte und liegen auf dem Server. Jede Minute neu laden.
+  // Ohne Antwort vom Server bleibt der Stand dieses Browsers.
+  useEffect(() => {
+    if (!currentUserId) return;
+    let cancelled = false;
+    async function load() {
+      const roleTabAccess = await loadRoleTabAccess();
+      if (cancelled || !roleTabAccess) return;
+      storeLocalSettings(roleTabAccess);
+      setSettings((prev) => ({ ...prev, roleTabAccess }));
+    }
+    void load();
+    const timer = setInterval(() => void load(), SESSION_REFRESH_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [currentUserId]);
+
+  function storeLocalSettings(roleTabAccess: AppSettings['roleTabAccess']) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({ roleTabAccess }));
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
+  }
+
+  /** Speichert die sichtbaren Bereiche für alle Geräte. Konten liegen ausschließlich in PocketBase. */
+  async function handleSaveSettings(changes: Pick<AppSettings, 'roleTabAccess'>) {
+    const previous = settings.roleTabAccess;
     setSettings((prev) => ({ ...prev, ...changes }));
+    if (!changes.roleTabAccess) return;
+    try {
+      await saveRoleTabAccess(changes.roleTabAccess);
+      storeLocalSettings(changes.roleTabAccess);
+    } catch (err) {
+      console.error('Sichtbare Bereiche konnten nicht gespeichert werden:', err);
+      setSettings((prev) => ({ ...prev, roleTabAccess: previous }));
+      showMessage('Die Änderung wurde nicht gespeichert. Bitte versuche es noch einmal.', 'no');
+    }
   }
 
   function handleLoginSuccess(account: MemberAccount) {
@@ -384,7 +418,7 @@ export const App: React.FC = () => {
             <div className="space-y-5 px-4 py-5 sm:px-5">
               <SipAdminView
                 settings={settings}
-                onUpdateSettings={handleSaveLocalSettings}
+                onUpdateSettings={(changes) => void handleSaveSettings(changes)}
                 onReloadAccounts={reloadAccounts}
                 onLogout={handleLogout}
               />

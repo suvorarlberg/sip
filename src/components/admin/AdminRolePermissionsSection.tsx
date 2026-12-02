@@ -25,8 +25,8 @@ export const AdminRolePermissionsSection: React.FC<AdminRolePermissionsSectionPr
   <section className="flex flex-col gap-4">
     <h2 className="text-[21px] font-bold">Sichtbare Bereiche</h2>
     <p className="max-w-[65ch] text-muted">
-      Diese Einstellung gilt nur in diesem Browser. Welche Daten eine Rolle wirklich bekommt, prüft
-      immer der Server.
+      Diese Einstellung gilt für alle Geräte, spätestens eine Minute nach dem Ändern. Sie blendet
+      nur Bereiche aus. Welche Daten eine Rolle wirklich bekommt, prüft immer der Server.
     </p>
     <div className="grid items-start gap-4 lg:grid-cols-3">
       {roleKeys.map((role) => (

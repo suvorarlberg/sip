@@ -53,3 +53,23 @@ describe('Keine internen Daten veröffentlichen', () => {
     assert.doesNotMatch(html, /slate-/);
   });
 });
+
+import { normalizeRoleTabAccess } from '../src/utils/sharedSettings';
+import { defaultRoleTabAccess } from '../src/types';
+
+describe('Sichtbare Bereiche vom Server', () => {
+  it('ergänzt Fehlendes und ignoriert Ungültiges', () => {
+    assert.equal(normalizeRoleTabAccess(null), null);
+    assert.equal(normalizeRoleTabAccess({ gast: { memes: { visible: 'ja' } } }), null);
+    const result = normalizeRoleTabAccess({ gast: { memes: { visible: true, editable: true } } })!;
+    assert.deepEqual(result.gast.memes, { visible: true, editable: true });
+    assert.deepEqual(result.mitglied, defaultRoleTabAccess.mitglied);
+  });
+
+  it('erlaubt Bearbeiten nur, wenn der Bereich sichtbar ist', () => {
+    const result = normalizeRoleTabAccess({
+      mitglied: { go: { visible: false, editable: true } },
+    })!;
+    assert.deepEqual(result.mitglied.go, { visible: false, editable: false });
+  });
+});

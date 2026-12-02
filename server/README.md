@@ -21,6 +21,8 @@
   Wartungsseite. Alle dürfen lesen, ändern darf nur der Superuser. Startet eingeschaltet.
 - `pb_hooks/sip_maintenance.pb.js`: Admins schalten den Wartungsmodus im Admin-Bereich unter „Wartung“, jedes
   Mal mit dem eigenen Passwort. Falsche Passwörter zählen zur Sperre der 2FA.
+- `pb_migrations/1796144400_sip_settings.js` legt `sip_settings` an: sichtbare Bereiche je Rolle für alle
+  Geräte. Lesen dürfen angemeldete Konten, ändern nur Admins.
 
 Beide Schalter (`REQUIRE_2FA_FOR_ADMINS` und `REQUIRE_BASE`) stehen in den Dateien auf `true`, wie auf dem Server.
 
