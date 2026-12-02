@@ -1,4 +1,5 @@
-import { pb, POCKETBASE_URL } from '../../utils/pocketbaseSync';
+import type { RecordModel } from 'pocketbase';
+import { errorStatus, pb, POCKETBASE_URL, responseField } from '../../utils/pocketbaseSync';
 import { SipUploadedDocument } from '../types';
 
 export const SIP_DOCUMENTS_COLLECTION = 'sip_documents';
@@ -23,14 +24,15 @@ export async function uploadSipDocument(options: {
     formData.append('doc_type', docType);
   }
 
-  let record: any;
+  let record: RecordModel;
   try {
     record = await pb.collection(SIP_DOCUMENTS_COLLECTION).create(formData);
-  } catch (err: any) {
+  } catch (err) {
     // Falls doc_type im PocketBase-Schema als Select mit abweichenden Optionen hinterlegt ist,
     // versuchen wir einen sicheren Fallback ohne doc_type, damit der Dateiupload nicht scheitert.
     // Feldfehler stehen bei PocketBase in response.data, err.data ist die ganze Antwort.
-    if (err?.response?.data?.doc_type) {
+    const fields = responseField(err, 'data') as Record<string, unknown> | undefined;
+    if (fields?.doc_type) {
       console.warn('doc_type Validierungsfehler, versuche Fallback ohne doc_type:', err);
       const fallbackFormData = new FormData();
       fallbackFormData.append('title', docTitle);
@@ -49,7 +51,7 @@ export async function uploadSipDocument(options: {
   return {
     id: record.id,
     title: record.title || docTitle,
-    doc_type: (record.doc_type as any) || docType,
+    doc_type: (record.doc_type as SipUploadedDocument['doc_type']) || docType,
     file: record.file,
     url: fileUrl,
     size: file.size,
@@ -69,14 +71,14 @@ export async function fetchSipDocuments(sessionId?: string): Promise<SipUploaded
     requestKey: null,
   });
 
-  return records.map((r: any) => {
+  return records.map((r) => {
     const fileUrl =
       pb.files.getUrl(r, r.file) ||
       `${POCKETBASE_URL}/api/files/${SIP_DOCUMENTS_COLLECTION}/${r.id}/${r.file}`;
     return {
       id: r.id,
       title: r.title || 'Dokument',
-      doc_type: (r.doc_type as any) || 'general',
+      doc_type: (r.doc_type as SipUploadedDocument['doc_type']) || 'general',
       file: r.file,
       url: fileUrl,
       session_id: r.session_id,
@@ -86,17 +88,21 @@ export async function fetchSipDocuments(sessionId?: string): Promise<SipUploaded
 }
 
 /** Verständliche Meldung, wenn ein Dokument nicht geladen oder hochgeladen werden konnte. */
-export function getDocumentErrorMessage(err: any): string {
-  const status = err?.status;
-  const fields = err?.response?.data || {};
+export function getDocumentErrorMessage(err: unknown): string {
+  const hasStatus = typeof (err as { status?: unknown } | null)?.status === 'number';
+  const status = errorStatus(err);
+  const fields = (responseField(err, 'data') || {}) as Record<
+    string,
+    { code?: string } | undefined
+  >;
   if (status === 413 || fields.file?.code === 'validation_file_size_limit') {
     return 'Die Datei ist zu groß für den Server.';
   }
-  if (typeof status !== 'number') return err?.message || 'Unbekannter Fehler.';
+  if (!hasStatus) return (err as Error | null)?.message || 'Unbekannter Fehler.';
   if (status === 0) return 'Der Server ist gerade nicht erreichbar.';
   if (status === 401) return 'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.';
   const details = Object.entries(fields)
-    .map(([field, value]: [string, any]) => `${field}: ${value?.code || 'ungültig'}`)
+    .map(([field, value]) => `${field}: ${value?.code || 'ungültig'}`)
     .join(', ');
   if (!details && (status === 400 || status === 403)) {
     return `Der Server hat die Anfrage abgelehnt. Vielleicht fehlt dafür das Recht. (Fehler ${status})`;

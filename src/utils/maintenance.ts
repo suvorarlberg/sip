@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { pb, POCKETBASE_URL } from './pocketbaseSync';
+import { errorStatus, pb, POCKETBASE_URL, responseField } from './pocketbaseSync';
 
 /** Wartungsmodus. Liegt auf dem Server, damit Admins ihn ohne neue App-Version schalten können. */
 export interface MaintenanceState {
@@ -66,10 +66,11 @@ export async function saveMaintenance(
     const state = { active: Boolean(result.active), message: String(result.message ?? '') };
     publish(state);
     return { ok: true, state };
-  } catch (err: any) {
-    const reason = err?.response?.sipMaintenance;
+  } catch (err) {
+    const reason = responseField(err, 'sipMaintenance');
     if (reason === 'password' || reason === 'locked') return { ok: false, error: reason };
-    if (err?.status === 401 || err?.status === 403) return { ok: false, error: 'forbidden' };
+    const status = errorStatus(err);
+    if (status === 401 || status === 403) return { ok: false, error: 'forbidden' };
     return { ok: false, error: 'network' };
   }
 }

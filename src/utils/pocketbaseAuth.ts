@@ -1,5 +1,6 @@
 import { isAccountExpired, MemberAccount, normalizeUsernameForComparison } from '../types';
-import { pb } from './pocketbaseSync';
+import type { RecordModel } from 'pocketbase';
+import { errorStatus, pb, responseField } from './pocketbaseSync';
 
 export const PB_USERS_COLLECTION = 'users';
 /** Standard-Mindestlänge für Passwörter in PocketBase */
@@ -17,7 +18,7 @@ function toPocketBaseEmail(username: string): string {
   return raw.includes('@') ? lower : `${normalizeUsernameForComparison(raw)}@schuelerunion.at`;
 }
 
-function recordToAccount(record: any): MemberAccount {
+function recordToAccount(record: RecordModel): MemberAccount {
   // Die Rolle kommt ausschließlich vom Server. Ohne gültige Rolle gibt es nur Mitgliedsrechte.
   const role: MemberAccount['role'] = ROLES.includes(record.role) ? record.role : 'mitglied';
   return {
@@ -102,18 +103,19 @@ export async function authenticateWithPocketBaseUsers(
       return { errorReason: blockedReason };
     }
     return { account };
-  } catch (err: any) {
+  } catch (err) {
     pb.authStore.clear();
-    if (err?.response?.sipPassword === 'change_required') return { mustChangePassword: true };
-    const reason = err?.response?.sip2fa;
-    const setupAllowed = Boolean(err?.response?.setupAllowed);
+    if (responseField(err, 'sipPassword') === 'change_required')
+      return { mustChangePassword: true };
+    const reason = responseField(err, 'sip2fa');
+    const setupAllowed = Boolean(responseField(err, 'setupAllowed'));
     if (reason === 'required') return { needsCode: true, setupAllowed };
     if (reason === 'invalid' || reason === 'used') {
       return { needsCode: true, setupAllowed, errorReason: describeTwoFactorError(reason) };
     }
     if (reason === 'setup_required' && setupAllowed) return { setupAllowed };
     if (reason) return { errorReason: describeTwoFactorError(reason), setupAllowed };
-    const status = err?.status ?? 0;
+    const status = errorStatus(err);
     if (status === 0 || status >= 500) {
       return {
         errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
@@ -135,11 +137,11 @@ export async function refreshPocketBaseSession(): Promise<MemberAccount | null> 
     pb.authStore.clear();
     return null;
   }
-  let record: any = pb.authStore.record;
+  let record: RecordModel = pb.authStore.record;
   try {
     record = (await pb.collection(PB_USERS_COLLECTION).authRefresh({ requestKey: null })).record;
-  } catch (err: any) {
-    const status = err?.status ?? 0;
+  } catch (err) {
+    const status = errorStatus(err);
     if (status !== 0 && status !== 429 && status < 500) {
       pb.authStore.clear();
       return null;
@@ -224,8 +226,8 @@ export const LOW_BACKUP_CODES = 3;
 async function sendTwoFactorRequest<T>(path: string, body: Record<string, string>): Promise<T> {
   try {
     return await pb.send<T>(`/api/sip/2fa/${path}`, { method: 'POST', body, requestKey: null });
-  } catch (err: any) {
-    const reason = err?.response?.sip2fa;
+  } catch (err) {
+    const reason = responseField(err, 'sip2fa');
     throw new Error(
       reason ? describeTwoFactorError(reason) : 'Der Server konnte die Anfrage nicht ausführen.',
     );
@@ -284,8 +286,8 @@ export async function changeTemporaryPassword(
       requestKey: null,
     });
     return null;
-  } catch (err: any) {
-    switch (err?.response?.sipPassword) {
+  } catch (err) {
+    switch (responseField(err, 'sipPassword')) {
       case 'too_short':
         return `Das neue Passwort muss mindestens ${OWN_PASSWORD_MIN_LENGTH} Zeichen haben.`;
       case 'too_long':

@@ -1,5 +1,6 @@
 import type { SipLiveStateOverlay, SipMotionLivePatch } from '../sipRealtime';
 import type { SipAntrag, SipMeme } from '../types';
+import { errorStatus, responseField } from '../../utils/pocketbaseSync';
 
 // Datensätze in `sip_public`, siehe server/pb_hooks/sip_rights_store.js
 export const PUBLIC_CONTENT_ID = 'sippubliccont00';
@@ -92,11 +93,12 @@ const ACTION_ERRORS: Record<string, string> = {
   too_large: 'Das Bild ist zu groß. Bitte nimm ein kleineres.',
 };
 
-export function describeActionError(err: any): string {
-  const known = ACTION_ERRORS[err?.response?.sipAction];
+export function describeActionError(err: unknown): string {
+  const known = ACTION_ERRORS[String(responseField(err, 'sipAction'))];
   if (known) return known;
-  if (err?.status === 401) return 'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.';
-  if (err?.status === 403) return ACTION_ERRORS.forbidden;
-  if (err?.status === 413) return ACTION_ERRORS.too_large;
+  const status = errorStatus(err);
+  if (status === 401) return 'Deine Anmeldung ist abgelaufen. Bitte melde dich neu an.';
+  if (status === 403) return ACTION_ERRORS.forbidden;
+  if (status === 413) return ACTION_ERRORS.too_large;
   return 'Der Server ist gerade nicht erreichbar. Bitte prüfe deine Internetverbindung und versuche es noch einmal.';
 }

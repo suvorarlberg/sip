@@ -72,7 +72,8 @@ function mergePatch(
 
   const merged: Record<string, unknown> = {};
   for (const key of keys) {
-    const value = pick((b as any)[key], (l as any)[key], (r as any)[key]);
+    const field = key as keyof SipMotionLivePatch;
+    const value = pick(b[field], l[field], r[field]);
     if (value !== undefined) merged[key] = value;
   }
 

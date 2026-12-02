@@ -10,6 +10,7 @@ import {
   DirectMessagePriority,
   SipUploadedDocument,
 } from './types';
+import type { RecordSubscription } from 'pocketbase';
 import { AppSettings, SipStateRecord } from '../types';
 import {
   pb,
@@ -18,6 +19,7 @@ import {
   upsertSipRow,
   SIP_BASE_HEADER,
   parsePbTimestamp,
+  errorStatus,
 } from '../utils/pocketbaseSync';
 import { archiveCurrentSession, SIP_ARCHIVE_STORAGE_KEY } from './utils/archiveService';
 import {
@@ -188,8 +190,8 @@ class SipRealtimeService {
   private participantRefresh: Promise<void> | null = null;
   private participantRefreshAgain = false;
 
-  private syncInterval: any = null;
-  private fullSessionSyncTimer: any = null;
+  private syncInterval: ReturnType<typeof setInterval> | null = null;
+  private fullSessionSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.initLocalChannel();
@@ -241,8 +243,8 @@ class SipRealtimeService {
   public clearUserData() {
     const isOwner = this.isDataOwner();
     this.access = 'none';
-    clearInterval(this.syncInterval);
-    clearTimeout(this.fullSessionSyncTimer);
+    if (this.syncInterval) clearInterval(this.syncInterval);
+    if (this.fullSessionSyncTimer) clearTimeout(this.fullSessionSyncTimer);
     // Hat sich in einem anderen Tab schon ein anderes Konto angemeldet, gehören die Daten ihm.
     if (isOwner) this.removeLocalData();
   }
@@ -845,9 +847,9 @@ class SipRealtimeService {
     }
   }
 
-  public setAppState(payload: any, forceOverwrite = false) {
+  public setAppState(payload: SipSession | null | undefined, forceOverwrite = false) {
     if (!payload) return;
-    this.applyCloudSession(payload as SipSession, forceOverwrite);
+    this.applyCloudSession(payload, forceOverwrite);
   }
 
   public init(settings: AppSettings) {
@@ -983,11 +985,11 @@ class SipRealtimeService {
   private async tryParticipantAction(action: ParticipantAction): Promise<void> {
     try {
       await this.sendParticipantAction(action);
-    } catch (err: any) {
+    } catch (err) {
       this.triggerNotification({
         id: `action_failed_${Date.now()}`,
         title: 'Nicht gespeichert',
-        message: err.message,
+        message: err instanceof Error ? err.message : String(err),
         type: 'system',
         timestamp: new Date().toISOString(),
       });
@@ -1047,8 +1049,8 @@ class SipRealtimeService {
       });
 
       const items = listRes?.items || [];
-      const liveMeta = items.find((item: any) => item.id === SIP_LIVE_ROW_ID);
-      const sessionMeta = items.find((item: any) => item.id === SIP_DB_ROW_ID);
+      const liveMeta = items.find((item) => item.id === SIP_LIVE_ROW_ID);
+      const sessionMeta = items.find((item) => item.id === SIP_DB_ROW_ID);
 
       // 1. Prüfe schnelles Live-Overlay (siplivestate000, ~25 KB) -> Echtzeit-Plenum-Updates in ~300ms
       if (
@@ -1060,10 +1062,12 @@ class SipRealtimeService {
         Date.now() - this.lastLocalMutationAt >= 1500
       ) {
         try {
-          const liveRecord: any = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_LIVE_ROW_ID, {
-            requestKey: null,
-            query: { _t: Date.now() },
-          });
+          const liveRecord = await pb
+            .collection(SIP_DATABASE_TABLE)
+            .getOne<SipStateRecord<SipLiveStateOverlay>>(SIP_LIVE_ROW_ID, {
+              requestKey: null,
+              query: { _t: Date.now() },
+            });
           if (liveRecord && liveRecord.payload) {
             this.applyLiveOverlay(
               liveRecord.payload as SipLiveStateOverlay,
@@ -1109,7 +1113,7 @@ class SipRealtimeService {
     }
 
     try {
-      const handleRealtimeRecord = (e: any) => {
+      const handleRealtimeRecord = (e: RecordSubscription<SipStateRecord>) => {
         if (!e || e.action === 'delete') return;
         const record = e.record;
         if (!record) return;
@@ -1201,7 +1205,7 @@ class SipRealtimeService {
 
     try {
       this.storeLocal(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
-    } catch (err: any) {
+    } catch {
       try {
         localStorage.removeItem('sip_archived_sessions_v1');
         this.storeLocal(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
@@ -1270,9 +1274,8 @@ class SipRealtimeService {
     if (this.localChannel) {
       try {
         this.localChannel.postMessage(msg);
-      } catch (err: any) {
-        const errorMsg = err.message || 'Unknown error';
-        void errorMsg;
+      } catch {
+        // Andere Tabs bekommen die Änderung dann über den Server
       }
     }
   }
@@ -2743,10 +2746,12 @@ class SipRealtimeService {
 
     // 1. Lade zuerst das kompakte Live-Overlay (siplivestate000, ~25 KB -> dauert nur ~300ms!)
     try {
-      const liveRecord: any = await pb.collection(SIP_DATABASE_TABLE).getOne(SIP_LIVE_ROW_ID, {
-        requestKey: null,
-        query: { _t: Date.now() },
-      });
+      const liveRecord = await pb
+        .collection(SIP_DATABASE_TABLE)
+        .getOne<SipStateRecord<SipLiveStateOverlay>>(SIP_LIVE_ROW_ID, {
+          requestKey: null,
+          query: { _t: Date.now() },
+        });
       if (
         liveRecord &&
         liveRecord.payload &&
@@ -2762,15 +2767,17 @@ class SipRealtimeService {
 
     // 2. Lade anschließend die vollständige Session (currentsession0)
     const rowId = SIP_DB_ROW_ID;
-    let rawRecord: any = null;
-    let readError: any = null;
+    let rawRecord: SipStateRecord<SipSession> | null = null;
+    let readError: unknown = null;
 
     try {
-      rawRecord = await pb.collection(SIP_DATABASE_TABLE).getOne(rowId, {
-        requestKey: null,
-        query: { _t: Date.now() },
-      });
-    } catch (err: any) {
+      rawRecord = await pb
+        .collection(SIP_DATABASE_TABLE)
+        .getOne<SipStateRecord<SipSession>>(rowId, {
+          requestKey: null,
+          query: { _t: Date.now() },
+        });
+    } catch (err) {
       readError = err;
     } finally {
       this.isFetchingSession = false;
@@ -2787,7 +2794,7 @@ class SipRealtimeService {
     }
 
     if (!readError && rawRecord) {
-      const record = rawRecord as unknown as SipStateRecord;
+      const record = rawRecord;
       if (record.updated) {
         this.lastKnownSessionServerUpdated = record.updated;
       }
@@ -2831,26 +2838,25 @@ class SipRealtimeService {
       return null;
     }
 
-    const status = readError ? readError.status : 0;
-    if (status === 404) {
+    if (errorStatus(readError) === 404) {
       const createObj = {
         id: rowId,
         payload: DEFAULT_SIP_SESSION,
       };
 
-      let createdRaw: any = null;
-      let createError: any = null;
+      let createdRaw: SipStateRecord<SipSession> | null = null;
+      let createError: unknown = null;
 
       try {
-        createdRaw = await pb.collection(SIP_DATABASE_TABLE).create(createObj, {
-          requestKey: null,
-        });
-      } catch (err: any) {
+        createdRaw = await pb
+          .collection(SIP_DATABASE_TABLE)
+          .create<SipStateRecord<SipSession>>(createObj, { requestKey: null });
+      } catch (err) {
         createError = err;
       }
 
       if (!createError && createdRaw) {
-        const createdRecord = createdRaw as unknown as SipStateRecord;
+        const createdRecord = createdRaw;
         if (createdRecord.updated) {
           this.lastKnownSessionServerUpdated = createdRecord.updated;
         }
@@ -2881,7 +2887,7 @@ class SipRealtimeService {
   private stripRedundantTextFromSession(session: SipSession): SipSession {
     return {
       ...session,
-      antraege: (session.antraege || []).map((a: any) => {
+      antraege: (session.antraege || []).map((a: SipAntrag & { text?: string }) => {
         if (a && a.text && a.text === a.content) {
           const { text, ...rest } = a;
           return rest as SipAntrag;
@@ -2954,10 +2960,10 @@ class SipRealtimeService {
         lostClaims,
         baseUpdated,
       };
-    } catch (err: any) {
+    } catch (err) {
       // Nur wenn der Datensatz fehlt, gibt es nichts zusammenzuführen. Bei anderen Fehlern nicht
       // blind überschreiben, sondern später erneut versuchen.
-      if (err?.status === 404) return unchanged;
+      if (errorStatus(err) === 404) return unchanged;
       throw err;
     }
   }
@@ -3080,7 +3086,7 @@ class SipRealtimeService {
   }
 
   /** Die Änderung bleibt als „ausstehend“ gespeichert, pollCloudChanges versucht es erneut. */
-  private handleLiveSyncFailure(err: any) {
+  private handleLiveSyncFailure(err: unknown) {
     this.pendingLiveOverlay = null;
     this.liveSyncFailures++;
     const delay = Math.min(30000, 2000 * 2 ** (this.liveSyncFailures - 1));
@@ -3156,7 +3162,7 @@ class SipRealtimeService {
       payload: optimizedSession,
     };
 
-    let updateError: any = null;
+    let updateError: unknown = null;
     const changeCount = this.fullChangeCount;
     const hadFullChanges = this.hasUnsavedFullChanges();
     let baseUpdated = this.lastKnownSessionServerUpdated;
@@ -3178,10 +3184,10 @@ class SipRealtimeService {
           this.lastKnownSessionServerUpdated = updated.updated;
         }
         this.savedFullChangeCount = Math.max(this.savedFullChangeCount, changeCount);
-      } catch (err: any) {
+      } catch (err) {
         updateError = err;
       }
-      if (updateError?.status !== 409) break;
+      if (errorStatus(updateError) !== 409) break;
 
       // Ein anderes Gerät hat die große Sitzung inzwischen gespeichert. Klicks stehen schon im
       // Live-Overlay. Nur eigene Importe oder eine neue Sitzung müssen noch gespeichert werden.
@@ -3193,8 +3199,7 @@ class SipRealtimeService {
       return;
     }
 
-    const status = updateError ? updateError.status : 0;
-    if (status === 404) {
+    if (errorStatus(updateError) === 404) {
       const createObj = {
         id: rowId,
         payload: optimizedSession,
@@ -3208,7 +3213,7 @@ class SipRealtimeService {
         if (created && created.updated) {
           this.lastKnownSessionServerUpdated = created.updated;
         }
-      } catch (createErr: any) {
+      } catch (createErr) {
         console.warn('Could not create SiP session in PocketBase:', createErr);
       }
       return;

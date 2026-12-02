@@ -30,98 +30,75 @@ export const SIP_DATABASE_TABLE = 'sip_state';
 /** Siehe server/pb_hooks/sip_save_check.pb.js */
 export const SIP_BASE_HEADER = 'X-SiP-Base';
 
-/**
- * Universelle Get-or-Create Abfrage für SiP-Datensätze aus der PocketBase-Collection sip_state.
- * Sequenzielle Logik ohne verschachtelte try-catch-Blöcke.
- */
+/** Fehler von PocketBase oder vom Netz. `status` ist 0, wenn der Server nicht erreichbar war. */
+export interface SyncError {
+  status?: number;
+  message?: string;
+}
+
+/** Ein Feld aus der Fehlerantwort des Servers, zum Beispiel `sip2fa` */
+export function responseField(err: unknown, key: string): unknown {
+  const response = (err as { response?: Record<string, unknown> } | null)?.response;
+  return response?.[key];
+}
+
+/** HTTP-Status eines Fehlers, 0 ohne Antwort vom Server */
+export function errorStatus(err: unknown): number {
+  const status = (err as SyncError | null)?.status;
+  return typeof status === 'number' ? status : 0;
+}
+
+/** Liest einen Datensatz aus `sip_state`. Fehlt er, wird er leer angelegt. */
 export async function querySipRow(
-  rowIdOrClient: any,
-  maybeRowId?: string,
-): Promise<{ data: SipStateRecord | null; error: any | null; tableUsed: string }> {
-  const rowId = typeof rowIdOrClient === 'string' ? rowIdOrClient : maybeRowId || '';
+  rowId: string,
+): Promise<{ data: SipStateRecord | null; error: unknown; tableUsed: string }> {
   if (!rowId) {
-    const emptyErr = new Error('Keine rowId übergeben');
-    return { data: null, error: emptyErr, tableUsed: SIP_DATABASE_TABLE };
+    return { data: null, error: new Error('Keine rowId übergeben'), tableUsed: SIP_DATABASE_TABLE };
   }
 
-  let rawRecord: any = null;
-  let readError: any = null;
-
   try {
-    rawRecord = await pb.collection(SIP_DATABASE_TABLE).getOne(rowId, {
+    const record = await pb.collection(SIP_DATABASE_TABLE).getOne<SipStateRecord>(rowId, {
       requestKey: null,
       query: { _t: Date.now() },
     });
-  } catch (err: any) {
-    readError = err;
-  }
-
-  if (!readError && rawRecord) {
-    const record = rawRecord as unknown as SipStateRecord;
     return { data: record, error: null, tableUsed: SIP_DATABASE_TABLE };
+  } catch (readError) {
+    if (errorStatus(readError) !== 404) {
+      console.error(`[PocketBase Sync] Fehler beim Laden von Datensatz "${rowId}":`, readError);
+      return { data: null, error: readError, tableUsed: SIP_DATABASE_TABLE };
+    }
   }
 
-  const status = readError ? readError.status : 0;
-  if (status === 404) {
-    const emptyPayload = {};
-    const createObj = {
-      id: rowId,
-      payload: emptyPayload,
-    };
-
-    let createdRaw: any = null;
-    let createError: any = null;
-
-    try {
-      createdRaw = await pb.collection(SIP_DATABASE_TABLE).create(createObj, {
-        requestKey: null,
-      });
-    } catch (err: any) {
-      createError = err;
-      console.error(`[PocketBase Sync] Fehler beim Erstellen von Datensatz "${rowId}":`, err);
-    }
-
-    if (!createError && createdRaw) {
-      const createdRecord = createdRaw as unknown as SipStateRecord;
-      return { data: createdRecord, error: null, tableUsed: SIP_DATABASE_TABLE };
-    }
-
+  try {
+    const created = await pb
+      .collection(SIP_DATABASE_TABLE)
+      .create<SipStateRecord>({ id: rowId, payload: {} }, { requestKey: null });
+    return { data: created, error: null, tableUsed: SIP_DATABASE_TABLE };
+  } catch (createError) {
+    console.error(`[PocketBase Sync] Fehler beim Erstellen von Datensatz "${rowId}":`, createError);
     return { data: null, error: createError, tableUsed: SIP_DATABASE_TABLE };
   }
+}
 
-  if (readError) {
-    console.error(`[PocketBase Sync] Fehler beim Laden von Datensatz "${rowId}":`, readError);
-  }
-
-  return { data: null, error: readError, tableUsed: SIP_DATABASE_TABLE };
+export interface SipRowUpdate {
+  id: string;
+  payload: unknown;
+  /** Serverstand (`updated`), auf dem die Änderung beruht */
+  baseUpdated?: string;
 }
 
 /**
- * Universelles Upsert für SiP-Datensätze in die PocketBase-Collection sip_state.
- * Sequenzielle Logik ohne verschachtelte try-catch-Blöcke.
+ * Speichert einen Datensatz in `sip_state` und legt ihn an, falls er fehlt. Kleine Datensätze gehen mit
+ * `keepalive`, damit ein Neuladen der Seite das Speichern nicht abbricht.
  */
-export async function upsertSipRow(
-  rowOrClient: any,
-  maybeRow?: {
-    id: string;
-    payload: any;
-    baseUpdated?: string;
-  },
-): Promise<{
+export async function upsertSipRow(row: SipRowUpdate): Promise<{
   success: boolean;
   /** Ein anderes Gerät hat inzwischen gespeichert: neu laden, zusammenführen, erneut versuchen */
   conflict?: boolean;
-  data?: any;
-  error?: any;
+  data?: SipStateRecord;
+  error?: unknown;
   tableUsed: string;
 }> {
-  const row = (maybeRow || rowOrClient) as {
-    id: string;
-    payload: any;
-    /** Serverstand (`updated`), auf dem die Änderung beruht */
-    baseUpdated?: string;
-  };
-
   if (!row || !row.id) {
     const invalidErr = new Error('Ungültiger Datensatz für Upsert');
     console.error('[PocketBase Sync] Upsert fehlgeschlagen:', invalidErr);
@@ -129,12 +106,7 @@ export async function upsertSipRow(
   }
 
   const rowId = row.id;
-  const actualPayload = row.payload !== undefined ? row.payload : {};
-  const recordData = {
-    id: rowId,
-    payload: actualPayload,
-  };
-
+  const recordData = { id: rowId, payload: row.payload !== undefined ? row.payload : {} };
   const baseHeaders: Record<string, string> = row.baseUpdated
     ? { [SIP_BASE_HEADER]: row.baseUpdated }
     : {};
@@ -142,12 +114,11 @@ export async function upsertSipRow(
   let bodyStr = '';
   try {
     bodyStr = JSON.stringify(recordData);
-  } catch (e) {
+  } catch {
     bodyStr = '';
   }
 
-  // Für kleine bis mittlere Payloads (< 60 KB, z.B. siplivestate000)
-  // nutzen wir fetch mit keepalive: true, damit ein Seiten-Reload (F5) laufende Speicher-Requests NIEMALS abbricht!
+  // Unter 60 KB (zum Beispiel siplivestate000) mit keepalive speichern
   if (bodyStr && bodyStr.length < 60000 && typeof fetch === 'function') {
     // Token mitschicken, damit API-Regeln für angemeldete Konten auch hier greifen
     const headers: Record<string, string> = {
@@ -157,34 +128,24 @@ export async function upsertSipRow(
     if (pb.authStore.isValid) headers.Authorization = pb.authStore.token;
 
     let keepaliveRes: Response | null = null;
-    let keepaliveErr: any = null;
-
     try {
       keepaliveRes = await fetch(
         `${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records/${encodeURIComponent(rowId)}`,
-        {
-          method: 'PATCH',
-          headers,
-          body: bodyStr,
-          keepalive: true,
-        },
+        { method: 'PATCH', headers, body: bodyStr, keepalive: true },
       );
-    } catch (err: any) {
-      keepaliveErr = err;
+    } catch {
+      keepaliveRes = null;
     }
 
-    if (!keepaliveErr && keepaliveRes && keepaliveRes.ok) {
+    if (keepaliveRes?.ok) {
       const updatedRecord = (await keepaliveRes.json()) as SipStateRecord;
       return { success: true, data: updatedRecord, tableUsed: SIP_DATABASE_TABLE };
     }
-
-    if (!keepaliveErr && keepaliveRes && keepaliveRes.status === 409) {
+    if (keepaliveRes?.status === 409) {
       return { success: false, conflict: true, tableUsed: SIP_DATABASE_TABLE };
     }
-
-    if (!keepaliveErr && keepaliveRes && keepaliveRes.status === 404) {
+    if (keepaliveRes?.status === 404) {
       let createRes: Response | null = null;
-      let createKeepaliveErr: any = null;
       try {
         createRes = await fetch(`${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records`, {
           method: 'POST',
@@ -192,70 +153,48 @@ export async function upsertSipRow(
           body: bodyStr,
           keepalive: true,
         });
-      } catch (err: any) {
-        createKeepaliveErr = err;
+      } catch {
+        createRes = null;
       }
-
-      if (!createKeepaliveErr && createRes && createRes.ok) {
+      if (createRes?.ok) {
         const createdRecord = (await createRes.json()) as SipStateRecord;
         return { success: true, data: createdRecord, tableUsed: SIP_DATABASE_TABLE };
       }
     }
   }
 
-  let updatedRaw: any = null;
-  let updateError: any = null;
-
+  let updateError: unknown = null;
   try {
-    updatedRaw = await pb.collection(SIP_DATABASE_TABLE).update(rowId, recordData, {
-      requestKey: null,
-      headers: baseHeaders,
-    });
-  } catch (err: any) {
+    const updated = await pb
+      .collection(SIP_DATABASE_TABLE)
+      .update<SipStateRecord>(rowId, recordData, { requestKey: null, headers: baseHeaders });
+    return { success: true, data: updated, tableUsed: SIP_DATABASE_TABLE };
+  } catch (err) {
     updateError = err;
   }
 
-  if (!updateError && updatedRaw) {
-    const updatedRecord = updatedRaw as unknown as SipStateRecord;
-    return { success: true, data: updatedRecord, tableUsed: SIP_DATABASE_TABLE };
-  }
-
-  const status = updateError ? updateError.status : 0;
+  const status = errorStatus(updateError);
   if (status === 409) {
     return { success: false, conflict: true, tableUsed: SIP_DATABASE_TABLE };
   }
   if (status === 404) {
-    const createObj = {
-      id: rowId,
-      payload: actualPayload,
-    };
-
-    let createdRaw: any = null;
-    let createError: any = null;
-
     try {
-      createdRaw = await pb.collection(SIP_DATABASE_TABLE).create(createObj, {
-        requestKey: null,
-      });
-    } catch (err: any) {
-      createError = err;
-      console.error(`[PocketBase Sync] Fehler beim Neuanlegen von Datensatz "${rowId}":`, err);
+      const created = await pb
+        .collection(SIP_DATABASE_TABLE)
+        .create<SipStateRecord>(recordData, { requestKey: null });
+      return { success: true, data: created, tableUsed: SIP_DATABASE_TABLE };
+    } catch (createError) {
+      console.error(
+        `[PocketBase Sync] Fehler beim Neuanlegen von Datensatz "${rowId}":`,
+        createError,
+      );
+      return { success: false, error: createError, tableUsed: SIP_DATABASE_TABLE };
     }
-
-    if (!createError && createdRaw) {
-      const createdRecord = createdRaw as unknown as SipStateRecord;
-      return { success: true, data: createdRecord, tableUsed: SIP_DATABASE_TABLE };
-    }
-
-    return { success: false, error: createError, tableUsed: SIP_DATABASE_TABLE };
   }
 
-  if (updateError) {
-    console.error(
-      `[PocketBase Sync] Fehler beim Aktualisieren von Datensatz "${rowId}":`,
-      updateError,
-    );
-  }
-
+  console.error(
+    `[PocketBase Sync] Fehler beim Aktualisieren von Datensatz "${rowId}":`,
+    updateError,
+  );
   return { success: false, error: updateError, tableUsed: SIP_DATABASE_TABLE };
 }
