@@ -23,7 +23,6 @@ export const PrepMotionForm: React.FC<PrepMotionFormProps> = ({
   const [author, setAuthor] = useState(existing?.author ?? '');
   const [text, setText] = useState(existing?.text ?? '');
   const [points, setPoints] = useState((existing?.forderungspunkte ?? []).join('\n'));
-  const [begruendung, setBegruendung] = useState(existing?.begruendung ?? '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +43,6 @@ export const PrepMotionForm: React.FC<PrepMotionFormProps> = ({
         author: author.trim(),
         text: text.trim(),
         forderungspunkte: parsePoints(points),
-        begruendung: begruendung.trim(),
         orderIndex: existing?.orderIndex ?? nextOrderIndex,
       });
     } finally {
@@ -112,17 +110,6 @@ export const PrepMotionForm: React.FC<PrepMotionFormProps> = ({
           />
         </Field>
       </div>
-
-      <details className="rounded-lg border border-line p-3" open={Boolean(begruendung)}>
-        <summary className="cursor-pointer text-[15px] text-muted">Begründung (freiwillig)</summary>
-        <textarea
-          id="prep-begruendung"
-          className={`${fieldClass} mt-2 min-h-24`}
-          value={begruendung}
-          onChange={(e) => setBegruendung(e.target.value)}
-          maxLength={10000}
-        />
-      </details>
 
       {error && <Notice tone="no">{error}</Notice>}
 
