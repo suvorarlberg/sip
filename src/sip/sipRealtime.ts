@@ -800,10 +800,7 @@ class SipRealtimeService {
           if (!oldA || oldA.plenumResult !== newA.plenumResult) {
             const decisionNotif: SipNotification = {
               id: `decision_${newA.id}_${newA.plenumResult}`,
-              title:
-                newA.plenumResult === 'ANGENOMMEN'
-                  ? 'Antrag angenommen!'
-                  : 'Antrag abgelehnt',
+              title: newA.plenumResult === 'ANGENOMMEN' ? 'Antrag angenommen!' : 'Antrag abgelehnt',
               message: `Antrag „${newA.title}“ wurde vom Plenum ${newA.plenumResult === 'ANGENOMMEN' ? 'angenommen' : 'abgelehnt'}.`,
               type: newA.plenumResult === 'ANGENOMMEN' ? 'vote' : 'system',
               timestamp: new Date().toISOString(),
@@ -2434,7 +2431,6 @@ class SipRealtimeService {
         ? [...hauptantraege, ...nebenantraege]
         : [...this.currentSession.antraege, ...normalizedInput];
 
-
     const ts = this.nextTimestamp();
     this.currentSession = {
       ...this.currentSession,
@@ -2507,7 +2503,6 @@ class SipRealtimeService {
       hauptantraege.length > 0
         ? [...hauptantraege, ...nebenantraege]
         : [...normalizedInput, ...this.currentSession.antraege];
-
 
     this.currentSession = {
       ...this.currentSession,
@@ -2928,7 +2923,11 @@ class SipRealtimeService {
       }
 
       const remote = serverRec.payload as SipLiveStateOverlay;
-      if (remote.sessionId && localOverlay.sessionId && remote.sessionId !== localOverlay.sessionId) {
+      if (
+        remote.sessionId &&
+        localOverlay.sessionId &&
+        remote.sessionId !== localOverlay.sessionId
+      ) {
         const base = this.syncedBaseOverlay;
         // Klick, bevor die Sitzung geladen war: Der leere Startzustand darf sie nie überschreiben.
         const isEmptyStartState = localOverlay.sessionId === DEFAULT_SIP_SESSION.id;

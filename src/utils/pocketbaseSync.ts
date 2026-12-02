@@ -36,9 +36,9 @@ export const SIP_BASE_HEADER = 'X-SiP-Base';
  */
 export async function querySipRow(
   rowIdOrClient: any,
-  maybeRowId?: string
+  maybeRowId?: string,
 ): Promise<{ data: SipStateRecord | null; error: any | null; tableUsed: string }> {
-  const rowId = typeof rowIdOrClient === 'string' ? rowIdOrClient : (maybeRowId || '');
+  const rowId = typeof rowIdOrClient === 'string' ? rowIdOrClient : maybeRowId || '';
   if (!rowId) {
     const emptyErr = new Error('Keine rowId übergeben');
     return { data: null, error: emptyErr, tableUsed: SIP_DATABASE_TABLE };
@@ -106,7 +106,7 @@ export async function upsertSipRow(
     id: string;
     payload: any;
     baseUpdated?: string;
-  }
+  },
 ): Promise<{
   success: boolean;
   /** Ein anderes Gerät hat inzwischen gespeichert: neu laden, zusammenführen, erneut versuchen */
@@ -167,7 +167,7 @@ export async function upsertSipRow(
           headers,
           body: bodyStr,
           keepalive: true,
-        }
+        },
       );
     } catch (err: any) {
       keepaliveErr = err;
@@ -186,15 +186,12 @@ export async function upsertSipRow(
       let createRes: Response | null = null;
       let createKeepaliveErr: any = null;
       try {
-        createRes = await fetch(
-          `${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records`,
-          {
-            method: 'POST',
-            headers,
-            body: bodyStr,
-            keepalive: true,
-          }
-        );
+        createRes = await fetch(`${POCKETBASE_URL}/api/collections/${SIP_DATABASE_TABLE}/records`, {
+          method: 'POST',
+          headers,
+          body: bodyStr,
+          keepalive: true,
+        });
       } catch (err: any) {
         createKeepaliveErr = err;
       }
@@ -254,7 +251,10 @@ export async function upsertSipRow(
   }
 
   if (updateError) {
-    console.error(`[PocketBase Sync] Fehler beim Aktualisieren von Datensatz "${rowId}":`, updateError);
+    console.error(
+      `[PocketBase Sync] Fehler beim Aktualisieren von Datensatz "${rowId}":`,
+      updateError,
+    );
   }
 
   return { success: false, error: updateError, tableUsed: SIP_DATABASE_TABLE };

@@ -99,7 +99,12 @@ export const Modal: React.FC<ModalProps> = ({
               {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}
             </div>
           </div>
-          <Button variant="quiet" aria-label="Fenster schließen" className="px-2.5" onClick={onClose}>
+          <Button
+            variant="quiet"
+            aria-label="Fenster schließen"
+            className="px-2.5"
+            onClick={onClose}
+          >
             <X className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>

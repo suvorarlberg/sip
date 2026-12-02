@@ -74,7 +74,12 @@ export const TwoFactorQrStep: React.FC<QrStepProps> = ({
         <button type="submit" disabled={busy || !code.trim()} className={twoFactorPrimaryClass}>
           Gerät bestätigen
         </button>
-        <button type="button" disabled={busy} className={twoFactorSecondaryClass} onClick={onCancel}>
+        <button
+          type="button"
+          disabled={busy}
+          className={twoFactorSecondaryClass}
+          onClick={onCancel}
+        >
           Abbrechen
         </button>
       </div>

@@ -168,7 +168,11 @@ export const NewAntragModal: React.FC<NewAntragModalProps> = ({
         <div className="flex flex-wrap justify-end gap-2">
           <Button onClick={onClose}>Abbrechen</Button>
           <Button type="submit" variant="primary" isLoading={isSaving}>
-            {isSaving ? 'Wird gespeichert …' : isStrategieLeader ? 'Antrag speichern' : 'Einreichen'}
+            {isSaving
+              ? 'Wird gespeichert …'
+              : isStrategieLeader
+                ? 'Antrag speichern'
+                : 'Einreichen'}
           </Button>
         </div>
       </form>

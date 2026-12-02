@@ -8,7 +8,9 @@ export const SIP_ARCHIVE_STORAGE_KEY = 'sip_archived_sessions_v1';
 /**
  * Lädt alle archivierten SiP-Sitzungen (PocketBase mit Fallback auf LocalStorage)
  */
-export async function fetchArchivedSessions(_settings?: AppSettings): Promise<SipArchivedSession[]> {
+export async function fetchArchivedSessions(
+  _settings?: AppSettings,
+): Promise<SipArchivedSession[]> {
   const res = await querySipRow(SIP_ARCHIVE_ROW_ID);
   const data = res ? res.data : null;
   const error = res ? res.error : null;
@@ -74,7 +76,7 @@ async function updateArchives(
 export async function archiveCurrentSession(
   session: SipSession,
   archivedBy: string,
-  _settings?: AppSettings
+  _settings?: AppSettings,
 ): Promise<SipArchivedSession[]> {
   const newArchiveEntry: SipArchivedSession = {
     id: `archive_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -94,7 +96,7 @@ export async function archiveCurrentSession(
  */
 export async function deleteArchivedSession(
   archiveId: string,
-  _settings?: AppSettings
+  _settings?: AppSettings,
 ): Promise<SipArchivedSession[]> {
   return updateArchives((archives) => archives.filter((a) => a.id !== archiveId));
 }

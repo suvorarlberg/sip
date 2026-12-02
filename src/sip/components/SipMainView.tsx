@@ -327,7 +327,6 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
   const canSubmitAntrag = activeRole === 'gast' || canEditTab('antraege');
   const canSubmitMainMotion = activeRole !== 'gast';
 
-
   useEffect(() => {
     if (canSeeTab(currentSubTab)) return;
 
@@ -942,79 +941,79 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
               </>
             }
           >
-              <div className="space-y-2">
-                {draftSubAntragOrder.map((antragId, index) => {
-                  const antrag = activeSubAntraege.find((item) => item.id === antragId);
-                  if (!antrag) return null;
+            <div className="space-y-2">
+              {draftSubAntragOrder.map((antragId, index) => {
+                const antrag = activeSubAntraege.find((item) => item.id === antragId);
+                if (!antrag) return null;
 
-                  return (
-                    <div
-                      key={antrag.id}
-                      ref={(element) => {
-                        if (element) orderItemRefs.current.set(antrag.id, element);
-                        else orderItemRefs.current.delete(antrag.id);
-                      }}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = 'move';
-                        event.dataTransfer.setData('text/plain', antrag.id);
-                        setDraggedSubAntragId(antrag.id);
-                      }}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = 'move';
+                return (
+                  <div
+                    key={antrag.id}
+                    ref={(element) => {
+                      if (element) orderItemRefs.current.set(antrag.id, element);
+                      else orderItemRefs.current.delete(antrag.id);
+                    }}
+                    draggable
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = 'move';
+                      event.dataTransfer.setData('text/plain', antrag.id);
+                      setDraggedSubAntragId(antrag.id);
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
 
-                        const sourceId =
-                          draggedSubAntragId || event.dataTransfer.getData('text/plain');
-                        if (!sourceId || sourceId === antrag.id) return;
+                      const sourceId =
+                        draggedSubAntragId || event.dataTransfer.getData('text/plain');
+                      if (!sourceId || sourceId === antrag.id) return;
 
-                        const rect = event.currentTarget.getBoundingClientRect();
-                        const after = event.clientY > rect.top + rect.height / 2;
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      const after = event.clientY > rect.top + rect.height / 2;
 
-                        setDropTarget({ id: antrag.id, after });
-                        moveSubAntragInDraft(sourceId, antrag.id, after);
-                      }}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        setDraggedSubAntragId(null);
-                        setDropTarget(null);
-                      }}
-                      onDragEnd={() => {
-                        setDraggedSubAntragId(null);
-                        setDropTarget(null);
-                      }}
-                      className={`relative flex cursor-grab items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2 text-fg active:cursor-grabbing ${
-                        draggedSubAntragId === antrag.id ? 'opacity-40' : ''
-                      } ${
-                        dropTarget?.id === antrag.id
-                          ? dropTarget.after
-                            ? 'border-b-2 border-b-accent-500'
-                            : 'border-t-2 border-t-accent-500'
-                          : ''
-                      }`}
-                    >
-                      <MotionTypeTag type={antrag.type} />
-                      <span className="min-w-0 flex-1 wrap-anywhere">
-                        {cleanSubMotionTitle(antrag.title)}
-                      </span>
-                      {([-1, 1] as const).map((step) => {
-                        const neighbour = draftSubAntragOrder[index + step];
-                        return (
-                          <Button
-                            key={step}
-                            className="w-11 shrink-0 px-0"
-                            disabled={!neighbour}
-                            aria-label={`${cleanSubMotionTitle(antrag.title)} nach ${step < 0 ? 'oben' : 'unten'}`}
-                            onClick={() => moveSubAntragInDraft(antrag.id, neighbour, step > 0)}
-                          >
-                            {step < 0 ? '↑' : '↓'}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-              </div>
+                      setDropTarget({ id: antrag.id, after });
+                      moveSubAntragInDraft(sourceId, antrag.id, after);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDraggedSubAntragId(null);
+                      setDropTarget(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedSubAntragId(null);
+                      setDropTarget(null);
+                    }}
+                    className={`relative flex cursor-grab items-center gap-2.5 rounded-lg border border-line bg-page px-3 py-2 text-fg active:cursor-grabbing ${
+                      draggedSubAntragId === antrag.id ? 'opacity-40' : ''
+                    } ${
+                      dropTarget?.id === antrag.id
+                        ? dropTarget.after
+                          ? 'border-b-2 border-b-accent-500'
+                          : 'border-t-2 border-t-accent-500'
+                        : ''
+                    }`}
+                  >
+                    <MotionTypeTag type={antrag.type} />
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {cleanSubMotionTitle(antrag.title)}
+                    </span>
+                    {([-1, 1] as const).map((step) => {
+                      const neighbour = draftSubAntragOrder[index + step];
+                      return (
+                        <Button
+                          key={step}
+                          className="w-11 shrink-0 px-0"
+                          disabled={!neighbour}
+                          aria-label={`${cleanSubMotionTitle(antrag.title)} nach ${step < 0 ? 'oben' : 'unten'}`}
+                          onClick={() => moveSubAntragInDraft(antrag.id, neighbour, step > 0)}
+                        >
+                          {step < 0 ? '↑' : '↓'}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
           </Modal>
         )}
 
@@ -1043,201 +1042,201 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         />
 
         <div className="px-4 py-5 sm:px-5">
-            {currentSubTab === 'antraege' && canSeeTab('antraege') && (
-              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
-                {/* Bleibt ab Laptop-Breite beim Scrollen stehen. Ist der Block höher als der Bildschirm, scrollt er selbst.
+          {currentSubTab === 'antraege' && canSeeTab('antraege') && (
+            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.2fr)]">
+              {/* Bleibt ab Laptop-Breite beim Scrollen stehen. Ist der Block höher als der Bildschirm, scrollt er selbst.
                     Der kleine Innenabstand lässt Platz für den Rahmen beim Bedienen mit der Tastatur. */}
-                <div className="flex min-w-0 flex-col gap-4 lg:-m-1 lg:p-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-                  <VoteRecommendationPanel
-                    recommendation={effectiveRecommendation}
-                    canEdit={isStrategyView}
-                    onUpdate={handleVoteRecommendationUpdate}
+              <div className="flex min-w-0 flex-col gap-4 lg:-m-1 lg:p-1 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
+                <VoteRecommendationPanel
+                  recommendation={effectiveRecommendation}
+                  canEdit={isStrategyView}
+                  onUpdate={handleVoteRecommendationUpdate}
+                />
+                {activeAntrag ? (
+                  <ActiveMotionPanel
+                    key={activeAntrag.id}
+                    motion={activeAntrag}
+                    closesIn={getClosesIn(activeAntrag)}
+                    leader={
+                      isStrategyView
+                        ? {
+                            openCount: unfinishedSubAntraege.length,
+                            onDecide: handleDecideAntrag,
+                            onUndo: handleUndoDecision,
+                            onClose: handleClearActiveAntrag,
+                          }
+                        : undefined
+                    }
                   />
-                  {activeAntrag ? (
-                    <ActiveMotionPanel
-                      key={activeAntrag.id}
-                      motion={activeAntrag}
-                      closesIn={getClosesIn(activeAntrag)}
-                      leader={
-                        isStrategyView
-                          ? {
-                              openCount: unfinishedSubAntraege.length,
-                              onDecide: handleDecideAntrag,
-                              onUndo: handleUndoDecision,
-                              onClose: handleClearActiveAntrag,
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <section className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-4 sm:p-[18px]">
-                      <h1 className="text-[21px] font-bold">Gerade ist kein Antrag aufgerufen</h1>
-                      <p className="text-muted">
-                        {isStrategyView
-                          ? 'Ruf den nächsten Hauptantrag aus der Liste auf.'
-                          : 'Sobald die Strategieführung einen Antrag aufruft, erscheint er hier.'}
-                      </p>
-                    </section>
-                  )}
-                  {isStrategyView && canEditTab('antraege') && (
-                    <Button
-                      className="min-h-12"
-                      onClick={() => {
-                        setEditingDirectMessageDraft(null);
-                        setShowDirectMessageModal(true);
-                      }}
-                    >
-                      <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
-                    </Button>
-                  )}
-                </div>
+                ) : (
+                  <section className="flex flex-col gap-2 rounded-lg border border-line bg-panel p-4 sm:p-[18px]">
+                    <h1 className="text-[21px] font-bold">Gerade ist kein Antrag aufgerufen</h1>
+                    <p className="text-muted">
+                      {isStrategyView
+                        ? 'Ruf den nächsten Hauptantrag aus der Liste auf.'
+                        : 'Sobald die Strategieführung einen Antrag aufruft, erscheint er hier.'}
+                    </p>
+                  </section>
+                )}
+                {isStrategyView && canEditTab('antraege') && (
+                  <Button
+                    className="min-h-12"
+                    onClick={() => {
+                      setEditingDirectMessageDraft(null);
+                      setShowDirectMessageModal(true);
+                    }}
+                  >
+                    <Megaphone className="h-4 w-4" aria-hidden="true" /> Nachricht schreiben
+                  </Button>
+                )}
+              </div>
 
-                <div className="flex min-w-0 flex-col gap-8">
-                  {activeAntrag ? (
-                    <SubMotionSection
-                      key={`${activeAntrag.id}-${viewMode}`}
-                      motions={activeSubAntraege}
-                      currentUserName={currentUserName}
-                      leader={leaderActions}
-                      canSubmit={canSubmitAntrag}
-                      onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
-                      onSort={
-                        isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
-                          ? openSubAntragOrderModal
-                          : undefined
-                      }
-                      onClaim={handleClaimAntrag}
-                      onUnclaim={handleUnclaimAntrag}
-                      getClosesIn={getClosesIn}
-                    />
-                  ) : (
-                    !isStrategyView && (
-                      <section className="flex flex-col gap-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="text-[21px] font-bold">Eingereichte Anträge</h2>
-                          {canSubmitAntrag && (
-                            <Button variant="primary" onClick={() => openNewAntrag('AAA')}>
-                              Antrag oder WM einreichen
-                            </Button>
-                          )}
-                        </div>
-                        {warteraumAntraege.length === 0 && (
-                          <p className="text-muted">Noch nichts eingereicht.</p>
+              <div className="flex min-w-0 flex-col gap-8">
+                {activeAntrag ? (
+                  <SubMotionSection
+                    key={`${activeAntrag.id}-${viewMode}`}
+                    motions={activeSubAntraege}
+                    currentUserName={currentUserName}
+                    leader={leaderActions}
+                    canSubmit={canSubmitAntrag}
+                    onNewMotion={() => openNewAntrag('AAA', activeAntrag)}
+                    onSort={
+                      isStrategyView && canEditTab('antraege') && activeSubAntraege.length > 1
+                        ? openSubAntragOrderModal
+                        : undefined
+                    }
+                    onClaim={handleClaimAntrag}
+                    onUnclaim={handleUnclaimAntrag}
+                    getClosesIn={getClosesIn}
+                  />
+                ) : (
+                  !isStrategyView && (
+                    <section className="flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-[21px] font-bold">Eingereichte Anträge</h2>
+                        {canSubmitAntrag && (
+                          <Button variant="primary" onClick={() => openNewAntrag('AAA')}>
+                            Antrag oder WM einreichen
+                          </Button>
                         )}
-                        {warteraumAntraege.map((antrag) => (
-                          <AntragCard
-                            key={antrag.id}
-                            antrag={antrag}
-                            currentUserName={currentUserName}
-                            onClaim={handleClaimAntrag}
-                            onUnclaim={handleUnclaimAntrag}
-                          />
-                        ))}
-                      </section>
-                    )
-                  )}
-
-                  {leaderActions && unassignedAntraege.length > 0 && (
-                    <section className="flex flex-col gap-3" aria-labelledby="unassigned-title">
-                      <h2 id="unassigned-title" className="text-[21px] font-bold">
-                        Ohne Hauptantrag ({unassignedAntraege.length})
-                      </h2>
-                      <p className="text-muted">
-                        {activeAntrag
-                          ? 'Beim Freigeben kommen sie zum gerade aufgerufenen Hauptantrag.'
-                          : 'Ruf zuerst den passenden Hauptantrag auf. Danach kannst du sie freigeben.'}
-                      </p>
-                      {unassignedAntraege.map((antrag) => (
+                      </div>
+                      {warteraumAntraege.length === 0 && (
+                        <p className="text-muted">Noch nichts eingereicht.</p>
+                      )}
+                      {warteraumAntraege.map((antrag) => (
                         <AntragCard
                           key={antrag.id}
                           antrag={antrag}
                           currentUserName={currentUserName}
-                          leader={{
-                            ...leaderActions,
-                            onApprove: activeAntrag ? leaderActions.onApprove : undefined,
-                          }}
                           onClaim={handleClaimAntrag}
                           onUnclaim={handleUnclaimAntrag}
                         />
                       ))}
                     </section>
-                  )}
+                  )
+                )}
 
-                  {isStrategyView && (
-                    <MainMotionSection
-                      motions={hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id)}
-                      hasActiveMotion={Boolean(activeAntrag)}
-                      currentUserName={currentUserName}
-                      leader={leaderActions}
-                      onNewMotion={
-                        canEditTab('antraege') ? () => openNewAntrag('HAUPTANTRAG') : undefined
-                      }
-                      onClaim={handleClaimAntrag}
-                      onUnclaim={handleUnclaimAntrag}
-                    />
-                  )}
-                </div>
+                {leaderActions && unassignedAntraege.length > 0 && (
+                  <section className="flex flex-col gap-3" aria-labelledby="unassigned-title">
+                    <h2 id="unassigned-title" className="text-[21px] font-bold">
+                      Ohne Hauptantrag ({unassignedAntraege.length})
+                    </h2>
+                    <p className="text-muted">
+                      {activeAntrag
+                        ? 'Beim Freigeben kommen sie zum gerade aufgerufenen Hauptantrag.'
+                        : 'Ruf zuerst den passenden Hauptantrag auf. Danach kannst du sie freigeben.'}
+                    </p>
+                    {unassignedAntraege.map((antrag) => (
+                      <AntragCard
+                        key={antrag.id}
+                        antrag={antrag}
+                        currentUserName={currentUserName}
+                        leader={{
+                          ...leaderActions,
+                          onApprove: activeAntrag ? leaderActions.onApprove : undefined,
+                        }}
+                        onClaim={handleClaimAntrag}
+                        onUnclaim={handleUnclaimAntrag}
+                      />
+                    ))}
+                  </section>
+                )}
+
+                {isStrategyView && (
+                  <MainMotionSection
+                    motions={hauptAntraege.filter((antrag) => antrag.id !== activeAntrag?.id)}
+                    hasActiveMotion={Boolean(activeAntrag)}
+                    currentUserName={currentUserName}
+                    leader={leaderActions}
+                    onNewMotion={
+                      canEditTab('antraege') ? () => openNewAntrag('HAUPTANTRAG') : undefined
+                    }
+                    onClaim={handleClaimAntrag}
+                    onUnclaim={handleUnclaimAntrag}
+                  />
+                )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Subtab: Vergangene Anträge */}
-            {currentSubTab === 'past_antraege' && canSeeTab('past_antraege') && (
-              <PastMotionsTab
-                pastHauptAntraege={pastHauptAntraege}
-                allAntraege={session.antraege}
-                canEditResults={isStrategyView}
-                onSetResult={(id, result) =>
-                  sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
-                }
-                onRestore={handleRestoreHauptAntrag}
-              />
-            )}
+          {/* Subtab: Vergangene Anträge */}
+          {currentSubTab === 'past_antraege' && canSeeTab('past_antraege') && (
+            <PastMotionsTab
+              pastHauptAntraege={pastHauptAntraege}
+              allAntraege={session.antraege}
+              canEditResults={isStrategyView}
+              onSetResult={(id, result) =>
+                sipRealtime.updateOrApproveAntrag(id, { plenumResult: result }, settings)
+              }
+              onRestore={handleRestoreHauptAntrag}
+            />
+          )}
 
-            {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
-            {currentSubTab === 'drive' && canSeeTab('drive') && (
-              <LocalDocumentsTab
-                uploadedDocuments={session.uploadedDocuments || []}
-                isStrictAdmin={isStrictAdmin}
-                onOpenParser={() => setShowParserModal(true)}
-                onUploadGo={uploadGo}
-              />
-            )}
+          {/* Subtab 3: Lokale Unterlagen & Importer (Nur für Admin zugänglich) */}
+          {currentSubTab === 'drive' && canSeeTab('drive') && (
+            <LocalDocumentsTab
+              uploadedDocuments={session.uploadedDocuments || []}
+              isStrictAdmin={isStrictAdmin}
+              onOpenParser={() => setShowParserModal(true)}
+              onUploadGo={uploadGo}
+            />
+          )}
 
-            {/* Subtab: Geschäftsordnung */}
-            {currentSubTab === 'go' && canSeeTab('go') && (
-              <GeschaeftsordnungTab
-                uploadedDocuments={session.uploadedDocuments}
-                onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
-                onUpload={uploadGo}
-              />
-            )}
+          {/* Subtab: Geschäftsordnung */}
+          {currentSubTab === 'go' && canSeeTab('go') && (
+            <GeschaeftsordnungTab
+              uploadedDocuments={session.uploadedDocuments}
+              onReloadDocuments={() => sipRealtime.ensureDocumentsLoaded(session.id, settings)}
+              onUpload={uploadGo}
+            />
+          )}
 
-            {/* Subtab 4: Meme-Feed */}
-            {currentSubTab === 'memes' && canSeeTab('memes') && (
-              <MemeFeedTab
-                memes={session.memes}
-                currentUserName={currentUserName}
-                isStrategieLeader={isStrategieLeader}
-                onAddMeme={handleAddMeme}
-                onReactMeme={handleReactMeme}
-                onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
-              />
-            )}
+          {/* Subtab 4: Meme-Feed */}
+          {currentSubTab === 'memes' && canSeeTab('memes') && (
+            <MemeFeedTab
+              memes={session.memes}
+              currentUserName={currentUserName}
+              isStrategieLeader={isStrategieLeader}
+              onAddMeme={handleAddMeme}
+              onReactMeme={handleReactMeme}
+              onDeleteMeme={(memeId) => sipRealtime.deleteMeme(memeId, settings)}
+            />
+          )}
 
-            {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
-            {currentSubTab === 'archive' && canSeeTab('archive') && (
-              <SipArchiveView
-                currentSession={session}
-                settings={settings}
-                currentUserName={currentUserName}
-                onArchiveAndClearSession={async () => {
-                  await sipRealtime.archiveAndClearCurrentSession(settings);
-                }}
-                onStartNewSession={async (options) => {
-                  await sipRealtime.startNewSession(options, settings);
-                }}
-              />
-            )}
+          {/* Subtab 5: Archiv & Protokolle (nur Strategieführung & Admin) */}
+          {currentSubTab === 'archive' && canSeeTab('archive') && (
+            <SipArchiveView
+              currentSession={session}
+              settings={settings}
+              currentUserName={currentUserName}
+              onArchiveAndClearSession={async () => {
+                await sipRealtime.archiveAndClearCurrentSession(settings);
+              }}
+              onStartNewSession={async (options) => {
+                await sipRealtime.startNewSession(options, settings);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

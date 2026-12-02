@@ -1,10 +1,6 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Gavel, LogOut, Wrench, Loader2, Moon, Sun, Users } from 'lucide-react';
-import {
-  AppSettings,
-  DEFAULT_SIP_SETTINGS,
-  MemberAccount,
-} from './types';
+import { AppSettings, DEFAULT_SIP_SETTINGS, MemberAccount } from './types';
 import suLogo from './assets/su-logo.png';
 import { Button } from './components/ui/Button';
 import { RoleBadge } from './components/ui/RoleBadge';
@@ -271,9 +267,7 @@ export const App: React.FC = () => {
 
   // 1. Vorgeschaltetes Login-Fenster wenn nicht angemeldet
   if (!currentUser) {
-    return (
-      <SipLoginView onLoginSuccess={handleLoginSuccess} />
-    );
+    return <SipLoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
   // 2. Angemeldeter Bereich
@@ -286,7 +280,11 @@ export const App: React.FC = () => {
           aria-label="Schüler:innenparlament, zur Sitzung"
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
         >
-          <img src={suLogo} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1" />
+          <img
+            src={suLogo}
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1"
+          />
           {/* Wird gekürzt statt überdeckt, wenn rechts viele Knöpfe stehen */}
           <span className="hidden min-w-0 truncate text-[17px] leading-tight font-semibold sm:inline">
             Schüler:innenparlament
@@ -296,7 +294,9 @@ export const App: React.FC = () => {
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <span className="flex flex-wrap items-center gap-2">
             {/* Erst am Laptop: Auf dem Tablet reicht die Rolle, sonst wird es zu eng */}
-            <span className="hidden max-w-48 truncate text-[15px] lg:inline">{currentUser.name}</span>
+            <span className="hidden max-w-48 truncate text-[15px] lg:inline">
+              {currentUser.name}
+            </span>
             <RoleBadge role={currentUser.role} />
           </span>
           {maintenance.active && maintenanceBypassed && isAdmin && (
@@ -350,10 +350,7 @@ export const App: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1">
         {backupCodesLeft !== null && backupCodesLeft <= LOW_BACKUP_CODES && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-5"
-          >
+          <div role="alert" className="flex flex-wrap items-center gap-3 px-4 pt-4 sm:px-5">
             <span>
               {backupCodesLeft === 0
                 ? 'Du hast keine 2FA-Notfallcodes mehr.'
@@ -399,7 +396,8 @@ export const App: React.FC = () => {
       {/* Footer */}
       <footer className="py-4 text-center text-sm text-muted border-t border-line flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-3">
         <span>
-          Schüler:innenparlament (SiP) • Angemeldet als <strong className="text-muted font-medium">{currentUser.name}</strong> (
+          Schüler:innenparlament (SiP) • Angemeldet als{' '}
+          <strong className="text-muted font-medium">{currentUser.name}</strong> (
           {currentUser.username})
         </span>
         <span className="hidden sm:inline text-muted">•</span>

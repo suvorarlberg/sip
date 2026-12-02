@@ -84,7 +84,7 @@ export const DirectMessageComposerModal: React.FC<DirectMessageComposerModalProp
   const [title, setTitle] = useState(initialDraft?.title || '');
   const [content, setContent] = useState(initialDraft?.content || '');
   const [priority, setPriority] = useState<DirectMessagePriority>(
-    initialDraft?.priority || 'important'
+    initialDraft?.priority || 'important',
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);

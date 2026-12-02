@@ -7,7 +7,7 @@ export function formatSecretForDisplay(secret: string): string {
 export function getTotpUri(
   secret: string,
   accountName: string = 'Admin',
-  issuer: string = 'SiP Parlament'
+  issuer: string = 'SiP Parlament',
 ): string {
   const cleanSecret = secret.replace(/\s+/g, '').toUpperCase();
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(accountName)}`;

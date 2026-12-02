@@ -13,9 +13,7 @@ const GROUPS = [
 export const AssigneeOptions: React.FC<{ people: MemberAccount[] }> = ({ people }) => (
   <>
     {GROUPS.map(([role, label]) => {
-      const names = [
-        ...new Set(people.filter((p) => p.role === role).map((p) => p.name.trim())),
-      ]
+      const names = [...new Set(people.filter((p) => p.role === role).map((p) => p.name.trim()))]
         .filter(Boolean)
         .sort(comparePeopleByLastName);
       return names.length === 0 ? null : (

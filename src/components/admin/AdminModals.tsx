@@ -62,7 +62,10 @@ export const AdminCreateUserModal: React.FC<AdminCreateUserModalProps> = ({
             <option value="strategie">Strategieführung</option>
           </select>
         </Field>
-        <Field label="Benutzername (freiwillig)" hint="Leer lassen, um ihn automatisch zu erstellen.">
+        <Field
+          label="Benutzername (freiwillig)"
+          hint="Leer lassen, um ihn automatisch zu erstellen."
+        >
           <input
             type="text"
             autoComplete="off"

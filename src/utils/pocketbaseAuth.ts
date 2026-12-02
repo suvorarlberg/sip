@@ -115,7 +115,9 @@ export async function authenticateWithPocketBaseUsers(
     if (reason) return { errorReason: describeTwoFactorError(reason), setupAllowed };
     const status = err?.status ?? 0;
     if (status === 0 || status >= 500) {
-      return { errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.' };
+      return {
+        errorReason: 'Der Server ist gerade nicht erreichbar. Bitte versuche es später erneut.',
+      };
     }
     if (status === 429) {
       return { errorReason: 'Zu viele Anmeldeversuche. Bitte warte kurz und versuche es erneut.' };
@@ -259,7 +261,11 @@ export function startRecovery(rawUser: string, password: string, name: string) {
 
 export function confirmRecovery(rawUser: string, password: string, code: string) {
   const identity = toPocketBaseEmail(rawUser);
-  return sendTwoFactorRequest<{ codes: string[] }>('recovery/confirm', { identity, password, code });
+  return sendTwoFactorRequest<{ codes: string[] }>('recovery/confirm', {
+    identity,
+    password,
+    code,
+  });
 }
 
 /** Muss zu MIN_LENGTH in server/pb_hooks/sip_password_lib.js passen */

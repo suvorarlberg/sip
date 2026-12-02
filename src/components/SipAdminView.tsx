@@ -40,7 +40,8 @@ interface SipAdminViewProps {
 function describeError(err: any): string {
   const status = err?.status ?? 0;
   if (status === 0) return 'Server nicht erreichbar.';
-  if (status === 403 || status === 404) return 'Der Server hat die Änderung nicht erlaubt (API-Regeln prüfen).';
+  if (status === 403 || status === 404)
+    return 'Der Server hat die Änderung nicht erlaubt (API-Regeln prüfen).';
   const details = Object.entries(err?.response?.data ?? {})
     .map(([field, value]: [string, any]) => `${field}: ${value?.message ?? 'ungültig'}`)
     .join(', ');
@@ -169,20 +170,13 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
 
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
-          return (
-            acc.name.toLowerCase().includes(q) ||
-            acc.username.toLowerCase().includes(q)
-          );
+          return acc.name.toLowerCase().includes(q) || acc.username.toLowerCase().includes(q);
         }
         return true;
       })
       .sort((a, b) => {
         if (roleFilter === 'EXPIRED') {
-          const categoryOrder = [
-            'Externe Gäste',
-            'Mitglieder',
-            'Strategieführung',
-          ];
+          const categoryOrder = ['Externe Gäste', 'Mitglieder', 'Strategieführung'];
           const categoryDifference =
             categoryOrder.indexOf(getAccountCategory(a)) -
             categoryOrder.indexOf(getAccountCategory(b));
@@ -338,9 +332,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   }
 
   async function handleSetAllGuestExpiration(value: string | null) {
-    const guestAccounts = memberAccounts.filter(
-      (acc) => acc.isExternal || acc.role === 'gast',
-    );
+    const guestAccounts = memberAccounts.filter((acc) => acc.isExternal || acc.role === 'gast');
 
     const expiresAt = value ? new Date(value).toISOString() : null;
     const ok = await runAccountChange(
@@ -526,7 +518,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
               Mehrere Konten deaktivieren oder reaktivieren
             </summary>
             <div className="flex flex-col gap-4 border-t border-line p-4">
-              <p className="text-muted">Wie lange die Konten gültig sind, ändert sich dabei nicht.</p>
+              <p className="text-muted">
+                Wie lange die Konten gültig sind, ändert sich dabei nicht.
+              </p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Welche Konten?">
                 {(
                   [

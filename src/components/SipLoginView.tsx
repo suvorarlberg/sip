@@ -13,9 +13,7 @@ interface SipLoginViewProps {
   onLoginSuccess: (account: MemberAccount) => void;
 }
 
-export const SipLoginView: React.FC<SipLoginViewProps> = ({
-  onLoginSuccess,
-}) => {
+export const SipLoginView: React.FC<SipLoginViewProps> = ({ onLoginSuccess }) => {
   const [stage, setStage] = useState<
     'credentials' | 'admin_totp' | 'admin_backup_code' | 'recovery' | 'change_password'
   >('credentials');

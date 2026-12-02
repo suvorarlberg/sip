@@ -5,11 +5,13 @@ type Variant = 'primary' | 'secondary' | 'ok' | 'no' | 'quiet';
 
 const VARIANTS: Record<Variant, string> = {
   // Gelb nur für die wichtigste Aktion eines Bereichs
-  primary: 'border-accent-500 bg-accent-500 text-on-accent font-semibold enabled:hover:bg-accent-400',
+  primary:
+    'border-accent-500 bg-accent-500 text-on-accent font-semibold enabled:hover:bg-accent-400',
   secondary: 'border-control bg-transparent text-fg font-medium enabled:hover:bg-raised',
   ok: 'border-ok bg-transparent text-ok font-semibold enabled:hover:bg-ok/10',
   no: 'border-no bg-transparent text-no font-semibold enabled:hover:bg-no/10',
-  quiet: 'border-transparent bg-transparent text-muted font-medium enabled:hover:bg-raised enabled:hover:text-fg',
+  quiet:
+    'border-transparent bg-transparent text-muted font-medium enabled:hover:bg-raised enabled:hover:text-fg',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

@@ -23,7 +23,9 @@ export function generateSipProtocolText(session: SipSession): string {
   const erweiterungsantraege = session.antraege.filter((a) => a.type === 'EA');
   const streichungsantraege = session.antraege.filter((a) => a.type === 'SA');
   const wortmeldungen = session.antraege.filter((a) => a.type === 'WM');
-  const goAntraege = session.antraege.filter((a) => a.type === 'ENDE_DEBATTE' || a.type === 'ENDE_REDNER' || a.type === 'SONSTIGES');
+  const goAntraege = session.antraege.filter(
+    (a) => a.type === 'ENDE_DEBATTE' || a.type === 'ENDE_REDNER' || a.type === 'SONSTIGES',
+  );
   const claimedCount = session.antraege.filter((a) => Boolean(a.claimedBy)).length;
 
   lines.push('--- 1. STATISTISCHE ÜBERSICHT ---');
@@ -35,7 +37,9 @@ export function generateSipProtocolText(session: SipSession): string {
   lines.push(`  - Wortmeldungen (WM): ${wortmeldungen.length}`);
   lines.push(`  - Geschäftsordnungsanträge (GO): ${goAntraege.length}`);
   lines.push(`• Geclaimte Reden im Team: ${claimedCount}`);
-  lines.push(`• Aktuelle Abstimmungsempfehlung: ${session.voteRecommendation?.type || 'KEINE'} ${session.voteRecommendation?.note ? `(${session.voteRecommendation.note})` : ''}\n`);
+  lines.push(
+    `• Aktuelle Abstimmungsempfehlung: ${session.voteRecommendation?.type || 'KEINE'} ${session.voteRecommendation?.note ? `(${session.voteRecommendation.note})` : ''}\n`,
+  );
 
   // 2. CHRONOLOGISCHES ABLAUFPROTOKOLL (Wer hat wann was gemacht)
   lines.push('--- 2. CHRONOLOGISCHES ABLAUFPROTOKOLL (AUDIT TRAIL) ---');
@@ -57,12 +61,16 @@ export function generateSipProtocolText(session: SipSession): string {
   // 3. ANTRAGSVERZEICHNIS MIT DETAILS
   lines.push('--- 3. ANTRAGSVERZEICHNIS & BEHANDLUNG IM DETAIL ---');
   hauptantraege.forEach((ha, idx) => {
-    lines.push(`\n--------------------------------------------------------------------------------`);
+    lines.push(
+      `\n--------------------------------------------------------------------------------`,
+    );
     lines.push(`HAUPTANTRAG ${idx + 1}: ${ha.title}`);
     lines.push(`Antragsteller:in: ${ha.author}`);
     if (ha.lineOrParagraph) lines.push(`Fundstelle: ${ha.lineOrParagraph}`);
     lines.push(`Status: ${ha.status === 'approved' ? 'Freigegeben / Behandelt' : ha.status}`);
-    lines.push(`Redner:in (Claim): ${ha.claimedBy || 'Nicht geclaimt'}${ha.claimedAt ? ` (am ${new Date(ha.claimedAt).toLocaleTimeString('de-AT')})` : ''}`);
+    lines.push(
+      `Redner:in (Claim): ${ha.claimedBy || 'Nicht geclaimt'}${ha.claimedAt ? ` (am ${new Date(ha.claimedAt).toLocaleTimeString('de-AT')})` : ''}`,
+    );
 
     if (ha.forderungspunkte && ha.forderungspunkte.length > 0) {
       lines.push(`\nForderungspunkte (${ha.forderungspunkte.length}):`);
@@ -95,9 +103,13 @@ export function generateSipProtocolText(session: SipSession): string {
   });
 
   // Weitere eingereichte Anträge ohne Eltern-Antrag
-  const standaloneCustom = session.antraege.filter((a) => !a.isPreFab && !a.parentAntragId && a.type !== 'HAUPTANTRAG');
+  const standaloneCustom = session.antraege.filter(
+    (a) => !a.isPreFab && !a.parentAntragId && a.type !== 'HAUPTANTRAG',
+  );
   if (standaloneCustom.length > 0) {
-    lines.push(`\n\n--------------------------------------------------------------------------------`);
+    lines.push(
+      `\n\n--------------------------------------------------------------------------------`,
+    );
     lines.push(`WEITERE AUS DEM PLENUM EINGEREICHTE ANTRÄGE (${standaloneCustom.length}):`);
     standaloneCustom.forEach((ca, idx) => {
       lines.push(`\n(${idx + 1}) [${ca.type}] ${ca.title}`);

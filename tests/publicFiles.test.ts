@@ -24,7 +24,9 @@ describe('Keine internen Daten veröffentlichen', () => {
     const found = listFiles('src')
       .filter((f) => /\.(ts|tsx|css)$/.test(f))
       .filter((f) =>
-        /sha256:[0-9a-f]{64}|drive\.google\.com\/drive\/folders\/[\w-]{15,}/.test(readFileSync(f, 'utf8')),
+        /sha256:[0-9a-f]{64}|drive\.google\.com\/drive\/folders\/[\w-]{15,}/.test(
+          readFileSync(f, 'utf8'),
+        ),
       );
     assert.deepEqual(found, []);
   });

@@ -2,12 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Field, fieldClass, Notice } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
-import {
-  SipArchivedSession,
-  SipSession,
-  SipAntrag,
-  SipUploadedDocument,
-} from '../types';
+import { SipArchivedSession, SipSession, SipAntrag, SipUploadedDocument } from '../types';
 import { AppSettings } from '../../types';
 import {
   fetchArchivedSessions,
@@ -165,9 +160,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       );
     } catch (err) {
       console.error('Fehler beim Archivieren:', err);
-      alert(
-        `Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      alert(`Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -319,7 +312,6 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
           );
         }
       }
-
 
       await onStartNewSession({
         id: newSessionId,
@@ -503,8 +495,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                     });
                     if (wordFiles.length > 0) {
                       setLocalStrategieFiles(wordFiles);
-                      const folder =
-                        files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
+                      const folder = files[0]?.webkitRelativePath?.split('/')[0] || 'Strategie';
                       setLocalStrategieFolderName(folder);
                       setImportResult(null);
                     } else if (files.length > 0) {
@@ -579,24 +570,24 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
             )}
 
             {importResult && !isProcessingFiles && (
-                <StrategyMatchingReviewTable
-                  hauptantraege={pendingHauptantraege}
-                  nebenantraege={pendingNebenantraege}
-                  onChange={({ hauptantraege: nextH, nebenantraege: nextN, finalMotions }) => {
-                    setPendingHauptantraege(nextH);
-                    setPendingNebenantraege(nextN);
-                    setImportResult((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            hauptantraege: nextH,
-                            nebenantraege: nextN,
-                            antraege: finalMotions,
-                          }
-                        : prev,
-                    );
-                  }}
-                />
+              <StrategyMatchingReviewTable
+                hauptantraege={pendingHauptantraege}
+                nebenantraege={pendingNebenantraege}
+                onChange={({ hauptantraege: nextH, nebenantraege: nextN, finalMotions }) => {
+                  setPendingHauptantraege(nextH);
+                  setPendingNebenantraege(nextN);
+                  setImportResult((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          hauptantraege: nextH,
+                          nebenantraege: nextN,
+                          antraege: finalMotions,
+                        }
+                      : prev,
+                  );
+                }}
+              />
             )}
 
             <div className="flex flex-wrap justify-end gap-2">

@@ -179,7 +179,12 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
             {labels[current.type]}
           </button>
           {enabled && (
-            <button type="button" disabled={busy} className={secondaryClass} onClick={() => choose(null)}>
+            <button
+              type="button"
+              disabled={busy}
+              className={secondaryClass}
+              onClick={() => choose(null)}
+            >
               Abbrechen
             </button>
           )}
@@ -270,9 +275,7 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted">
-          Noch {status.codesLeft} von 10 Notfallcodes übrig.
-        </p>
+        <p className="text-sm text-muted">Noch {status.codesLeft} von 10 Notfallcodes übrig.</p>
         {action ? (
           renderForm(action)
         ) : (
@@ -280,7 +283,11 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
             <button type="button" className={primaryClass} onClick={() => choose({ type: 'add' })}>
               Gerät hinzufügen
             </button>
-            <button type="button" className={secondaryClass} onClick={() => choose({ type: 'codes' })}>
+            <button
+              type="button"
+              className={secondaryClass}
+              onClick={() => choose({ type: 'codes' })}
+            >
               Neue Notfallcodes
             </button>
           </div>
@@ -297,8 +304,16 @@ export const AdminSecurityAnd2FASection: React.FC<{ onLogout: () => void }> = ({
           Zwei-Faktor-Anmeldung
         </h2>
         {renderTwoFactor()}
-        {notice && <p role="status" className="text-sm text-ok">{notice}</p>}
-        {error && <p role="alert" className="text-sm text-no">{error}</p>}
+        {notice && (
+          <p role="status" className="text-sm text-ok">
+            {notice}
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-no">
+            {error}
+          </p>
+        )}
       </section>
 
       <section className="bg-panel border border-line rounded-lg p-5 text-fg space-y-2 max-w-xl">

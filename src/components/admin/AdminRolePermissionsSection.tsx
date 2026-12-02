@@ -35,8 +35,7 @@ export const AdminRolePermissionsSection: React.FC<AdminRolePermissionsSectionPr
             <RoleBadge role={role} />
           </h3>
           {tabKeys.map((tab) => {
-            const access =
-              settings.roleTabAccess?.[role]?.[tab] ?? defaultRoleTabAccess[role][tab];
+            const access = settings.roleTabAccess?.[role]?.[tab] ?? defaultRoleTabAccess[role][tab];
             return (
               <div
                 key={tab}

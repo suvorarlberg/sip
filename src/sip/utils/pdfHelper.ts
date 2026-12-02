@@ -68,8 +68,7 @@ export async function extractTextFromPdfArrayBuffer(buffer: ArrayBuffer): Promis
       const [a = 1, b = 0, , d = 1, x = 0] = item.transform ?? [];
       const isHorizontal = Math.abs(b) < 0.01 && a > 0;
       const gap = lastEndX !== null && isHorizontal ? x - lastEndX : null;
-      const isSameWord =
-        gap !== null && Math.abs(gap) <= Math.max(Math.abs(d), 1) * 0.12;
+      const isSameWord = gap !== null && Math.abs(gap) <= Math.max(Math.abs(d), 1) * 0.12;
 
       if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 4) {
         if (!pageText.endsWith('\n')) {

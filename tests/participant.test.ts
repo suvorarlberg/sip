@@ -10,13 +10,24 @@ const START = '2026-01-01T00:00:00.000Z';
 const OWNER = 'sip_data_owner_v1';
 const PENDING = 'sip_pending_session_sync_v1';
 const LEADER_KEYS = [
-  'sip_session_state_v1', 'sip_live_overlay_v1', PENDING, 'sip_live_base_v1',
-  'sip_last_live_server_updated_v1', 'sip_archived_sessions_v1',
+  'sip_session_state_v1',
+  'sip_live_overlay_v1',
+  PENDING,
+  'sip_live_base_v1',
+  'sip_last_live_server_updated_v1',
+  'sip_archived_sessions_v1',
 ];
 const service = sipRealtime as any;
 const motion = (id: string, extra = {}) => ({
-  id, type: 'AAA', title: id, content: 'Text', author: 'Mia', isPreFab: false, createdAt: START,
-  status: 'approved', ...extra,
+  id,
+  type: 'AAA',
+  title: id,
+  content: 'Text',
+  author: 'Mia',
+  isPreFab: false,
+  createdAt: START,
+  status: 'approved',
+  ...extra,
 });
 
 let rows: Record<string, any>;
@@ -32,7 +43,10 @@ function startServer() {
     const id = req.path.split('/sip_public/records/')[1];
     if (id) return { status: 200, body: rows[id] };
     if (req.path === '/api/collections/sip_public/records') {
-      return { status: 200, body: { items: Object.values(rows).map((r) => ({ id: r.id, updated: r.updated })) } };
+      return {
+        status: 200,
+        body: { items: Object.values(rows).map((r) => ({ id: r.id, updated: r.updated })) },
+      };
     }
     return { status: 403, body: { status: 403 } };
   });
@@ -42,10 +56,19 @@ function reset() {
   clearInterval(service.syncInterval);
   clearTimeout(service.fullSessionSyncTimer);
   Object.assign(service, {
-    user: null, access: 'none', isInitialized: false, syncInterval: null, fullSessionSyncTimer: null,
-    currentSession: DEFAULT_SIP_SESSION, latestLiveOverlay: null, syncedBaseOverlay: null,
-    hasLoadedCloudSession: false, participantData: EMPTY_PARTICIPANT_DATA, participantUpdated: {},
-    fullChangeCount: 0, savedFullChangeCount: 0,
+    user: null,
+    access: 'none',
+    isInitialized: false,
+    syncInterval: null,
+    fullSessionSyncTimer: null,
+    currentSession: DEFAULT_SIP_SESSION,
+    latestLiveOverlay: null,
+    syncedBaseOverlay: null,
+    hasLoadedCloudSession: false,
+    participantData: EMPTY_PARTICIPANT_DATA,
+    participantUpdated: {},
+    fullChangeCount: 0,
+    savedFullChangeCount: 0,
   });
 }
 
@@ -63,12 +86,22 @@ describe('Mitglieder und Gäste', () => {
     };
     const row = (id: string, payload: any) => [id, { id, updated: START, payload }];
     rows = Object.fromEntries([
-      row('sippubliccont00', { sessionId: 's1', antraege: [motion('a1', { type: 'HAUPTANTRAG' }), motion('n1')] }),
+      row('sippubliccont00', {
+        sessionId: 's1',
+        antraege: [motion('a1', { type: 'HAUPTANTRAG' }), motion('n1')],
+      }),
       row('sippubliclive00', {
-        sessionId: 's1', title: 'Test', activeAntragId: 'a1',
+        sessionId: 's1',
+        title: 'Test',
+        activeAntragId: 'a1',
         voteRecommendation: DEFAULT_SIP_SESSION.voteRecommendation,
-        motionPatches: { n1: { status: 'approved', claimedBy: 'Max', claimedAt: START, isActive: false } },
-        customAntraege: [], directMessages: [], activeDirectMessage: null, updatedAt: START,
+        motionPatches: {
+          n1: { status: 'approved', claimedBy: 'Max', claimedAt: START, isActive: false },
+        },
+        customAntraege: [],
+        directMessages: [],
+        activeDirectMessage: null,
+        updatedAt: START,
       }),
       row('sippublicmemes0', { sessionId: 's1', memes: [] }),
     ]);
@@ -94,7 +127,8 @@ describe('Mitglieder und Gäste', () => {
     sipRealtime.setUser({ id: 'mia', role: 'mitglied' });
     await service.refreshParticipant();
     rows.sippubliccont00 = {
-      ...rows.sippubliccont00, updated: '2026-01-02',
+      ...rows.sippubliccont00,
+      updated: '2026-01-02',
       payload: { sessionId: 's1', antraege: [motion('a1', { type: 'HAUPTANTRAG' })] },
     };
     await service.refreshParticipant();
@@ -105,7 +139,10 @@ describe('Mitglieder und Gäste', () => {
   it('mischt keine Teile verschiedener Sitzungen', () => {
     const live = { ...rows.sippubliclive00.payload, sessionId: 's2' };
     const result = buildParticipantOverlay({
-      content: rows.sippubliccont00.payload, live, memes: { sessionId: 's1', memes: [{} as any] }, personal,
+      content: rows.sippubliccont00.payload,
+      live,
+      memes: { sessionId: 's1', memes: [{} as any] },
+      personal,
     })!;
     assert.deepEqual(result.antraege, []);
     assert.deepEqual(result.overlay.customAntraege, []);
@@ -133,7 +170,10 @@ describe('Mitglieder und Gäste', () => {
       await service.pollCloudChanges();
       await service.setupPocketBase();
       await service.syncFullSessionRecord(sipRealtime.getSession());
-      assert.deepEqual(requests.filter((r) => /sip_state|sip_documents/.test(r.path)), []);
+      assert.deepEqual(
+        requests.filter((r) => /sip_state|sip_documents/.test(r.path)),
+        [],
+      );
       for (const key of LEADER_KEYS) assert.equal(localStorage.getItem(key), null, key);
     });
   }
@@ -144,7 +184,10 @@ describe('Mitglieder und Gäste', () => {
     await sipRealtime.submitForApproval({ ...motion('x'), author: 'Anderer Name' } as any);
     const sent = requests.filter((r) => r.path === '/api/sip/action').map((r) => r.body);
     assert.deepEqual(sent[0], { type: 'claim', antragId: 'n1' });
-    assert.deepEqual(sent[1], { type: 'submit', antrag: { type: 'AAA', title: 'x', content: 'Text' } });
+    assert.deepEqual(sent[1], {
+      type: 'submit',
+      antrag: { type: 'AAA', title: 'x', content: 'Text' },
+    });
   });
 
   it('meldet Ablehnungen verständlich und bricht das Einreichen ab', async () => {
@@ -158,7 +201,8 @@ describe('Mitglieder und Gäste', () => {
     await assert.rejects(sipRealtime.submitForApproval(motion('x') as any), /zu viele Anträge/);
     action = { status: 500, body: {} };
     await assert.rejects(
-      async () => sipRealtime.addMeme({ author: 'Mia', imageUrl: 'https://x.test/a.png', caption: '' }),
+      async () =>
+        sipRealtime.addMeme({ author: 'Mia', imageUrl: 'https://x.test/a.png', caption: '' }),
       /nicht erreichbar/,
     );
     stop();
@@ -168,10 +212,16 @@ describe('Mitglieder und Gäste', () => {
     for (const role of ['mitglied', 'gast', 'presse', 'strategie']) {
       reset();
       localStorage.setItem(OWNER, 'chef:admin');
-      LEADER_KEYS.forEach((key) => localStorage.setItem(key, JSON.stringify({ geheim: true, antraege: [motion('geheim')], updatedAt: START })));
+      LEADER_KEYS.forEach((key) =>
+        localStorage.setItem(
+          key,
+          JSON.stringify({ geheim: true, antraege: [motion('geheim')], updatedAt: START }),
+        ),
+      );
       assert.equal(sipRealtime.setUser({ id: 'neu', role }), true);
       assert.equal(find('geheim'), undefined);
-      for (const key of LEADER_KEYS) assert.equal(localStorage.getItem(key), null, `${role}: ${key}`);
+      for (const key of LEADER_KEYS)
+        assert.equal(localStorage.getItem(key), null, `${role}: ${key}`);
     }
   });
 
@@ -214,7 +264,11 @@ describe('Mitglieder und Gäste', () => {
     sipRealtime.setUser({ id: 'mia', role: 'mitglied' });
     service.handleIncomingMessage({
       type: 'STATE_SYNC',
-      session: { ...DEFAULT_SIP_SESSION, antraege: [motion('geheim')], updatedAt: '2099-01-01T00:00:00.000Z' },
+      session: {
+        ...DEFAULT_SIP_SESSION,
+        antraege: [motion('geheim')],
+        updatedAt: '2099-01-01T00:00:00.000Z',
+      },
     });
     assert.equal(find('geheim'), undefined);
   });

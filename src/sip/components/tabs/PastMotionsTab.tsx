@@ -17,9 +17,7 @@ const ResultLabel: React.FC<{ result?: Result | null; notCalled?: boolean }> = (
   const isAccepted = result === 'ANGENOMMEN';
   const Icon = isAccepted ? Check : X;
   return (
-    <strong
-      className={`inline-flex items-center gap-1 ${isAccepted ? 'text-ok' : 'text-no'}`}
-    >
+    <strong className={`inline-flex items-center gap-1 ${isAccepted ? 'text-ok' : 'text-no'}`}>
       <Icon className="h-4 w-4" aria-hidden="true" />
       {isAccepted ? 'Angenommen' : 'Abgelehnt'}
     </strong>

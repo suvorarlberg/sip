@@ -102,7 +102,9 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
       setCopiedId(result.account.id);
     } catch {
       setCopiedId(null);
-      alert('Kopieren ist hier nicht möglich. Bitte markiere das Passwort oder speichere die Datei.');
+      alert(
+        'Kopieren ist hier nicht möglich. Bitte markiere das Passwort oder speichere die Datei.',
+      );
     }
   }
 
@@ -179,11 +181,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
                 Fehlgeschlagene noch einmal versuchen
               </button>
             )}
-            <button
-              type="button"
-              className={secondaryClass}
-              onClick={close}
-            >
+            <button type="button" className={secondaryClass} onClick={close}>
               Schließen
             </button>
           </div>
@@ -256,11 +254,7 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
               >
                 Ja, neue Passwörter setzen
               </button>
-              <button
-                type="button"
-                className={secondaryClass}
-                onClick={() => setConfirming(false)}
-              >
+              <button type="button" className={secondaryClass} onClick={() => setConfirming(false)}>
                 Zurück
               </button>
             </div>

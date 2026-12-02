@@ -12,7 +12,11 @@ export function needsDecision(motion: SipAntrag): boolean {
   );
 }
 
-export function matchesFilter(motion: SipAntrag, filter: SubMotionFilter, userName: string): boolean {
+export function matchesFilter(
+  motion: SipAntrag,
+  filter: SubMotionFilter,
+  userName: string,
+): boolean {
   switch (filter) {
     case 'open':
       return needsDecision(motion);

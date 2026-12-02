@@ -43,7 +43,10 @@ function isMotionStartLine(line: string): boolean {
  */
 function findGoAppendixStart(lines: string[], lastAuthorLineIdx: number): number {
   const pages = lines
-    .map((line, start) => ({ start, number: Number(line.match(/^---\s*seite\s*(\d+)\s*---/i)?.[1]) }))
+    .map((line, start) => ({
+      start,
+      number: Number(line.match(/^---\s*seite\s*(\d+)\s*---/i)?.[1]),
+    }))
     .filter((page) => page.number > 0);
   const pageLines = (i: number) => lines.slice(pages[i].start + 1, pages[i + 1]?.start);
   const authorPage = pages.filter((page) => page.start < lastAuthorLineIdx).length - 1;
@@ -51,7 +54,9 @@ function findGoAppendixStart(lines: string[], lastAuthorLineIdx: number): number
 
   const tocEntry = lines
     .slice(0, lastAuthorLineIdx)
-    .find((line) => /^(?:anhang\s*:?\s*)?geschäftsordnung.*\.{3,}[\s.]*\d{1,3}\s*$/i.test(line.trim()));
+    .find((line) =>
+      /^(?:anhang\s*:?\s*)?geschäftsordnung.*\.{3,}[\s.]*\d{1,3}\s*$/i.test(line.trim()),
+    );
   const tocPage = Number(tocEntry?.match(/(\d{1,3})\s*$/)?.[1]);
   // Gedruckte Seitenzahl und PDF-Seite müssen auf der Seite des letzten Antrags übereinstimmen
   const sameNumbering = pageLines(authorPage).some(
@@ -120,9 +125,7 @@ export function parseAntragsmappeText(rawText: string): {
   const rawAllLines = normalizedRaw.split(/\r?\n/);
   let lastAuthorLineIdx = -1;
   for (let i = 0; i < rawAllLines.length; i++) {
-    if (
-      isAuthorLine(rawAllLines[i])
-    ) {
+    if (isAuthorLine(rawAllLines[i])) {
       lastAuthorLineIdx = i;
     }
   }
@@ -170,9 +173,7 @@ export function parseAntragsmappeText(rawText: string): {
 
     const authorIndices: number[] = [];
     for (let i = 0; i < cleanedDocLines.length; i++) {
-      if (
-        isAuthorLine(cleanedDocLines[i])
-      ) {
+      if (isAuthorLine(cleanedDocLines[i])) {
         authorIndices.push(i);
       }
     }
@@ -292,9 +293,8 @@ export function parseAntragsmappeText(rawText: string): {
       titleLines = lines.slice(0, authorLineIndex);
     } else {
       const explicitHeaderIndex = lines.findIndex((l) => /(?:(?:haupt)?antrag|top)\s*\d+/i.test(l));
-      const hIdx = isMotionStartLine(lines[0]) && lines.length > 1
-        ? 1
-        : Math.max(explicitHeaderIndex, 0);
+      const hIdx =
+        isMotionStartLine(lines[0]) && lines.length > 1 ? 1 : Math.max(explicitHeaderIndex, 0);
       titleLines = [lines[hIdx] || fileMetaTitle || lines[0]];
     }
 

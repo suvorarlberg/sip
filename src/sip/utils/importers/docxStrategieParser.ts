@@ -183,8 +183,7 @@ export function parseStrategieSubMotions(rawText: string): {
   let expectingDocFirstHeading = false;
 
   let activeBuffer:
-    | (ExtractedSubMotion & { numSuffix?: string; collectingReasoning?: boolean })
-    | null = null;
+    (ExtractedSubMotion & { numSuffix?: string; collectingReasoning?: boolean }) | null = null;
 
   const flushActiveBuffer = () => {
     if (!activeBuffer) return;

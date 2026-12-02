@@ -193,9 +193,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                 }
               }}
               className={`border-2 border-dashed rounded-lg p-8 text-center transition-all ${
-                isDragging
-                  ? 'border-accent-400 bg-raised'
-                  : 'border-line bg-page hover:border-line'
+                isDragging ? 'border-accent-400 bg-raised' : 'border-line bg-page hover:border-line'
               }`}
             >
               <div className="w-14 h-14 rounded-lg bg-raised border border-control flex items-center justify-center mx-auto mb-3 text-fg">
@@ -240,9 +238,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <GlassCard padding="sm" glow={antragsmappeFile ? 'emerald' : 'none'}>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[17px] font-semibold text-fg">
-                    Antragsmappe
-                  </span>
+                  <span className="text-[17px] font-semibold text-fg">Antragsmappe</span>
                   {antragsmappeFile ? (
                     <Badge variant="emerald">Bereit</Badge>
                   ) : (
@@ -266,9 +262,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <p className="text-sm text-muted py-2">
-                    Nichts ausgewählt.
-                  </p>
+                  <p className="text-sm text-muted py-2">Nichts ausgewählt.</p>
                 )}
               </GlassCard>
 
@@ -307,9 +301,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-muted py-2">
-                    Nichts ausgewählt.
-                  </p>
+                  <p className="text-sm text-muted py-2">Nichts ausgewählt.</p>
                 )}
               </GlassCard>
             </div>
@@ -321,12 +313,7 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
                   Lade die GO mit dem Knopf hier hoch. Sie gehört nicht zum Import, die Anträge
                   ändern sich dadurch nicht.
                 </p>
-                <GoUpload
-                  key={goFile?.name}
-                  hasGo={hasGo}
-                  onUpload={onUploadGo}
-                  file={goFile}
-                />
+                <GoUpload key={goFile?.name} hasGo={hasGo} onUpload={onUploadGo} file={goFile} />
               </GlassCard>
             )}
 
@@ -361,8 +348,8 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
 
         {activeMode === 'local_files' && hasAnalyzed && hauptantraege.length > 0 && (
           <Notice tone="no">
-            Der Import ersetzt alle bisherigen Anträge dieser Sitzung. Auch ihre Claims und Ergebnisse
-            werden gelöscht.
+            Der Import ersetzt alle bisherigen Anträge dieser Sitzung. Auch ihre Claims und
+            Ergebnisse werden gelöscht.
           </Notice>
         )}
 

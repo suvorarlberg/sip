@@ -78,7 +78,9 @@ export function mergeHauptAndNebenantraege(
       ...sub,
       id: parentId ? `${parentId}_sub_${subIdx}` : sub.id || `antrag_sub_${idx + 1}`,
       parentAntragId: parentId,
-      orderIndex: parentId ? parentOrderIndex + subIdx / 1000 : (sub.orderIndex ?? 9999 + idx / 1000),
+      orderIndex: parentId
+        ? parentOrderIndex + subIdx / 1000
+        : (sub.orderIndex ?? 9999 + idx / 1000),
       content: fullText,
       text: fullText,
       lineOrParagraph: sub.lineOrParagraph || parent?.lineOrParagraph,

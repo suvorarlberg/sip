@@ -26,45 +26,47 @@ export function parseAntraegeFromText(rawText: string): ParsedRawAntrag[] {
   let counter = 1;
   let activeBuffer: ParsedRawAntrag | null = null;
 
-  const detectHeaderType = (line: string): { type: AntragType; confidence: 'high' | 'medium' } | null => {
+  const detectHeaderType = (
+    line: string,
+  ): { type: AntragType; confidence: 'high' | 'medium' } | null => {
     const trimmed = line.trim();
     if (!trimmed) return null;
     const lower = trimmed.toLowerCase();
 
-    if (
-      /^(?:ende\s+der\s+debatte|schluss\s+der\s+debatte|debatte\s+beenden)\b/i.test(trimmed)
-    ) {
+    if (/^(?:ende\s+der\s+debatte|schluss\s+der\s+debatte|debatte\s+beenden)\b/i.test(trimmed)) {
       return { type: 'ENDE_DEBATTE', confidence: 'high' };
     }
     if (
-      /^(?:ende\s+der\s+redner|schluss\s+der\s+redner|rednerliste\s+schließen|redner:innenliste)\b/i.test(trimmed)
+      /^(?:ende\s+der\s+redner|schluss\s+der\s+redner|rednerliste\s+schließen|redner:innenliste)\b/i.test(
+        trimmed,
+      )
     ) {
       return { type: 'ENDE_REDNER', confidence: 'high' };
     }
     if (
       /^(?:\d+[\.\)]\s*)?(?:(?:mögliche[rs]?|eventuell(?:er)?|antwort)\s+)?\[?(?:aäa|äa|aä|abänderungsantrag)\s*\d*\]?(?=\s|\(|:|\/|\-|$)/i.test(
-        trimmed
+        trimmed,
       )
     ) {
       return { type: 'AAA', confidence: 'high' };
     }
     if (
       /^(?:\d+[\.\)]\s*)?(?:(?:mögliche[rs]?|eventuell(?:er)?)\s+)?\[?(?:ea|erweiterungsantrag)\s*\d*\]?(?=\s|\(|:|\/|\-|$)/i.test(
-        trimmed
+        trimmed,
       )
     ) {
       return { type: 'EA', confidence: 'high' };
     }
     if (
       /^(?:\d+[\.\)]\s*)?(?:(?:mögliche[rs]?|eventuell(?:er)?)\s+)?\[?(?:sa|streichungsantrag)\s*\d*\]?(?=\s|\(|:|\/|\-|$)/i.test(
-        trimmed
+        trimmed,
       )
     ) {
       return { type: 'SA', confidence: 'high' };
     }
     if (
       /^(?:\d+[\.\)]\s*)?(?:(?:mögliche[rs]?)\s+)?\[?(?:wm|wortmeldung)\s*\d*\]?(?=\s|\(|:|\/|\-|$)/i.test(
-        trimmed
+        trimmed,
       )
     ) {
       return { type: 'WM', confidence: 'high' };
@@ -80,7 +82,7 @@ export function parseAntraegeFromText(rawText: string): ParsedRawAntrag[] {
     const finalText = activeBuffer.text.trim();
     if (finalText.length >= 2) {
       const lineMatch = finalText.match(
-        /(?:(?:zeile|z\.|zeilen|fp|forderungspunkt)\s*\d+(?:\s*-\s*\d+)?|§\s*\d+[a-z]?(?:\s*(?:abs\.|absatz)\s*\d+)?)/i
+        /(?:(?:zeile|z\.|zeilen|fp|forderungspunkt)\s*\d+(?:\s*-\s*\d+)?|§\s*\d+[a-z]?(?:\s*(?:abs\.|absatz)\s*\d+)?)/i,
       );
       if (lineMatch && !activeBuffer.lineOrParagraph) {
         activeBuffer.lineOrParagraph = lineMatch[0];
@@ -133,7 +135,7 @@ export function parseAntraegeFromText(rawText: string): ParsedRawAntrag[] {
  */
 export function convertParsedToSipAntraege(
   parsed: ParsedRawAntrag[],
-  sourceLabel: string = 'Import aus Google Docs'
+  sourceLabel: string = 'Import aus Google Docs',
 ): SipAntrag[] {
   return parsed.map((item) => ({
     id: `antrag_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,

@@ -9,7 +9,11 @@ const localStorageStub = {
 };
 Object.assign(globalThis, {
   localStorage: localStorageStub,
-  window: { addEventListener() {}, location: { href: 'http://localhost/' }, localStorage: localStorageStub },
+  window: {
+    addEventListener() {},
+    location: { href: 'http://localhost/' },
+    localStorage: localStorageStub,
+  },
   // Keine Live-Verbindung im Test
   EventSource: class {
     addEventListener() {}
@@ -23,7 +27,9 @@ export interface FakeRequest {
   headers: Headers;
   body: any;
 }
-type Handler = (req: FakeRequest) => { status: number; body?: unknown } | Promise<{ status: number; body?: unknown }>;
+type Handler = (
+  req: FakeRequest,
+) => { status: number; body?: unknown } | Promise<{ status: number; body?: unknown }>;
 
 let handler: Handler | null = null;
 export const requests: FakeRequest[] = [];

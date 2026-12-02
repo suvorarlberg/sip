@@ -55,7 +55,9 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       try {
         const response = await fetch(await withFileToken(url));
         if (!response.ok) {
-          throw new Error(`Download fehlgeschlagen (HTTP ${response.status}: ${response.statusText})`);
+          throw new Error(
+            `Download fehlgeschlagen (HTTP ${response.status}: ${response.statusText})`,
+          );
         }
 
         const buffer = await response.arrayBuffer();
@@ -241,8 +243,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
               </button>
 
               <span className="px-2 text-sm font-semibold text-muted whitespace-nowrap">
-                Seite {currentPage} von{' '}
-                {numPages}
+                Seite {currentPage} von {numPages}
               </span>
 
               <button
@@ -343,9 +344,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
         {isLoading && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-page z-10">
             <Loader2 className="h-8 w-8 animate-spin text-fg" />
-            <p className="text-sm font-medium text-muted">
-              Das PDF wird geladen …
-            </p>
+            <p className="text-sm font-medium text-muted">Das PDF wird geladen …</p>
           </div>
         )}
 
@@ -389,10 +388,7 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
             isLoading || error ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          <canvas
-            ref={canvasRef}
-            className="rounded-sm ring-1 ring-line bg-white"
-          />
+          <canvas ref={canvasRef} className="rounded-sm ring-1 ring-line bg-white" />
         </div>
       </div>
     </div>

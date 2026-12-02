@@ -25,28 +25,26 @@ export function cleanSubMotionTitle(rawTitle: string): string {
  */
 export function normalizeTitleForMatching(title: string): string {
   if (!title) return '';
-  return (
-    title
-      .normalize('NFC')
-      .toLowerCase()
-      .replace(/^---\s*(?:strategie|antrag)\s*:\s*/gi, '')
-      .replace(/\s*---$/gi, '')
-      .replace(/\.(?:pdf|docx|doc|txt|md)$/i, '')
-      .replace(/_strategie$/i, '')
-      .replace(/^strategie[\s_\-]*\d*[\s_\-]*/i, '')
-      .replace(/^(?:(?:haupt)?antrag|top)\s+\d+\s*[\.:\-\s]+/gi, '')
-      .replace(
-        /^(?:(?:strategie\s+(?:für|zu)\s+)?(?:go[\s\-]*)?(?:haupt|initiativ)?antrag(?:\s+aus\s+dem\s+ausschuss)?|top)\s*\d*[\.:\-\s]*/gi,
-        '',
-      )
-      .replace(/^\d{1,2}[\._:\-\s]+/g, '')
-      .replace(/^\[[a-zäöü\s-]+\][:\s-]*/gi, '')
-      .replace(/\([^)]+\)$/g, '')
-      .replace(/[\u2013\u2014_]/g, ' ')
-      .replace(/[.,:;!?'"„“”«»()\[\]{}\/\\-]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-  );
+  return title
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/^---\s*(?:strategie|antrag)\s*:\s*/gi, '')
+    .replace(/\s*---$/gi, '')
+    .replace(/\.(?:pdf|docx|doc|txt|md)$/i, '')
+    .replace(/_strategie$/i, '')
+    .replace(/^strategie[\s_\-]*\d*[\s_\-]*/i, '')
+    .replace(/^(?:(?:haupt)?antrag|top)\s+\d+\s*[\.:\-\s]+/gi, '')
+    .replace(
+      /^(?:(?:strategie\s+(?:für|zu)\s+)?(?:go[\s\-]*)?(?:haupt|initiativ)?antrag(?:\s+aus\s+dem\s+ausschuss)?|top)\s*\d*[\.:\-\s]*/gi,
+      '',
+    )
+    .replace(/^\d{1,2}[\._:\-\s]+/g, '')
+    .replace(/^\[[a-zäöü\s-]+\][:\s-]*/gi, '')
+    .replace(/\([^)]+\)$/g, '')
+    .replace(/[\u2013\u2014_]/g, ' ')
+    .replace(/[.,:;!?'"„“”«»()\[\]{}\/\\-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 const SIP_TITLE_STOPWORDS = new Set([

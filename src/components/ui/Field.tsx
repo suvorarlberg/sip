@@ -25,7 +25,11 @@ export const Notice: React.FC<{ tone?: 'info' | 'ok' | 'no'; children: React.Rea
   <div
     role={tone === 'no' ? 'alert' : 'status'}
     className={`rounded-lg border px-3.5 py-3 ${
-      tone === 'no' ? 'border-no text-no' : tone === 'ok' ? 'border-ok text-ok' : 'border-line text-muted'
+      tone === 'no'
+        ? 'border-no text-no'
+        : tone === 'ok'
+          ? 'border-ok text-ok'
+          : 'border-line text-muted'
     }`}
   >
     {children}

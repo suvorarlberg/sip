@@ -200,10 +200,7 @@ export const AntragCard: React.FC<AntragCardProps> = ({
       </div>
 
       {isExpanded && (
-        <div
-          id={`details-${antrag.id}`}
-          className="flex flex-col gap-4 border-t border-line pt-3"
-        >
+        <div id={`details-${antrag.id}`} className="flex flex-col gap-4 border-t border-line pt-3">
           <MotionText text={text} points={antrag.forderungspunkte} />
           {antrag.begruendung && (
             <div>

@@ -7,7 +7,11 @@ import { GlassCard, Button, Badge } from '../../components/ui';
 export interface StrategyMatchingReviewTableProps {
   hauptantraege: SipAntrag[];
   nebenantraege: SipAntrag[];
-  onChange: (updated: { hauptantraege: SipAntrag[]; nebenantraege: SipAntrag[]; finalMotions: SipAntrag[] }) => void;
+  onChange: (updated: {
+    hauptantraege: SipAntrag[];
+    nebenantraege: SipAntrag[];
+    finalMotions: SipAntrag[];
+  }) => void;
 }
 
 const CONFIDENCE_META: Record<
@@ -145,7 +149,9 @@ export const StrategyMatchingReviewTable: React.FC<StrategyMatchingReviewTablePr
           <Button
             aria-pressed={reviewFilter === 'NEEDS_ATTENTION'}
             className={
-              reviewFilter === 'NEEDS_ATTENTION' ? 'border-fg bg-raised font-semibold ring-1 ring-fg' : ''
+              reviewFilter === 'NEEDS_ATTENTION'
+                ? 'border-fg bg-raised font-semibold ring-1 ring-fg'
+                : ''
             }
             leftIcon={<Filter className="w-3.5 h-3.5" />}
             onClick={() => setReviewFilter('NEEDS_ATTENTION')}

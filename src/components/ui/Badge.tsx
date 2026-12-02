@@ -2,14 +2,7 @@ import React from 'react';
 import { ANTRAG_TYPE_CONFIG, AntragType } from '../../sip/types';
 
 export type BadgeVariant =
-  | 'default'
-  | 'indigo'
-  | 'sky'
-  | 'emerald'
-  | 'amber'
-  | 'rose'
-  | 'purple'
-  | 'cyan';
+  'default' | 'indigo' | 'sky' | 'emerald' | 'amber' | 'rose' | 'purple' | 'cyan';
 
 export interface BadgeProps {
   variant?: BadgeVariant;

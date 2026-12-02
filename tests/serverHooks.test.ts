@@ -15,17 +15,30 @@ const $security = {
 
 function loadLib(): any {
   const module = { exports: {} as any };
-  new Function('module', '$security', readFileSync('server/pb_hooks/sip_2fa_lib.js', 'utf8'))(module, $security);
+  new Function('module', '$security', readFileSync('server/pb_hooks/sip_2fa_lib.js', 'utf8'))(
+    module,
+    $security,
+  );
   return module.exports;
 }
 
 class FakeRecord {
   constructor(public data: Record<string, any>) {}
-  set(key: string, value: any) { this.data[key] = value; }
-  getString(key: string) { return String(this.data[key] ?? ''); }
-  getInt(key: string) { return Math.trunc(this.data[key] || 0); }
-  getFloat(key: string) { return Number(this.data[key] || 0); }
-  getBool(key: string) { return Boolean(this.data[key]); }
+  set(key: string, value: any) {
+    this.data[key] = value;
+  }
+  getString(key: string) {
+    return String(this.data[key] ?? '');
+  }
+  getInt(key: string) {
+    return Math.trunc(this.data[key] || 0);
+  }
+  getFloat(key: string) {
+    return Number(this.data[key] || 0);
+  }
+  getBool(key: string) {
+    return Boolean(this.data[key]);
+  }
 }
 
 describe('2FA auf dem Server', () => {
@@ -39,7 +52,11 @@ describe('2FA auf dem Server', () => {
 
   it('berechnet Codes nach dem TOTP-Standard (RFC 6238)', () => {
     const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
-    for (const [time, code] of [[59, '287082'], [1111111109, '081804'], [1234567890, '005924']] as const) {
+    for (const [time, code] of [
+      [59, '287082'],
+      [1111111109, '081804'],
+      [1234567890, '005924'],
+    ] as const) {
       assert.equal(lib.totp(secret, Math.floor(time / 30)), code);
     }
   });
@@ -75,7 +92,8 @@ describe('2FA auf dem Server', () => {
 describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
   const lib = loadLib();
   const app = { save() {} };
-  const code = (secret: string, offset = 0) => lib.totp(secret, Math.floor(Date.now() / 30000) + offset);
+  const code = (secret: string, offset = 0) =>
+    lib.totp(secret, Math.floor(Date.now() / 30000) + offset);
   const user = (extra = {}) =>
     Object.assign(new FakeRecord({ role: 'admin', ...extra }), {
       validatePassword: (pw: string) => pw === 'richtig',
@@ -86,7 +104,10 @@ describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
     const secret = lib.newSecret();
     const backup = 'ABCD2345';
     const record = new FakeRecord({
-      secret, enabled: true, last_step: 0, code_hashes: JSON.stringify([$security.hs256(backup, secret)]),
+      secret,
+      enabled: true,
+      last_step: 0,
+      code_hashes: JSON.stringify([$security.hs256(backup, secret)]),
     });
     return { record, secret, backup };
   }
@@ -100,7 +121,10 @@ describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
     const tablet = addDevice(record, 'Tablet');
     assert.equal(tablet.outcome.result, 'ok');
     assert.deepEqual(tablet.outcome.codes, []);
-    assert.deepEqual(lib.listDevices(record).map((d: any) => d.name), ['Erstes Gerät', 'Tablet']);
+    assert.deepEqual(
+      lib.listDevices(record).map((d: any) => d.name),
+      ['Erstes Gerät', 'Tablet'],
+    );
     assert.equal(lib.consumeCode(app, record, code(secret)), 'ok');
     assert.equal(lib.consumeCode(app, record, code(tablet.secret, 1)), 'ok');
     assert.equal(lib.consumeCode(app, record, backup), 'ok');
@@ -158,7 +182,11 @@ describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
     record.set('setup_until', Date.now() - 1);
     assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'not_allowed');
     record.set('setup_until', Date.now() + 60000);
-    for (const extra of [{ role: 'mitglied' }, { isDisabled: true }, { expiresAt: '2020-01-01 00:00:00.000Z' }]) {
+    for (const extra of [
+      { role: 'mitglied' },
+      { isDisabled: true },
+      { expiresAt: '2020-01-01 00:00:00.000Z' },
+    ]) {
       assert.equal(lib.checkRecovery(app, record, user(extra), 'richtig'), 'not_allowed');
     }
     assert.equal(lib.checkRecovery(app, null, user(), 'richtig'), 'not_allowed');
@@ -167,7 +195,8 @@ describe('Mehrere 2FA-Geräte und Wiederherstellung', () => {
   it('sperrt die Wiederherstellung nach 5 falschen Passwörtern', () => {
     const { record } = oldEntry();
     record.set('setup_until', Date.now() + 60000);
-    for (let i = 0; i < 5; i++) assert.equal(lib.checkRecovery(app, record, user(), 'falsch'), 'password');
+    for (let i = 0; i < 5; i++)
+      assert.equal(lib.checkRecovery(app, record, user(), 'falsch'), 'password');
     assert.equal(lib.checkRecovery(app, record, user(), 'richtig'), 'locked');
   });
 
@@ -188,8 +217,14 @@ describe('Vorläufige Passwörter', () => {
 
   it('verlangt die Änderung nur von Mitgliedern und Strategieführung', () => {
     const roles = ['mitglied', 'strategie', 'gast', 'admin', ''];
-    assert.deepEqual(roles.filter((r) => lib.mustChangeFor(r)), ['mitglied', 'strategie']);
-    assert.equal(lib.mustChange(new FakeRecord({ role: 'mitglied', mustChangePassword: true })), true);
+    assert.deepEqual(
+      roles.filter((r) => lib.mustChangeFor(r)),
+      ['mitglied', 'strategie'],
+    );
+    assert.equal(
+      lib.mustChange(new FakeRecord({ role: 'mitglied', mustChangePassword: true })),
+      true,
+    );
     assert.equal(lib.mustChange(new FakeRecord({ role: 'mitglied' })), false);
     assert.equal(lib.mustChange(new FakeRecord({ role: 'gast', mustChangePassword: true })), false);
   });
@@ -225,8 +260,13 @@ describe('Speicherprüfung auf dem Server', () => {
       record: { id: 'siplivestate000' },
       hasSuperuserAuth: () => superuser,
       requestInfo: () => ({ headers: base ? { x_sip_base: base } : {} }),
-      next() { saved = true; savedInTransaction = event.app === txApp; },
-      json(code: number) { status = code; },
+      next() {
+        saved = true;
+        savedInTransaction = event.app === txApp;
+      },
+      json(code: number) {
+        status = code;
+      },
     };
     hook(event);
     assert.equal(event.app, app);
@@ -253,11 +293,18 @@ describe('Speicherprüfung auf dem Server', () => {
 describe('Schutz der Admin-Konten', () => {
   const handlers: Record<string, (e: any) => void> = {};
   const names = [
-    'onRecordCreateRequest', 'onRecordUpdateRequest', 'onRecordDeleteRequest',
-    'onRecordConfirmPasswordResetRequest', 'onRecordConfirmEmailChangeRequest',
+    'onRecordCreateRequest',
+    'onRecordUpdateRequest',
+    'onRecordDeleteRequest',
+    'onRecordConfirmPasswordResetRequest',
+    'onRecordConfirmEmailChangeRequest',
   ];
   class ForbiddenError extends Error {}
-  new Function(...names, 'ForbiddenError', readFileSync('server/pb_hooks/sip_admin_protect.pb.js', 'utf8'))(
+  new Function(
+    ...names,
+    'ForbiddenError',
+    readFileSync('server/pb_hooks/sip_admin_protect.pb.js', 'utf8'),
+  )(
     ...names.map((name) => (fn: any, collection: string) => {
       assert.equal(collection, 'users');
       handlers[name] = fn;
@@ -268,7 +315,13 @@ describe('Schutz der Admin-Konten', () => {
     let saved = false;
     const record: any = new FakeRecord({ role });
     record.original = () => new FakeRecord({ role: before });
-    const event = { record, hasSuperuserAuth: () => superuser, next: () => { saved = true; } };
+    const event = {
+      record,
+      hasSuperuserAuth: () => superuser,
+      next: () => {
+        saved = true;
+      },
+    };
     try {
       handlers[name](event);
     } catch (err) {
@@ -281,7 +334,8 @@ describe('Schutz der Admin-Konten', () => {
     for (const name of names.slice(0, 3)) {
       assert.equal(run(name, 'admin'), false, name);
       assert.equal(run(name, 'admin', { superuser: true }), true, name);
-      for (const role of ['strategie', 'mitglied', 'gast']) assert.equal(run(name, role), true, name);
+      for (const role of ['strategie', 'mitglied', 'gast'])
+        assert.equal(run(name, role), true, name);
     }
   });
 

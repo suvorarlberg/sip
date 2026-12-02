@@ -42,7 +42,11 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
   }
 
   return (
-    <Modal title="Antrag bearbeiten" subtitle={`Eingereicht von ${antrag.author}`} onClose={onClose}>
+    <Modal
+      title="Antrag bearbeiten"
+      subtitle={`Eingereicht von ${antrag.author}`}
+      onClose={onClose}
+    >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Antragstyp">

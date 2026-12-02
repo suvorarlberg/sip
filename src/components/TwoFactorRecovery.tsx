@@ -45,7 +45,11 @@ export const TwoFactorRecovery: React.FC<TwoFactorRecoveryProps> = ({
   function renderStep() {
     if (codes.length > 0) {
       return (
-        <TwoFactorBackupCodes codes={codes} doneLabel="Gespeichert, zur Anmeldung" onDone={onClose} />
+        <TwoFactorBackupCodes
+          codes={codes}
+          doneLabel="Gespeichert, zur Anmeldung"
+          onDone={onClose}
+        />
       );
     }
     if (secret) {
@@ -98,7 +102,12 @@ export const TwoFactorRecovery: React.FC<TwoFactorRecoveryProps> = ({
           >
             Weiter zum QR-Code
           </button>
-          <button type="button" disabled={busy} className={twoFactorSecondaryClass} onClick={onClose}>
+          <button
+            type="button"
+            disabled={busy}
+            className={twoFactorSecondaryClass}
+            onClick={onClose}
+          >
             Abbrechen
           </button>
         </div>

@@ -1,4 +1,3 @@
-
 export type AntragType =
   | 'HAUPTANTRAG' // Hauptantrag (Beschlussantrag im Plenum)
   | 'DIREKTE_FRAGE'
@@ -21,11 +20,7 @@ export interface VoteRecommendation {
 }
 
 export type StrategyMatchConfidence =
-  | 'EXACT_NUMBER'
-  | 'EXACT_TITLE'
-  | 'HIGH_SIMILARITY'
-  | 'MANUAL'
-  | 'UNMATCHED';
+  'EXACT_NUMBER' | 'EXACT_TITLE' | 'HIGH_SIMILARITY' | 'MANUAL' | 'UNMATCHED';
 
 export interface SipAntrag {
   id: string;
