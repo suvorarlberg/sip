@@ -35,13 +35,16 @@ routerAdd("POST", "/api/sip/session/cleanup", (e) => {
   lib.requireLeader(e);
   const body = JSON.parse(JSON.stringify(e.requestInfo().body || {}));
   if (!lib.isSessionId(body.sessionId)) return e.json(400, { message: "Sitzung fehlt." });
-  // Die laufende Sitzung wird nie aufgeräumt
-  let current = "";
-  try {
-    current = JSON.parse(e.app.findRecordById("sip_state", lib.FULL_ID).getString("payload") || "{}").id || "";
-  } catch (_) {
-    current = "";
-  }
+  // Die laufende Sitzung wird nie aufgeräumt. Maßgeblich ist der Live-Stand: Die App speichert ihn
+  // sofort, die ganze Sitzung (currentsession0) erst kurz danach.
+  const sessionOf = (id, key) => {
+    try {
+      return JSON.parse(e.app.findRecordById("sip_state", id).getString("payload") || "{}")[key] || "";
+    } catch (_) {
+      return "";
+    }
+  };
+  const current = sessionOf(lib.LIVE_ID, "sessionId") || sessionOf(lib.FULL_ID, "id");
   if (body.sessionId === current) return e.json(400, { message: "Die laufende Sitzung kann nicht aufgeräumt werden." });
   const keep = lib.isSessionId(body.keepGoFor) ? body.keepGoFor : current;
   return e.json(200, lib.cleanup(e.app, body.sessionId, keep, body.goOnly === true));

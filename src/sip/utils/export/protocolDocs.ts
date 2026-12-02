@@ -365,58 +365,54 @@ export function protocolBlocks(
   return blocks;
 }
 
-/** Alle Anträge der Sitzung mit Text, wie eine Antragsmappe */
-export function motionsBlocks(session: SipSession, options: ProtocolOptions = {}): DocBlock[] {
+/** Zugelassene Hauptanträge in ihrer Reihenfolge */
+export function admittedMains(session: SipSession): SipAntrag[] {
+  return mainMotions(session).filter(isAdmitted);
+}
+
+/** Ein Hauptantrag mit Nebenanträgen und Wortmeldungen, als eigene Word-Datei */
+export function motionBlocks(
+  session: SipSession,
+  main: SipAntrag,
+  number: number,
+  options: ProtocolOptions = {},
+): DocBlock[] {
   const date = formatSessionDate(options.sessionDate);
   const blocks: DocBlock[] = [
-    { kind: 'title', text: 'Anträge' },
-    { kind: 'subtitle', text: date ? `${session.title} · ${date}` : session.title },
+    { kind: 'title', text: main.title },
+    {
+      kind: 'subtitle',
+      text: [`Antrag ${number}`, session.title, date].filter(Boolean).join(' · '),
+    },
   ];
-  const mains = mainMotions(session).filter(isAdmitted);
-  if (!mains.length) blocks.push(para({ text: 'Keine Hauptanträge.', muted: true }));
-  mains.forEach((main, i) => {
-    if (i > 0) blocks.push({ kind: 'pagebreak' });
-    blocks.push({ kind: 'h1', text: `Antrag ${i + 1}: ${main.title}` });
-    if (main.author) blocks.push(labelled('Antragsteller:in', main.author));
-    if (main.forderungspunkte?.length) {
-      blocks.push({ kind: 'h3', text: 'Forderungen' });
-      main.forderungspunkte.forEach((point) =>
-        blocks.push({ kind: 'bullet', runs: [{ text: point }] }),
-      );
-    }
-    const text = motionText(main);
-    if (text) blocks.push({ kind: 'h3', text: 'Antragstext' }, ...textBlocks(text));
-    if (main.begruendung?.trim())
-      blocks.push({ kind: 'h3', text: 'Begründung' }, ...textBlocks(main.begruendung));
-    const subs = subsOf(session, main.id, false);
-    if (subs.length) {
-      blocks.push({ kind: 'h2', text: 'Nebenanträge und Wortmeldungen' });
-      subs.forEach((sub) => {
-        blocks.push({
-          kind: 'p',
-          runs: [{ text: `${typeLabel(sub)}: `, bold: true }, { text: sub.title || '' }],
-        });
-        const facts = [
-          sub.lineOrParagraph && `Stelle: ${sub.lineOrParagraph}`,
-          sub.author && `Eingebracht von: ${sub.author}`,
-        ].filter(Boolean);
-        if (facts.length)
-          blocks.push({
-            kind: 'p',
-            runs: [{ text: facts.join(' · '), muted: true }],
-            indent: true,
-          });
-        const t = (sub.text || sub.content || '').trim();
-        if (t) blocks.push({ kind: 'p', runs: [{ text: t }], indent: true });
-        if (sub.begruendung?.trim()) {
-          blocks.push({
-            kind: 'p',
-            runs: [{ text: 'Begründung: ', italic: true }, { text: sub.begruendung.trim() }],
-            indent: true,
-          });
-        }
-      });
-    }
-  });
+  if (main.author) blocks.push(labelled('Antragsteller:in', main.author));
+  if (main.forderungspunkte?.length) {
+    blocks.push({ kind: 'h2', text: 'Forderungen' });
+    main.forderungspunkte.forEach((point) =>
+      blocks.push({ kind: 'bullet', runs: [{ text: point }] }),
+    );
+  }
+  const text = motionText(main);
+  if (text) blocks.push({ kind: 'h2', text: 'Antragstext' }, ...textBlocks(text));
+  if (main.begruendung?.trim()) {
+    blocks.push({ kind: 'h2', text: 'Begründung' }, ...textBlocks(main.begruendung));
+  }
+  const subs = subsOf(session, main.id, false);
+  if (subs.length) {
+    blocks.push({ kind: 'h2', text: 'Nebenanträge und Wortmeldungen' });
+    subs.forEach((sub) => {
+      blocks.push({ kind: 'h3', text: `${typeLabel(sub)}: ${sub.title || ''}` });
+      const facts = [
+        sub.lineOrParagraph && `Stelle: ${sub.lineOrParagraph}`,
+        sub.author && `Eingebracht von: ${sub.author}`,
+      ].filter(Boolean);
+      if (facts.length) blocks.push(para({ text: facts.join(' · '), muted: true }));
+      const t = (sub.text || sub.content || '').trim();
+      if (t) blocks.push(...textBlocks(t));
+      if (sub.begruendung?.trim()) {
+        blocks.push(para({ text: 'Begründung: ', italic: true }, sub.begruendung.trim()));
+      }
+    });
+  }
   return blocks;
 }

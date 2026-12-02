@@ -3,7 +3,7 @@ import { showMessage } from '../../../components/ui/dialogs';
 import { SipActivityLogEntry, SipSession, SipUploadedDocument } from '../../types';
 import { fetchSipDocuments, withFileToken } from '../sipDocumentService';
 import { createDocx, DOCX_MIME } from './docx';
-import { motionsBlocks, protocolBlocks } from './protocolDocs';
+import { admittedMains, motionBlocks, protocolBlocks } from './protocolDocs';
 import { createZip, ZipEntry } from './zip';
 
 /**
@@ -66,7 +66,7 @@ const DOC_PREFIX: Record<SipUploadedDocument['doc_type'], string> = {
   go: 'Geschäftsordnung',
 };
 
-/** Word-Dateien der Sitzung, ohne Netz */
+/** Word-Dateien der Sitzung, ohne Netz. Jeder Hauptantrag als eigene Datei mit seinem Titel. */
 export function sessionDocuments(
   session: SipSession,
   sessionDate?: string,
@@ -74,7 +74,7 @@ export function sessionDocuments(
 ): ZipEntry[] {
   const options = { sessionDate, createdAt: now };
   const footer = session.title;
-  return [
+  const entries: ZipEntry[] = [
     {
       name: 'Protokoll.docx',
       data: createDocx(protocolBlocks(session, false, [], options), { footer }),
@@ -85,8 +85,21 @@ export function sessionDocuments(
         footer: `${footer} · intern`,
       }),
     },
-    { name: 'Anträge.docx', data: createDocx(motionsBlocks(session, options), { footer }) },
   ];
+  const used = new Set<string>();
+  admittedMains(session).forEach((main, i) => {
+    const base = fileSafe(main.title || `Antrag ${i + 1}`);
+    let name = `Anträge/${base}.docx`;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `Anträge/${base} (${n}).docx`;
+    used.add(name.toLowerCase());
+    entries.push({
+      name,
+      data: createDocx(motionBlocks(session, main, i + 1, options), {
+        footer: `${footer} · Antrag ${i + 1}`,
+      }),
+    });
+  });
+  return entries;
 }
 
 export interface PackageResult {
@@ -117,7 +130,10 @@ export async function buildSessionPackage(
     const used = new Set(entries.map((e) => e.name));
     for (const doc of docs) {
       const extension = (doc.file.match(/\.[A-Za-z0-9]{1,6}$/)?.[0] || '').toLowerCase();
-      let name = `Dateien/${fileSafe(`${DOC_PREFIX[doc.doc_type] ?? 'Dokument'} ${doc.title}`)}${extension}`;
+      // Der Titel ist meist schon der Dateiname, ohne Titel steht dort die Art der Datei
+      const title = (doc.title || '').replace(/\.[A-Za-z0-9]{1,6}$/, '').trim();
+      const base = title || DOC_PREFIX[doc.doc_type] || 'Dokument';
+      let name = `Dateien/${fileSafe(base)}${extension}`;
       for (let n = 2; used.has(name); n++)
         name = name.replace(/( \(\d+\))?(\.[^.]*)?$/, ` (${n})$2`);
       try {

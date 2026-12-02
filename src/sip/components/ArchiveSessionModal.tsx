@@ -108,7 +108,7 @@ export const ArchiveSessionModal: React.FC<ArchiveSessionModalProps> = ({
               Internes Protokoll als Word-Datei, zusätzlich mit Reden, Strategie und dem ganzen
               Ablauf
             </li>
-            <li>Alle Anträge der Sitzung als Word-Datei</li>
+            <li>Jeder Antrag als eigene Word-Datei, mit seinem Titel als Dateiname</li>
             <li>Die hochgeladenen Dateien, zum Beispiel Antragsmappe und Strategie</li>
           </ul>
         </div>

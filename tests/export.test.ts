@@ -7,7 +7,12 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { crc32, createZip } from '../src/sip/utils/export/zip';
 import { createDocx, para } from '../src/sip/utils/export/docx';
-import { motionsBlocks, protocolBlocks, resultLabel } from '../src/sip/utils/export/protocolDocs';
+import {
+  admittedMains,
+  motionBlocks,
+  protocolBlocks,
+  resultLabel,
+} from '../src/sip/utils/export/protocolDocs';
 import { fileSafe, mergeLogs, sessionDocuments } from '../src/sip/utils/export/sessionExport';
 import type { SipAntrag, SipSession } from '../src/sip/types';
 
@@ -215,17 +220,30 @@ describe('Protokoll', () => {
   });
 
   it('hat in den Anträgen nur Zugelassenes, mit Text und Begründung', () => {
-    const text = textOf(motionsBlocks(session, { sessionDate: session.sessionDate }));
+    const text = admittedMains(session)
+      .map((m, i) => textOf(motionBlocks(session, m, i + 1, { sessionDate: session.sessionDate })))
+      .join('');
     assert.match(text, /Zweiter & letzter <Absatz>/);
     assert.match(text, /Mehr Platz für alle/);
     assert.doesNotMatch(text, /GEHEIM/);
   });
 
-  it('erzeugt drei Word-Dateien', () => {
-    const entries = sessionDocuments(session, session.sessionDate);
+  it('erzeugt die Protokolle und jeden Antrag als eigene Datei mit seinem Titel', () => {
+    const twin = {
+      ...session,
+      antraege: [...session.antraege, motion('a4', { title: 'Mehr Sitzbänke', orderIndex: 4 })],
+    };
+    const entries = sessionDocuments(twin, session.sessionDate);
     assert.deepEqual(
       entries.map((e) => e.name),
-      ['Protokoll.docx', 'Protokoll intern.docx', 'Anträge.docx'],
+      [
+        'Protokoll.docx',
+        'Protokoll intern.docx',
+        'Anträge/Mehr Sitzbänke.docx',
+        'Anträge/Trinkbrunnen.docx',
+        'Anträge/Ohne Aufruf.docx',
+        'Anträge/Mehr Sitzbänke (2).docx',
+      ],
     );
     entries.forEach((e) => readZip(e.data as Uint8Array));
   });
