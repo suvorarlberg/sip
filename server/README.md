@@ -17,6 +17,10 @@
   Passwort, müssen Mitglieder und Strategieführung es bei der nächsten Anmeldung ändern. Vorher bekommen sie
   keinen Zugriff. Gäste nutzen ihr fertiges Passwort direkt, Admins sind ausgenommen.
 - `pb_hooks/sip_save_check.pb.js` verhindert, dass sich Geräte beim gleichzeitigen Speichern überschreiben.
+- `pb_migrations/1796140800_sip_maintenance.js` legt `sip_maintenance` an: Wartungsmodus und Text der
+  Wartungsseite. Alle dürfen lesen, ändern darf nur der Superuser. Startet eingeschaltet.
+- `pb_hooks/sip_maintenance.pb.js`: Admins schalten den Wartungsmodus im Admin-Bereich unter „Wartung“, jedes
+  Mal mit dem eigenen Passwort. Falsche Passwörter zählen zur Sperre der 2FA.
 
 Beide Schalter (`REQUIRE_2FA_FOR_ADMINS` und `REQUIRE_BASE`) stehen in den Dateien auf `true`, wie auf dem Server.
 

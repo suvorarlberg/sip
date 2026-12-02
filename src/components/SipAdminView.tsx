@@ -19,6 +19,7 @@ import { AdminBulkPasswords } from './admin/AdminBulkPasswords';
 import { AdminCreateUserModal } from './admin/AdminModals';
 import { AdminSecurityAnd2FASection } from './admin/AdminSecurityAnd2FASection';
 import { AdminRolePermissionsSection } from './admin/AdminRolePermissionsSection';
+import { AdminMaintenanceSection } from './admin/AdminMaintenanceSection';
 import {
   createPocketBaseUser,
   deletePocketBaseUser,
@@ -57,7 +58,9 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     () => getManageableAccounts(settings.memberAccounts),
     [settings.memberAccounts],
   );
-  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'permissions'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'settings' | 'permissions' | 'maintenance'>(
+    'users',
+  );
   // Nur in dieser Ansicht neu gesetzte Passwörter, damit man sie einmal weitergeben kann
   const [newPasswords, setNewPasswords] = useState<Record<string, string>>({});
   const [searchQuery, setSearchQuery] = useState('');
@@ -445,6 +448,7 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
             ['users', `Konten (${memberAccounts.length})`],
             ['settings', '2FA'],
             ['permissions', 'Sichtbare Bereiche'],
+            ['maintenance', 'Wartung'],
           ] as const
         ).map(([tab, label]) => (
           <Button
@@ -618,6 +622,8 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
       )}
 
       {activeTab === 'settings' && <AdminSecurityAnd2FASection onLogout={onLogout} />}
+
+      {activeTab === 'maintenance' && <AdminMaintenanceSection />}
 
       {activeTab === 'permissions' && (
         <AdminRolePermissionsSection

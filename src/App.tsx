@@ -12,6 +12,7 @@ import { useTheme } from './utils/theme';
 import { SipLoginView } from './components/SipLoginView';
 import { MaintenanceView } from './MaintenanceView';
 import { sipRealtime } from './sip/sipRealtime';
+import { useMaintenance } from './utils/maintenance';
 
 const SipAdminView = lazy(() =>
   import('./components/SipAdminView').then((m) => ({ default: m.SipAdminView })),
@@ -20,11 +21,6 @@ const SipMainView = lazy(() =>
   import('./sip/components/SipMainView').then((m) => ({ default: m.SipMainView })),
 );
 
-/**
- * Schalter für den Wartungsmodus während der System-Überarbeitung.
- * Auf `false` setzen, sobald das SiP-Portal für alle Delegierten wieder live gehen soll.
- */
-export const MAINTENANCE_MODE_ACTIVE = true;
 import {
   clearPocketBaseAuth,
   getTwoFactorStatus,
@@ -88,6 +84,8 @@ function prepareDataFor(account: MemberAccount): boolean {
 
 export const App: React.FC = () => {
   const [theme, toggleTheme] = useTheme();
+  // Wird im Admin-Bereich unter „Wartung“ geschaltet und liegt auf dem Server
+  const maintenance = useMaintenance();
   const [settings, setSettings] = useState<AppSettings>(loadLocalSettings);
   const [currentUser, setCurrentUser] = useState<MemberAccount | null>(null);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
@@ -247,9 +245,12 @@ export const App: React.FC = () => {
     }
   });
 
-  if (MAINTENANCE_MODE_ACTIVE && !maintenanceBypassed) {
+  // Nur ein angemeldeter Admin kommt an der Wartungsseite vorbei. Meldet er sich ab oder ist ein
+  // anderes Konto angemeldet, erscheint wieder die Wartungsseite.
+  if (maintenance.active && !(maintenanceBypassed && (isRestoringSession || isAdmin))) {
     return (
       <MaintenanceView
+        estimatedTime={maintenance.message}
         onBypass={(account) => {
           localStorage.setItem('sip_maintenance_bypass', 'true');
           handleLoginSuccess(account);
@@ -297,7 +298,7 @@ export const App: React.FC = () => {
             <span className="hidden max-w-48 truncate text-[15px] lg:inline">{currentUser.name}</span>
             <RoleBadge role={currentUser.role} />
           </span>
-          {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && isAdmin && (
+          {maintenance.active && maintenanceBypassed && isAdmin && (
             <Button
               variant="quiet"
               title="Zurück zum Wartungsbildschirm"

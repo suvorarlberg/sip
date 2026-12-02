@@ -14,7 +14,7 @@ interface MaintenanceViewProps {
 
 export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   onBypass,
-  estimatedTime = 'In Kürze verfügbar',
+  estimatedTime = '',
 }) => {
   const [showAdminBypass, setShowAdminBypass] = useState(false);
   const [bypassKey, setBypassKey] = useState('');
@@ -84,7 +84,11 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
         <h1 className="text-[32px] leading-tight font-bold text-balance">
           Das SiP-Portal wird umgebaut.
         </h1>
-        <p className="text-[17px]">Voraussichtliche Wiederverfügbarkeit: Bevor Jerry heiratet</p>
+        {estimatedTime.trim() && (
+          <p className="text-[17px] text-balance wrap-anywhere">
+            Voraussichtliche Wiederverfügbarkeit: {estimatedTime}
+          </p>
+        )}
         <Button isLoading={isRefreshing} onClick={handleManualRefresh}>
           Noch einmal laden
         </Button>
