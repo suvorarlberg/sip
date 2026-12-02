@@ -282,17 +282,19 @@ export const App: React.FC = () => {
           type="button"
           onClick={() => setCurrentView('parliament')}
           aria-label="Schüler:innenparlament, zur Sitzung"
-          className="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 text-left"
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
         >
           <img src={suLogo} alt="" className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1" />
-          <span className="hidden text-[17px] leading-tight font-semibold sm:inline">
+          {/* Wird gekürzt statt überdeckt, wenn rechts viele Knöpfe stehen */}
+          <span className="hidden min-w-0 truncate text-[17px] leading-tight font-semibold sm:inline">
             Schüler:innenparlament
           </span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="hidden text-[15px] md:inline">{currentUser.name}</span>
+            {/* Erst am Laptop: Auf dem Tablet reicht die Rolle, sonst wird es zu eng */}
+            <span className="hidden max-w-48 truncate text-[15px] lg:inline">{currentUser.name}</span>
             <RoleBadge role={currentUser.role} />
           </span>
           {MAINTENANCE_MODE_ACTIVE && maintenanceBypassed && isAdmin && (
