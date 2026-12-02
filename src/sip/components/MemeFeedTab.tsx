@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Field, fieldClass, Notice } from '../../components/ui/Field';
 import { SipMeme } from '../types';
+import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
 interface MemeFeedTabProps {
   memes: SipMeme[];
@@ -74,7 +75,7 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
     if (isPosting) return;
     const finalImage = selectedFilePreview || imageUrl.trim();
     if (!finalImage) {
-      alert('Bitte lade ein Bild hoch oder gib eine Bild-URL ein.');
+      showMessage('Bitte lade ein Bild hoch oder gib eine Bild-URL ein.', 'no');
       return;
     }
 
@@ -189,8 +190,15 @@ export const MemeFeedTab: React.FC<MemeFeedTabProps> = ({
             {isStrategieLeader && onDeleteMeme && (
               <Button
                 variant="quiet"
-                onClick={() => {
-                  if (window.confirm('Dieses Meme wirklich löschen?')) onDeleteMeme(meme.id);
+                onClick={async () => {
+                  if (
+                    await askConfirm({
+                      message: 'Dieses Meme wirklich löschen?',
+                      confirmLabel: 'Löschen',
+                      danger: true,
+                    })
+                  )
+                    onDeleteMeme(meme.id);
                 }}
               >
                 Löschen

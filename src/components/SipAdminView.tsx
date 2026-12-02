@@ -27,6 +27,7 @@ import {
   setPocketBaseUserPassword,
   updatePocketBaseUser,
 } from '../utils/pocketbaseAuth';
+import { askConfirm } from './ui/dialogs';
 
 const selectedClass = 'border-fg bg-raised font-semibold ring-1 ring-fg';
 
@@ -299,7 +300,14 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
     }
 
     const action = disabled ? 'deaktivieren' : 'reaktivieren';
-    if (!window.confirm(`${targets.length} Konto/Konten wirklich ${action}?`)) return;
+    if (
+      !(await askConfirm({
+        message: `${targets.length} Konto/Konten wirklich ${action}?`,
+        confirmLabel: disabled ? 'Deaktivieren' : 'Reaktivieren',
+        danger: disabled,
+      }))
+    )
+      return;
 
     await runAccountChange(
       () => updateMany(targets, { isDisabled: disabled }),
@@ -310,7 +318,14 @@ export const SipAdminView: React.FC<SipAdminViewProps> = ({
   async function handleDeleteUser(username: string) {
     const target = memberAccounts.find((a) => a.username === username);
     if (!target) return;
-    if (!confirm('Diesen Benutzerzugang wirklich unwiderruflich löschen?')) return;
+    if (
+      !(await askConfirm({
+        message: `Den Zugang von ${target.name} wirklich löschen? Das lässt sich nicht rückgängig machen.`,
+        confirmLabel: 'Löschen',
+        danger: true,
+      }))
+    )
+      return;
 
     setDeletingUsername(username);
     await runAccountChange(() => deletePocketBaseUser(target.id), 'Benutzerzugang gelöscht.');

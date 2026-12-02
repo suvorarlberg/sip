@@ -40,6 +40,7 @@ import { SubMotionSection } from './plenum/SubMotionSection';
 import { isUnassignedSubMotion, needsDecision } from '../utils/subMotions';
 import { downloadSipProtocol } from '../utils/protocolExporter';
 import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
+import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
 export { PastAntragCard };
 
@@ -142,7 +143,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) return new Set(parsed);
       }
-    } catch (e) {}
+    } catch {
+      // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
+    }
     return new Set();
   }
 
@@ -153,7 +156,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       set.add(key);
       const arr = Array.from(set).slice(-50);
       localStorage.setItem('sip_dismissed_direct_messages_v1', JSON.stringify(arr));
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
   }
 
   function shouldShowDirectMessageOverlay(msg: SipDirectMessage): boolean {
@@ -514,8 +519,9 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
   function handleDecideAntrag(antragId: string, decision: 'ANGENOMMEN' | 'ABGELEHNT') {
     if (antragId === activeAntrag?.id && unfinishedSubAntraege.length > 0) {
-      alert(
+      showMessage(
         `Die Abstimmung ist noch nicht möglich. ${unfinishedSubAntraege.length} Nebenantrag/-anträge müssen zuerst abgestimmt oder als „Nicht aufgerufen“ markiert werden.`,
+        'no',
       );
       return;
     }
@@ -575,7 +581,7 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
       setDraggedSubAntragId(null);
     } catch (error) {
       console.error('Nebenantragsreihenfolge konnte nicht gespeichert werden:', error);
-      alert('Die neue Reihenfolge konnte nicht gespeichert werden.');
+      showMessage('Die neue Reihenfolge konnte nicht gespeichert werden.', 'no');
     }
   }
 
@@ -741,11 +747,12 @@ export const SipMainView: React.FC<SipMainViewProps> = ({
 
     const resetSubAntraege =
       subAntraege.length > 0 &&
-      window.confirm(
-        `Sollen auch die ${subAntraege.length} zugehörigen Nebenanträge zurückgesetzt werden?\n\n` +
-          '„OK“ setzt Abstimmungsergebnisse und „Nicht aufgerufen“-Status zurück. ' +
-          '„Abbrechen“ stellt nur den Hauptantrag wieder her.',
-      );
+      (await askConfirm({
+        title: 'Nebenanträge zurücksetzen?',
+        message: `Sollen auch die ${subAntraege.length} zugehörigen Nebenanträge zurückgesetzt werden? Dann gehen ihre Ergebnisse und „Nicht aufgerufen“ verloren.`,
+        confirmLabel: 'Auch Nebenanträge zurücksetzen',
+        cancelLabel: 'Nur den Hauptantrag',
+      }));
 
     if (resetSubAntraege) {
       for (const subAntrag of subAntraege) {

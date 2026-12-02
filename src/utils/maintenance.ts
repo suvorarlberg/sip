@@ -20,7 +20,9 @@ function readCache(): MaintenanceState {
     if (saved && typeof saved.active === 'boolean') {
       return { active: saved.active, message: String(saved.message ?? '') };
     }
-  } catch {}
+  } catch {
+    // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
+  }
   return FALLBACK;
 }
 
@@ -32,7 +34,9 @@ function publish(next: MaintenanceState) {
   current = next;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(next));
-  } catch {}
+  } catch {
+    // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+  }
   listeners.forEach((listener) => listener(next));
 }
 

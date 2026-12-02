@@ -31,7 +31,9 @@ export function useTheme(): [Theme, () => void] {
     setTheme(next);
     try {
       localStorage.setItem(THEME_KEY, next);
-    } catch {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
   }
 
   return [theme, toggle];

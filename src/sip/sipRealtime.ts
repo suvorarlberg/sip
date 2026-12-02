@@ -212,7 +212,9 @@ class SipRealtimeService {
       // Auch Daten älterer App-Versionen verwerfen (siehe CACHE_VERSION)
       if (!isLeader || localStorage.getItem(SIP_DATA_OWNER_KEY) !== owner) this.removeLocalData();
       localStorage.setItem(SIP_DATA_OWNER_KEY, owner);
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
 
     this.user = { id: account.id, role };
     this.access = isLeader
@@ -224,7 +226,9 @@ class SipRealtimeService {
       try {
         this.lastKnownLiveServerUpdated =
           localStorage.getItem(SIP_LAST_LIVE_SERVER_UPDATED_KEY) || '';
-      } catch (e) {}
+      } catch {
+        // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+      }
       this.loadFromStorage();
     }
     return true;
@@ -235,7 +239,9 @@ class SipRealtimeService {
     if (this.access !== 'leader') return false;
     try {
       if (localStorage.getItem(SIP_PENDING_SESSION_SYNC_KEY)) return true;
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
     return this.hasUnsavedFullChanges();
   }
 
@@ -252,7 +258,9 @@ class SipRealtimeService {
   private removeLocalData() {
     try {
       [...SESSION_DATA_KEYS, SIP_DATA_OWNER_KEY].forEach((key) => localStorage.removeItem(key));
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt: es gibt nichts zu löschen.
+    }
   }
 
   private isDataOwner(): boolean {
@@ -345,7 +353,9 @@ class SipRealtimeService {
             ) {
               this.applyCloudSession(parsed, false);
             }
-          } catch (e) {}
+          } catch {
+            // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
+          }
         } else if (event.key === SIP_LIVE_OVERLAY_STORAGE_KEY && event.newValue) {
           try {
             const parsedOverlay = JSON.parse(event.newValue) as SipLiveStateOverlay;
@@ -357,7 +367,9 @@ class SipRealtimeService {
             ) {
               this.applyLiveOverlay(parsedOverlay, undefined, false);
             }
-          } catch (e) {}
+          } catch {
+            // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
+          }
         }
       });
     }
@@ -373,7 +385,9 @@ class SipRealtimeService {
     this.syncedBaseOverlay = overlay;
     try {
       this.storeLocal(SIP_LIVE_BASE_STORAGE_KEY, JSON.stringify(overlay));
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
   }
 
   private notifyLostClaims(lostClaims: LostClaim[], overlay: SipLiveStateOverlay) {
@@ -586,14 +600,18 @@ class SipRealtimeService {
       this.lastKnownLiveServerUpdated = recordUpdated;
       try {
         this.storeLocal(SIP_LAST_LIVE_SERVER_UPDATED_KEY, recordUpdated);
-      } catch (e) {}
+      } catch {
+        // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+      }
       this.setSyncedBase(overlay);
     }
 
     this.latestLiveOverlay = overlay;
     try {
       this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
 
     const mergedSession = this.mergeOverlayIntoSession(this.currentSession, overlay);
     this.applyCloudSession(mergedSession, true);
@@ -966,7 +984,9 @@ class SipRealtimeService {
         };
       }
       localStorage.setItem(SIP_SEEN_ACTIVE_KEY, seenKey);
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
     this.applyCloudSession(session, true);
   }
 
@@ -1029,7 +1049,9 @@ class SipRealtimeService {
           }
         }
       }
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt: es gibt nichts zu löschen.
+    }
 
     await this.loadSessionFromServer(settings, false).catch(() => {});
   }
@@ -1200,7 +1222,9 @@ class SipRealtimeService {
         localStorage.removeItem('sip_archived_sessions_v1');
         const overlay = this.buildLiveOverlay(this.currentSession);
         this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
-      } catch (e) {}
+      } catch {
+        // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+      }
     }
 
     try {
@@ -1209,7 +1233,9 @@ class SipRealtimeService {
       try {
         localStorage.removeItem('sip_archived_sessions_v1');
         this.storeLocal(SIP_STORAGE_KEY, JSON.stringify(this.currentSession));
-      } catch (retryErr) {}
+      } catch {
+        // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+      }
     }
   }
 
@@ -1628,7 +1654,9 @@ class SipRealtimeService {
         'sip_dismissed_direct_messages_v1',
         JSON.stringify(Array.from(set).slice(-50)),
       );
-    } catch (e) {}
+    } catch {
+      // Gespeicherte Daten sind unlesbar: ohne sie weiterarbeiten.
+    }
 
     this.logActivity({
       action: 'DIRECT_MESSAGE_SENT',
@@ -2975,7 +3003,9 @@ class SipRealtimeService {
     try {
       this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(overlay));
       this.storeLocal(SIP_PENDING_SESSION_SYNC_KEY, JSON.stringify(overlay));
-    } catch (e) {}
+    } catch {
+      // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+    }
 
     if (this.isSyncingLiveOverlay) {
       this.pendingLiveOverlay = overlay;
@@ -2999,7 +3029,9 @@ class SipRealtimeService {
           // Neue Sitzung vom Server übernehmen statt sie mit altem Stand zu überschreiben
           try {
             localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
-          } catch (e) {}
+          } catch {
+            // Browser-Speicher gesperrt: es gibt nichts zu löschen.
+          }
           this.pendingLiveOverlay = null;
           this.savedFullChangeCount = this.fullChangeCount;
           this.applyLiveOverlay(remoteSessionSwitch.overlay, remoteSessionSwitch.updated, true);
@@ -3032,7 +3064,9 @@ class SipRealtimeService {
             this.lastKnownLiveServerUpdated = res.data.updated;
             try {
               this.storeLocal(SIP_LAST_LIVE_SERVER_UPDATED_KEY, res.data.updated);
-            } catch (e) {}
+            } catch {
+              // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+            }
           }
           this.setSyncedBase(snapshot);
 
@@ -3047,7 +3081,9 @@ class SipRealtimeService {
             this.latestLiveOverlay = integrated;
             try {
               this.storeLocal(SIP_LIVE_OVERLAY_STORAGE_KEY, JSON.stringify(integrated));
-            } catch (e) {}
+            } catch {
+              // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+            }
             this.applyCloudSession(
               this.mergeOverlayIntoSession(this.currentSession, integrated),
               true,
@@ -3065,7 +3101,9 @@ class SipRealtimeService {
           if (!hasNewerLocalChange) {
             try {
               localStorage.removeItem(SIP_PENDING_SESSION_SYNC_KEY);
-            } catch (e) {}
+            } catch {
+              // Browser-Speicher gesperrt: es gibt nichts zu löschen.
+            }
           }
         }
 

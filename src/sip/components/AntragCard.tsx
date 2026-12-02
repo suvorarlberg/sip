@@ -8,6 +8,7 @@ import { cleanSubMotionTitle } from '../utils/sipAutoImporter';
 import { needsDecision } from '../utils/subMotions';
 import { AssignPicker } from './AssignPicker';
 import { MotionTypeTag } from './MotionTypeTag';
+import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
 /** Nur für Admin und Strategieführung. Ohne diese Angaben zeigt die Karte die Mitgliederansicht. */
 export interface LeaderActions {
@@ -222,11 +223,12 @@ export const AntragCard: React.FC<AntragCardProps> = ({
               <div className="flex flex-wrap gap-2">
                 {!isMain && antrag.claimedBy && (
                   <Button
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
-                          `Möchtest du den Claim von ${antrag.claimedBy} wirklich entziehen?`,
-                        )
+                        await askConfirm({
+                          message: `Möchtest du den Claim von ${antrag.claimedBy} wirklich entziehen?`,
+                          confirmLabel: 'Claim entziehen',
+                        })
                       ) {
                         onUnclaim(antrag.id);
                       }
@@ -240,8 +242,14 @@ export const AntragCard: React.FC<AntragCardProps> = ({
                 </Button>
                 <Button
                   variant="no"
-                  onClick={() => {
-                    if (window.confirm(`„${antrag.title}“ wirklich löschen?`)) {
+                  onClick={async () => {
+                    if (
+                      await askConfirm({
+                        message: `„${antrag.title}“ wirklich löschen?`,
+                        confirmLabel: 'Löschen',
+                        danger: true,
+                      })
+                    ) {
                       leader.onDelete(antrag.id);
                     }
                   }}
@@ -286,7 +294,9 @@ export const MotionText: React.FC<{ text: string; points?: string[] }> = ({ text
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               })
-              .catch(() => alert('Kopieren ist hier nicht möglich. Bitte markiere den Text.'));
+              .catch(() =>
+                showMessage('Kopieren ist hier nicht möglich. Bitte markiere den Text.', 'no'),
+              );
           }}
         >
           {copied ? (

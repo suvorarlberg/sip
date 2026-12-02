@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button';
 import { Field, fieldClass, Notice } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
 import { DirectMessagePriority, SipDirectMessage } from '../types';
+import { askConfirm } from '../../components/ui/dialogs';
 
 const PRIORITIES: Record<DirectMessagePriority, { label: string; heading: string }> = {
   info: { label: 'Hinweis', heading: 'Hinweis der Strategieführung' },
@@ -288,8 +289,15 @@ const DeleteButton: React.FC<{
 }> = ({ message, onDelete }) => (
   <Button
     variant="no"
-    onClick={() => {
-      if (window.confirm(`„${message.title}“ wirklich löschen?`)) void onDelete(message.id);
+    onClick={async () => {
+      if (
+        await askConfirm({
+          message: `„${message.title}“ wirklich löschen?`,
+          confirmLabel: 'Löschen',
+          danger: true,
+        })
+      )
+        void onDelete(message.id);
     }}
   >
     Löschen

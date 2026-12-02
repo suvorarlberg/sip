@@ -25,6 +25,7 @@ import {
   LOW_BACKUP_CODES,
   refreshPocketBaseSession,
 } from './utils/pocketbaseAuth';
+import { askConfirm } from './components/ui/dialogs';
 
 const STORAGE_KEYS = {
   SETTINGS: 'sip_local_settings_v4',
@@ -66,7 +67,9 @@ function setSessionUserId(id: string | null) {
   try {
     if (id) localStorage.setItem(STORAGE_KEYS.SESSION_USER_ID, id);
     else localStorage.removeItem(STORAGE_KEYS.SESSION_USER_ID);
-  } catch {}
+  } catch {
+    // Browser-Speicher gesperrt oder voll: ohne ihn weiterarbeiten.
+  }
 }
 
 /**
@@ -198,13 +201,16 @@ export const App: React.FC = () => {
     if (prepareDataFor(account)) setCurrentUser(account);
   }
 
-  function handleLogout() {
+  async function handleLogout() {
     if (
       sipRealtime.hasUnsavedChanges() &&
-      !window.confirm(
-        'Deine letzten Änderungen sind noch nicht auf dem Server gespeichert. ' +
-          'Wenn du dich jetzt abmeldest, gehen sie verloren. Trotzdem abmelden?',
-      )
+      !(await askConfirm({
+        title: 'Noch nicht gespeichert',
+        message:
+          'Deine letzten Änderungen sind noch nicht auf dem Server gespeichert. Wenn du dich jetzt abmeldest, gehen sie verloren.',
+        confirmLabel: 'Trotzdem abmelden',
+        danger: true,
+      }))
     ) {
       return;
     }

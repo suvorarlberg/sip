@@ -1,6 +1,7 @@
 import type { RecordModel } from 'pocketbase';
 import { errorStatus, pb, POCKETBASE_URL, responseField } from '../../utils/pocketbaseSync';
 import { SipUploadedDocument } from '../types';
+import { showMessage } from '../../components/ui/dialogs';
 
 export const SIP_DOCUMENTS_COLLECTION = 'sip_documents';
 
@@ -154,6 +155,6 @@ export async function openSipDocument(url: string): Promise<void> {
   } catch (err) {
     tab?.close();
     console.error('Dokument konnte nicht geöffnet werden:', err);
-    alert('Das Dokument konnte nicht geöffnet werden. Bitte versuche es erneut.');
+    showMessage('Das Dokument konnte nicht geöffnet werden. Bitte versuche es erneut.', 'no');
   }
 }

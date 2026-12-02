@@ -18,6 +18,7 @@ import {
 import { uploadSipDocument } from '../utils/sipDocumentService';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
 import { ArchivedSessionInspectorModal } from './ArchivedSessionInspectorModal';
+import { askConfirm, showMessage } from '../../components/ui/dialogs';
 
 /**
  * Berechnet intelligent den Folgetitel für ein Schüler:innenparlament:
@@ -141,9 +142,12 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
   async function handleArchiveNow() {
     if (
-      !window.confirm(
-        `Möchtest du das aktuelle SiP "${currentSession.title}" jetzt ins Archiv übertragen?\n\nAlle Kategorien (Anträge & Wortmeldungen, Vergangene Anträge, Strategie, Drive Unterlagen, Meme-Feed) werden dadurch für das Plenum geleert und sind danach nur noch hier im Archiv einsehbar.`,
-      )
+      !(await askConfirm({
+        title: 'Sitzung archivieren?',
+        message: `„${currentSession.title}“ kommt ins Archiv. Danach sind Anträge, vergangene Anträge, Unterlagen und Memes in der Sitzung leer und nur noch im Archiv zu sehen.`,
+        confirmLabel: 'Archivieren',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -155,12 +159,13 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
         await archiveCurrentSession(currentSession, currentUserName, settings);
       }
       await loadArchives();
-      alert(
-        'Sitzung erfolgreich im Archiv gesichert und alle Kategorien für die Vorbereitung geleert!',
-      );
+      showMessage('Die Sitzung ist im Archiv gesichert und für die Vorbereitung geleert.', 'ok');
     } catch (err) {
       console.error('Fehler beim Archivieren:', err);
-      alert(`Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`);
+      showMessage(
+        `Die Sitzung wurde nicht geleert: ${err instanceof Error ? err.message : String(err)}`,
+        'no',
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -168,7 +173,11 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
 
   async function handleDelete(archiveId: string, title: string) {
     if (
-      !window.confirm(`Möchtest du das archivierte SiP "${title}" wirklich unwiderruflich löschen?`)
+      !(await askConfirm({
+        message: `„${title}“ wirklich aus dem Archiv löschen? Das lässt sich nicht rückgängig machen.`,
+        confirmLabel: 'Löschen',
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -180,15 +189,16 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       }
     } catch (err) {
       console.error('Fehler beim Löschen aus dem Archiv:', err);
-      alert(
+      showMessage(
         `Der Eintrag wurde nicht gelöscht: ${err instanceof Error ? err.message : String(err)}`,
+        'no',
       );
     }
   }
 
   async function handleAnalyzeLocalFiles() {
     if (!localAntragsmappeFile && !localGoFile && localStrategieFiles.length === 0) {
-      alert('Bitte wähle eine GO-PDF, Antragsmappe oder Strategiedateien aus.');
+      showMessage('Bitte wähle eine GO, eine Antragsmappe oder Strategie-Dateien aus.', 'no');
       return;
     }
 
@@ -207,9 +217,12 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
         setPendingNebenantraege(result.antraege.filter((a) => a.type !== 'HAUPTANTRAG'));
         setPendingStrategyNotes(result.strategyNotes || '');
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Fehler bei der Analyse der lokalen Dateien:', err);
-      alert('Fehler beim Analysieren der Dateien: ' + (err?.message || err));
+      showMessage(
+        `Die Dateien konnten nicht eingelesen werden: ${err instanceof Error ? err.message : String(err)}`,
+        'no',
+      );
       setImportProgress(null);
     } finally {
       setIsProcessingFiles(false);
@@ -219,7 +232,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
   async function handleConfirmNewSession(e: React.FormEvent) {
     e.preventDefault();
     if (!newSessionTitle.trim()) {
-      alert('Bitte gib einen Namen für das neue SiP ein.');
+      showMessage('Bitte gib einen Namen für die neue Sitzung ein.', 'no');
       return;
     }
 
@@ -290,8 +303,9 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
           uploadedDocs.push(doc);
         } catch (uploadErr) {
           console.error('Fehler beim Backend-Upload der GO-Datei:', uploadErr);
-          alert(
-            'Die GO-Datei konnte nicht gespeichert werden. Das SiP wird ohne die GO-Datei gestartet.',
+          showMessage(
+            'Die GO konnte nicht gespeichert werden. Die Sitzung startet ohne GO. Du kannst sie danach unter „Geschäftsordnung“ hochladen.',
+            'no',
           );
         }
       }
@@ -340,17 +354,18 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
       setPendingStrategyNotes('');
       setImportProgress(null);
       await loadArchives();
-      alert(
-        `Neues SiP "${newSessionTitle.trim()}" gestartet!\n${
+      showMessage(
+        `Neue Sitzung „${newSessionTitle.trim()}“ gestartet.\n${
           isCurrentSessionAlreadyArchived
             ? 'Das vorherige SiP war bereits archiviert.'
             : 'Das vorherige SiP wurde im Archiv gesichert.'
         }${importedMsg}${docMsg}`,
+        'ok',
       );
     } catch (err) {
       console.error('Fehler beim Starten des neuen SiP:', err);
       const message = err instanceof Error ? err.message : String(err);
-      alert(`Das SiP konnte nicht gestartet werden: ${message}`);
+      showMessage(`Die Sitzung konnte nicht gestartet werden: ${message}`, 'no');
     } finally {
       setIsSubmitting(false);
     }
@@ -499,7 +514,7 @@ export const SipArchiveView: React.FC<SipArchiveViewProps> = ({
                       setLocalStrategieFolderName(folder);
                       setImportResult(null);
                     } else if (files.length > 0) {
-                      alert('Keine .docx Word-Dateien im gewählten Ordner gefunden.');
+                      showMessage('Im gewählten Ordner sind keine Word-Dateien.', 'no');
                     }
                   }}
                 />

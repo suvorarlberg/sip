@@ -115,7 +115,9 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       if (currentRenderTaskRef.current) {
         try {
           currentRenderTaskRef.current.cancel();
-        } catch (_) {}
+        } catch {
+          // Die Darstellung war schon beendet.
+        }
       }
       if (createdBlobUrl) {
         URL.revokeObjectURL(createdBlobUrl);
@@ -133,7 +135,9 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       if (currentRenderTaskRef.current) {
         try {
           currentRenderTaskRef.current.cancel();
-        } catch (_) {}
+        } catch {
+          // Die Darstellung war schon beendet.
+        }
       }
 
       try {
@@ -176,7 +180,9 @@ export const SipPdfViewer: React.FC<SipPdfViewerProps> = ({
       if (currentRenderTaskRef.current) {
         try {
           currentRenderTaskRef.current.cancel();
-        } catch (_) {}
+        } catch {
+          // Die Darstellung war schon beendet.
+        }
       }
     };
   }, [pdfDoc, currentPage, scale]);

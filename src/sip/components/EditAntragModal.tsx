@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button';
 import { Field, fieldClass } from '../../components/ui/Field';
 import { Modal } from '../../components/ui/Modal';
 import { ANTRAG_TYPE_CONFIG, AntragType, SipAntrag } from '../types';
+import { askConfirm } from '../../components/ui/dialogs';
 
 interface EditAntragModalProps {
   antrag: SipAntrag;
@@ -123,8 +124,14 @@ export const EditAntragModal: React.FC<EditAntragModalProps> = ({
         <div className="flex flex-wrap justify-between gap-2">
           <Button
             variant="no"
-            onClick={() => {
-              if (window.confirm(`„${antrag.title}“ wirklich löschen?`)) {
+            onClick={async () => {
+              if (
+                await askConfirm({
+                  message: `„${antrag.title}“ wirklich löschen?`,
+                  confirmLabel: 'Löschen',
+                  danger: true,
+                })
+              ) {
                 onDelete(antrag.id);
                 onClose();
               }

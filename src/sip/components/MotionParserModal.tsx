@@ -20,6 +20,7 @@ import {
 import { Modal, Button, Badge, GlassCard, Notice, Tabs } from '../../components/ui';
 import { GoUpload } from './GoUpload';
 import { StrategyMatchingReviewTable } from './StrategyMatchingReviewTable';
+import { showMessage } from '../../components/ui/dialogs';
 
 interface MotionParserModalProps {
   onClose: () => void;
@@ -71,7 +72,10 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
 
   async function handleRunLocalAnalysis() {
     if (!antragsmappeFile && strategieFiles.length === 0) {
-      alert('Bitte wähle zuerst die Antragsmappe (PDF) und/oder Strategie-Dateien (DOCX) aus.');
+      showMessage(
+        'Bitte wähle zuerst die Antragsmappe (PDF) oder Strategie-Dateien (Word) aus.',
+        'no',
+      );
       return;
     }
 
@@ -89,8 +93,11 @@ export const MotionParserModal: React.FC<MotionParserModalProps> = ({
       setNebenantraege(res.nebenantraege);
       setStrategyNotes(res.strategyNotes || '');
       setHasAnalyzed(true);
-    } catch (err: any) {
-      alert(`Fehler bei der lokalen Dokumentenanalyse: ${err?.message || 'Unbekannter Fehler'}`);
+    } catch (err) {
+      showMessage(
+        `Die Dateien konnten nicht eingelesen werden: ${err instanceof Error ? err.message : 'unbekannter Fehler'}`,
+        'no',
+      );
     } finally {
       setIsProcessing(false);
     }

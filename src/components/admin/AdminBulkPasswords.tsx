@@ -8,6 +8,7 @@ import {
   twoFactorPrimaryClass as primaryClass,
   twoFactorSecondaryClass as secondaryClass,
 } from '../TwoFactorSetupSteps';
+import { askConfirm, showMessage } from '../ui/dialogs';
 
 interface AdminBulkPasswordsProps {
   accounts: MemberAccount[];
@@ -102,18 +103,23 @@ export const AdminBulkPasswords: React.FC<AdminBulkPasswordsProps> = ({
       setCopiedId(result.account.id);
     } catch {
       setCopiedId(null);
-      alert(
+      showMessage(
         'Kopieren ist hier nicht möglich. Bitte markiere das Passwort oder speichere die Datei.',
+        'no',
       );
     }
   }
 
-  function close() {
+  async function close() {
     if (busy) return;
     if (
       saved ||
       succeeded.length === 0 ||
-      window.confirm('Hast du alle Passwörter gespeichert oder weitergegeben?')
+      (await askConfirm({
+        message:
+          'Hast du alle Passwörter gespeichert oder weitergegeben? Danach sind sie nicht mehr zu sehen.',
+        confirmLabel: 'Ja, schließen',
+      }))
     ) {
       onClose();
     }
