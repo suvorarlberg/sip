@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { Gavel, LogOut, Wrench, Loader2, Moon, Sun, Users } from 'lucide-react';
 import { AppSettings, DEFAULT_SIP_SETTINGS, MemberAccount } from './types';
-import suLogo from './assets/su-logo.png';
+import logo from './assets/logo.svg';
 import { Button } from './components/ui/Button';
 import { RoleBadge } from './components/ui/RoleBadge';
 import { Copyright } from './components/ui/Copyright';
@@ -321,11 +321,7 @@ export const App: React.FC = () => {
           aria-label="Schüler:innenparlament, zur Sitzung"
           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
         >
-          <img
-            src={suLogo}
-            alt=""
-            className="h-9 w-9 shrink-0 rounded-md bg-white object-contain p-1"
-          />
+          <img src={logo} alt="" className="h-9 w-9 shrink-0 object-contain" />
           {/* Wird gekürzt statt überdeckt, wenn rechts viele Knöpfe stehen */}
           <span className="hidden min-w-0 truncate text-[17px] leading-tight font-semibold sm:inline">
             Schüler:innenparlament

@@ -106,7 +106,7 @@ export function notifyInBackground(title: string, body: string, tag: string): vo
   const options: NotificationOptions = {
     body: body.length > 180 ? `${body.slice(0, 177)}…` : body,
     tag,
-    icon: `${import.meta.env.BASE_URL}su-icon-192.png`,
+    icon: `${import.meta.env.BASE_URL}app-icon-192.png`,
   };
   void registerWorker().then((registration) => {
     if (registration) {

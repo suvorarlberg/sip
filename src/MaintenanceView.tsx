@@ -3,7 +3,7 @@ import { Button } from './components/ui/Button';
 import { Field, fieldClass, Notice } from './components/ui/Field';
 import { Modal } from './components/ui/Modal';
 import { Copyright } from './components/ui/Copyright';
-import suLogo from './assets/su-logo.png';
+import logo from './assets/logo.svg';
 import { TwoFactorRecovery } from './components/TwoFactorRecovery';
 import { MemberAccount } from './types';
 import { authenticateWithPocketBaseUsers, clearPocketBaseAuth } from './utils/pocketbaseAuth';
@@ -70,7 +70,7 @@ export const MaintenanceView: React.FC<MaintenanceViewProps> = ({
   return (
     <div className="flex min-h-screen flex-col bg-page text-fg">
       <header className="flex items-center gap-2.5 border-b border-line bg-panel px-4 py-3 sm:px-5">
-        <img src={suLogo} alt="" className="h-9 w-9 rounded-md bg-white object-contain p-1" />
+        <img src={logo} alt="" className="h-9 w-9 object-contain" />
         <span className="text-[17px] font-semibold">Schüler:innenparlament</span>
       </header>
 

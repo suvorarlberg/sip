@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Button } from './ui/Button';
 import { Field, fieldClass, Notice } from './ui/Field';
 import { MemberAccount } from '../types';
-import suLogo from '../assets/su-logo.png';
+import logo from '../assets/logo.svg';
 import { PasswordChangeForm } from './PasswordChangeForm';
 import { TwoFactorRecovery } from './TwoFactorRecovery';
 import { authenticateWithPocketBaseUsers } from '../utils/pocketbaseAuth';
@@ -87,7 +87,7 @@ export const SipLoginView: React.FC<SipLoginViewProps> = ({ onLoginSuccess }) =>
     <div className="flex min-h-screen items-center justify-center bg-page p-4 text-fg">
       <main className="flex w-full max-w-md flex-col gap-5 rounded-lg border border-line bg-panel p-5 sm:p-7">
         <div className="flex items-center gap-3">
-          <img src={suLogo} alt="" className="h-12 w-12 rounded-md bg-white object-contain p-1" />
+          <img src={logo} alt="" className="h-12 w-12 shrink-0 object-contain" />
           <div>
             <h1 className="text-[21px] leading-tight font-bold">Schüler:innenparlament</h1>
             <p className="text-[15px] text-muted">Anmeldung</p>

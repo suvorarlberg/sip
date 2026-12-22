@@ -1,13 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0F172A"/>
-  <rect x="36" y="36" width="440" height="440" rx="88" fill="#1E293B" stroke="#38BDF8" stroke-width="8" stroke-opacity="0.35"/>
-  <!-- Regalböden / Keller-Boxen -->
-  <path d="M116 156H396V386H116V156Z" stroke="#38BDF8" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M96 156L256 88L416 156" stroke="#38BDF8" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="116" y1="270" x2="396" y2="270" stroke="#38BDF8" stroke-width="20"/>
-  <!-- Kisten / Flaschen Symbole -->
-  <rect x="152" y="186" width="84" height="58" rx="10" fill="#10B981"/>
-  <rect x="276" y="186" width="84" height="58" rx="10" fill="#F59E0B"/>
-  <rect x="152" y="300" width="84" height="58" rx="10" fill="#38BDF8"/>
-  <path d="M294 328L314 348L354 304" stroke="#10B981" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<title>Schüler:innenparlament</title>
+<rect width="512" height="512" rx="96" fill="#232426"/>
+<g transform="translate(256 256) scale(1.0)">
+<path d="M-15.07 -122.45 A118.90 101.06 0 0 0 -72.74 -102.15 L-72.74 -61.84 A118.90 101.06 0 0 1 -15.07 -82.15Z" fill="#c43610"/>
+<path d="M-134.28 -154.49 L-72.74 -102.15 L-72.74 -61.84 L-134.28 -114.19Z" fill="#e8481a"/>
+<path d="M-15.10 -196.45 A205.56 174.72 0 0 0 -134.28 -154.49 L-72.74 -102.15 A118.90 101.06 0 0 1 -15.07 -122.45Z" fill="#f2683d"/>
+<path d="M72.74 -102.15 A118.90 101.06 0 0 0 15.07 -122.45 L15.07 -82.15 A118.90 101.06 0 0 1 72.74 -61.84Z" fill="#a675b0"/>
+<path d="M134.28 -154.49 L72.74 -102.15 L72.74 -61.84 L134.28 -114.19Z" fill="#8f5f9c"/>
+<path d="M134.28 -154.49 A205.56 174.72 0 0 0 15.10 -196.45 L15.07 -122.45 A118.90 101.06 0 0 1 72.74 -102.15Z" fill="#c79fcc"/>
+<path d="M-94.06 -84.03 A118.90 101.06 0 0 0 -117.94 -35.01 L-117.94 5.29 A118.90 101.06 0 0 1 -94.06 -43.72Z" fill="#d96a00"/>
+<path d="M-205.00 -35.04 L-117.94 -35.01 L-117.94 5.29 L-205.00 5.27Z" fill="#f07d00"/>
+<path d="M-155.63 -136.34 A205.56 174.72 0 0 0 -205.00 -35.04 L-117.94 -35.01 A118.90 101.06 0 0 1 -94.06 -84.03Z" fill="#f79421"/>
+<path d="M117.94 -35.01 A118.90 101.06 0 0 0 94.06 -84.03 L94.06 -43.72 A118.90 101.06 0 0 1 117.94 5.29Z" fill="#7f4d90"/>
+<path d="M205.00 -35.04 L117.94 -35.01 L117.94 5.29 L205.00 5.27Z" fill="#663b75"/>
+<path d="M205.00 -35.04 A205.56 174.72 0 0 0 155.63 -136.34 L94.06 -84.03 A118.90 101.06 0 0 1 117.94 -35.01Z" fill="#9b6bab"/>
+<path d="M-47.99 86.12 L47.99 86.12 L47.99 168.74 L0.00 196.45 L-47.99 168.74Z" fill="#feca00"/>
+<path d="M0.00 86.12 L47.99 86.12 L47.99 168.74 L0.00 196.45Z" fill="#f0a000"/>
+<path d="M-93.37 9.54 L93.37 9.54 L93.37 67.98 L0.00 121.89 L-93.37 67.98Z" fill="#feca00"/>
+<path d="M0.00 9.54 L93.37 9.54 L93.37 67.98 L0.00 121.89Z" fill="#f0a000"/>
+<path d="M-93.37 9.54 L0.00 -44.37 L93.37 9.54 L0.00 63.45Z" fill="#ffd51f"/>
+</g>
 </svg>
