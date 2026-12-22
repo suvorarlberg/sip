@@ -10,6 +10,12 @@
     <meta name="theme-color" content="#232426" />
     <!-- Vor dem Laden der App, damit beim Neuladen keine falsche Farbe aufblitzt -->
     <style>
+      html {
+        color-scheme: dark;
+      }
+      html[data-theme='light'] {
+        color-scheme: only light;
+      }
       body {
         min-height: 100vh;
         background-color: #232426;
